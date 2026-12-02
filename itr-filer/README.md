@@ -1,4 +1,4 @@
-# Atlas AI — ITR Filer (static demo)
+# TaxMitra — ITR Filer (static demo)
 
 A static, restyled copy of the **itr-filer** demo dashboard from the open-source
 [abhiemj/Skills](https://github.com/abhiemj/Skills) repository (the "Atlas AI"
@@ -22,7 +22,7 @@ so it can be hosted on GitHub Pages:
 
 Press **● Live demo** on the page to replay the full run: documents being
 read, the Form 16 vs AIS vs 26AS mismatch check, old vs new regime
-calculation, the portal steps, and the hand-off screen where Atlas stops
+calculation, the portal steps, and the hand-off screen where TaxMitra stops
 and the user submits.
 
 ## Credit & disclaimer

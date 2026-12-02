@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<title>Atlas AI — ITR Filer Live Demo</title>
+<title>TaxMitra — ITR Filer Live Demo</title>
 <style>
 :root{
   --sky:#D9A62E; --sky-d:#EBCB6B; --sky-l:rgba(217,166,46,.14); --cloud:#070D1B; --scarlet:#E5484D; --scarlet-d:#FF8A80; --scarlet-l:rgba(229,72,77,.15);
@@ -124,7 +124,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .flag.ok{background:var(--sky-l);color:var(--sky-d)}.flag.mm{background:var(--scarlet-l);color:var(--scarlet-d)}.flag.red{background:var(--scarlet);color:#fff}
 .redbanner{padding:10px 12px;border-radius:12px;background:var(--scarlet);color:#fff;font-weight:700;margin-bottom:10px}
 #recon{overflow-x:auto;overflow-y:hidden}
-/* hand-off: Atlas stops, the user submits */
+/* hand-off: TaxMitra stops, the user submits */
 .stopbar{position:relative;padding:12px 16px;background:linear-gradient(0deg,rgba(232,52,58,.97),rgba(232,52,58,.9));color:#fff;
   font-weight:800;font-size:15px;display:flex;align-items:center;gap:10px;animation:stopin .5s cubic-bezier(.2,1.2,.4,1) both}
 .stopbar small{display:block;font-weight:600;font-size:12.5px;opacity:.95}
@@ -285,7 +285,7 @@ body.playing .hint{display:block}
 @media (max-width:1100px){.rows2{grid-column:auto;grid-row:auto}.grid{grid-template-columns:1fr 1fr}.span3{grid-column:1/-1}.kpis,.mini{grid-template-columns:repeat(2,1fr)}.heroin{grid-template-columns:1fr}}
 @media (max-width:720px){.wrap{padding:0 16px 30px}.grid{grid-template-columns:1fr}.span2{grid-column:auto}.rows2{grid-row:auto}.steps{grid-template-columns:repeat(4,1fr);row-gap:14px}.live{margin-left:0}.heroin{padding:6px 18px}}
 
-/* ===== Atlas Noir — dark premium restyle (deep navy + gold) ===== */
+/* ===== TaxMitra Noir — dark premium restyle (deep navy + gold) ===== */
 body{background:radial-gradient(900px 480px at 85% -5%,rgba(217,166,46,.07),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(50,80,150,.10),transparent 60%),var(--cloud);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .top{background:rgba(10,20,40,.88);color:var(--navy);box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid var(--line)}
 .logo i{background:linear-gradient(135deg,#F3D27A,#C9931B);color:var(--ink);box-shadow:0 4px 14px rgba(217,166,46,.4)}
@@ -348,14 +348,14 @@ body{background:radial-gradient(900px 480px at 85% -5%,rgba(217,166,46,.07),tran
 <div class="wrap">
   <header class="hero">
     <nav class="top">
-      <div class="logo"><i>&#9650;</i>Atlas <span class="ai">AI</span></div>
+      <div class="logo"><i>&#9650;</i>TaxMitra <span class="ai">AI</span></div>
       <div class="chips" id="chips"></div>
       <div id="demo"></div>
       <div class="ctrl">
         <button class="play" id="playBtn" title="Replay the whole run from the start with a 3-2-1 countdown (Esc stops)">&#9679; Live demo</button>
         <select class="speed" id="speed" aria-label="Playback speed"><option value="1">1&times;</option><option value="1.5">1.5&times;</option><option value="2">2&times;</option><option value="0.7">0.7&times;</option></select>
       </div>
-      <div class="live idle" id="live"><span class="dot"></span><span id="liveTxt">Waiting for Atlas</span></div>
+      <div class="live idle" id="live"><span class="dot"></span><span id="liveTxt">Waiting for TaxMitra</span></div>
     </nav>
     <div class="heroin">
       <div>
@@ -382,14 +382,14 @@ body{background:radial-gradient(900px 480px at 85% -5%,rgba(217,166,46,.07),tran
       <div class="mini" id="mini"></div>
     </div>
     <div class="card rows2">
-      <h3>What Atlas is doing, step by step <span class="cnt" id="evCount">step 0 of 7</span></h3>
+      <h3>What TaxMitra is doing, step by step <span class="cnt" id="evCount">step 0 of 7</span></h3>
       <div class="tl" id="tl"></div>
     </div>
     <div class="card span2" id="portalCard">
-      <h3>Live portal: Atlas in your Chrome <span class="cnt" id="shotCount">waiting</span></h3>
+      <h3>Live portal: TaxMitra in your Chrome <span class="cnt" id="shotCount">waiting</span></h3>
       <div class="browser">
-        <div class="bbar"><span class="dots"><i></i><i></i><i></i></span><div class="url">🔒 <b>eportal.incometax.gov.in</b>/iec/foservices/#/<span id="urlPath">login</span></div><span class="atag idle" id="atag">Atlas idle</span></div>
-        <div class="shot" id="shot"><div class="ph">The portal opens here in Step 6. You log in; Atlas checks each section.</div></div>
+        <div class="bbar"><span class="dots"><i></i><i></i><i></i></span><div class="url">🔒 <b>eportal.incometax.gov.in</b>/iec/foservices/#/<span id="urlPath">login</span></div><span class="atag idle" id="atag">TaxMitra idle</span></div>
+        <div class="shot" id="shot"><div class="ph">The portal opens here in Step 6. You log in; TaxMitra checks each section.</div></div>
       </div>
       <div class="shotcap" id="shotcap"></div>
       <div class="credit" id="credit"></div>
@@ -456,11 +456,11 @@ function render(s){
   // live pill
   const last=ev[ev.length-1];
   const live=$("live");
-  if(!last){live.className="live idle";$("liveTxt").textContent="Waiting for Atlas"}
+  if(!last){live.className="live idle";$("liveTxt").textContent="Waiting for TaxMitra"}
   else if(last.type==="ask"||last.status==="proposed"){live.className="live wait";$("liveTxt").textContent="Waiting for your answer"}
   else if(last.type==="done"){live.className="live idle";$("liveTxt").textContent="Ready for your review"}
-  else {live.className="live";$("liveTxt").textContent="Atlas is working"}
-  // hero headline follows the phase; lede shows what Atlas is doing right now
+  else {live.className="live";$("liveTxt").textContent="TaxMitra is working"}
+  // hero headline follows the phase; lede shows what TaxMitra is doing right now
   const HEAD=["Decide.","Read.","Profile.","Calculate.","Plan.","Fill.","Review."];
   const head=!last?"File smart.":last.type==="done"?"Your turn.":active>=0?HEAD[active]:"File smart.";
   const h1=$("headline");if(h1.textContent!==head){h1.textContent=head;h1.classList.remove("swap");void h1.offsetWidth;h1.classList.add("swap")}
@@ -536,8 +536,8 @@ const STEPS=[
   ["Build your income profile","Every number with the document it came from. You confirm it."],
   ["Compare & calculate","Mismatch check, then old vs new regime with exact Python math"],
   ["Make the filing plan","What should go in each section of the portal"],
-  ["Fill the portal","Atlas opens incometax.gov.in in Chrome. You log in; it checks every section and fixes only what you approve."],
-  ["Your review","Atlas stops at preview. You tick the declaration, submit and e-verify."]];
+  ["Fill the portal","TaxMitra opens incometax.gov.in in Chrome. You log in; it checks every section and fixes only what you approve."],
+  ["Your review","TaxMitra stops at preview. You tick the declaration, submit and e-verify."]];
 const ACT_ICON={read:"📄",ask:"💬",calc:"🧮",compare:"🔎",fix:"✏️",warn:"⚠️",section:"🧾",screenshot:"🖥️",step:"›",done:"🎉",error:"⛔"};
 let lastNow=-1;
 function renderSteps(ev,working){
@@ -568,26 +568,26 @@ const URL_OF={"Personal Information":"itr/personal-info","Gross Total Income":"i
 let shotSrc="";
 function renderPortal(ev,working,m){
   const shots=ev.filter(e=>e.image),sh=shots[shots.length-1],inPortal=ev.some(e=>e.type==="phase"&&e.phase===5);
-  const tag=$("atag");tag.className="atag"+(inPortal&&working?"":" idle");tag.textContent=inPortal?(working?"● Atlas is working":"Atlas paused"):"Atlas idle";
+  const tag=$("atag");tag.className="atag"+(inPortal&&working?"":" idle");tag.textContent=inPortal?(working?"● TaxMitra is working":"TaxMitra paused"):"TaxMitra idle";
   $("shotCount").textContent=shots.length?shots.length+" screen"+(shots.length===1?"":"s"):"waiting";
   $("credit").textContent=m.demo&&shots.length?"Demo frames: official ITR-1 user manual, incometax.gov.in (sample data). A real run shows your own session.":"";
-  if(!sh){document.querySelector(".browser").classList.remove("stopped");document.querySelector(".browser .stopbar")?.remove();$("shot").dataset.stopped="";if(shotSrc){shotSrc="";$("shot").innerHTML='<div class="ph">The portal opens here in Step 6. You log in; Atlas checks each section.</div>';$("shotcap").innerHTML=""}return}
+  if(!sh){document.querySelector(".browser").classList.remove("stopped");document.querySelector(".browser .stopbar")?.remove();$("shot").dataset.stopped="";if(shotSrc){shotSrc="";$("shot").innerHTML='<div class="ph">The portal opens here in Step 6. You log in; TaxMitra checks each section.</div>';$("shotcap").innerHTML=""}return}
   const src=(window.IMG&&window.IMG[sh.image])||("screens/"+encodeURIComponent(sh.image));
   $("urlPath").textContent=sh.url||URL_OF[sh.section]||(/preview|stops here/i.test(sh.title+" "+(sh.detail||""))?"itr/preview-submit":/form|ITR-1|status|year|reason/i.test(sh.title)?"itr/file-income-tax-return":"dashboard");
   const stopped=/stops here/i.test(sh.title)||ev.some(e=>e.type==="done");
   document.querySelector(".browser").classList.toggle("stopped",stopped);
-  if(stopped){tag.className="atag";tag.style.background="var(--scarlet)";tag.textContent="✋ Atlas stopped"}else tag.style.background="";
+  if(stopped){tag.className="atag";tag.style.background="var(--scarlet)";tag.textContent="✋ TaxMitra stopped"}else tag.style.background="";
   const br=document.querySelector(".browser"),old=br.querySelector(".stopbar");
-  if(stopped&&!old)br.insertAdjacentHTML("beforeend",'<div class="stopbar"><span class="hand">✋</span><span>Atlas stopped here. Submitting is your click.<small>Declaration · Proceed to Validation · Submit · e-Verify with Aadhaar OTP</small></span></div>');
+  if(stopped&&!old)br.insertAdjacentHTML("beforeend",'<div class="stopbar"><span class="hand">✋</span><span>TaxMitra stopped here. Submitting is your click.<small>Declaration · Proceed to Validation · Submit · e-Verify with Aadhaar OTP</small></span></div>');
   if(!stopped&&old)old.remove();
   if(src!==shotSrc||stopped!==!!$("shot").dataset.stopped){shotSrc=src;$("shot").dataset.stopped=stopped?"1":"";
-    $("shot").innerHTML=`<img src="${src}" alt="Portal step: ${esc(sh.title)}"><div class="chip">${working?"👀 Atlas is checking":"⏸ Waiting"}${sh.section?" · "+esc(sh.section):""}</div>${working&&!stopped?'<div class="scan"></div>':""}`;
+    $("shot").innerHTML=`<img src="${src}" alt="Portal step: ${esc(sh.title)}"><div class="chip">${working?"👀 TaxMitra is checking":"⏸ Waiting"}${sh.section?" · "+esc(sh.section):""}</div>${working&&!stopped?'<div class="scan"></div>':""}`;
     // point at the button the USER clicks (hotspot in the image's own pixels)
     const hs=stopped&&(sh.hotspot||(/preview-submit/.test(sh.image)?[960,674,1184,720]:null));
     if(hs){const img=$("shot").querySelector("img");const place=()=>{const box=$("shot"),W=box.clientWidth,H=box.clientHeight,nw=img.naturalWidth,nh=img.naturalHeight;if(!nw)return;
       const k=Math.min(W/nw,H/nh),ox=(W-nw*k)/2,pad=6,h=document.createElement("div");h.className="hot";
       h.style.cssText=`left:${ox+hs[0]*k-pad}px;top:${hs[1]*k-pad}px;width:${(hs[2]-hs[0])*k+2*pad}px;height:${(hs[3]-hs[1])*k+2*pad}px`;
-      h.innerHTML="<span>👆 You click this, not Atlas</span>";box.querySelectorAll(".hot").forEach(x=>x.remove());box.appendChild(h)};
+      h.innerHTML="<span>👆 You click this, not TaxMitra</span>";box.querySelectorAll(".hot").forEach(x=>x.remove());box.appendChild(h)};
       img.complete?place():img.addEventListener("load",place,{once:true})}
     $("shotcap").innerHTML=`${esc(sh.title)}${sh.detail?`<small>${esc(sh.detail)}</small>`:""}`}
 }
@@ -674,7 +674,7 @@ function resetView(){
   $("duel").innerHTML='<div class="empty">Shows up after the tax calculation.</div>';
   $("wf").innerHTML='<div class="empty">Waiting for tax_calc.py…</div>';$("wfReg").textContent="";
   $("fixes").innerHTML='<div class="empty">Corrections show up here.</div>';
-  shotSrc="";lastNow=-1;$("shot").innerHTML='<div class="ph">The portal opens here in Step 6. You log in; Atlas checks each section.</div>';$("shotcap").innerHTML="";$("credit").textContent="";
+  shotSrc="";lastNow=-1;$("shot").innerHTML='<div class="ph">The portal opens here in Step 6. You log in; TaxMitra checks each section.</div>';$("shotcap").innerHTML="";$("credit").textContent="";
   resetDocs();
   clearRecon();$("rcTicker").innerHTML="";$("rcTicker").className="ticker";
   $("recon").innerHTML='<div class="empty">Waiting for reconcile.py…</div>';$("rcCount").textContent="";
@@ -689,12 +689,12 @@ function showFinale(st){
     ["Stopped at the preview","Nothing has been submitted"]];
   const you=[["Review the preview","Every number, one last look"],["Tick the declaration","and type your place (city)"],["Proceed to Validation → Submit","the submit click is only yours"],["e-Verify with Aadhaar OTP","within 30 days, or the return is invalid"]];
   const refund=r&&r.net_refund>0;
-  $("finale").innerHTML=`<div class="fin"><span class="eyebrow">Atlas stops here</span><h2>Your turn.</h2>
-    <p class="lead">Atlas filled and checked everything. It does not press Submit; that click is yours.</p>
-    <div class="fincols"><div class="fbox"><h4>✓ Atlas did</h4><ul>${did.map(([a,b],i)=>`<li style="animation-delay:${.15+i*.18}s"><b>✓</b><span>${a}<small>${esc(b)}</small></span></li>`).join("")}</ul></div>
+  $("finale").innerHTML=`<div class="fin"><span class="eyebrow">TaxMitra stops here</span><h2>Your turn.</h2>
+    <p class="lead">TaxMitra filled and checked everything. It does not press Submit; that click is yours.</p>
+    <div class="fincols"><div class="fbox"><h4>✓ TaxMitra did</h4><ul>${did.map(([a,b],i)=>`<li style="animation-delay:${.15+i*.18}s"><b>✓</b><span>${a}<small>${esc(b)}</small></span></li>`).join("")}</ul></div>
     <div class="fbox you"><h4>✋ You do</h4><ul>${you.map(([a,b],i)=>`<li style="animation-delay:${1.1+i*.3}s"><b>${i+1}</b><span>${a}<small>${b}</small></span></li>`).join("")}</ul></div></div>
     <div class="finfoot">${r?`<span class="pill ${refund?"":"pay"}">${refund?"Refund "+inr(r.net_refund):"To pay "+inr(r.net_payable)}</span>`:""}
-    <span class="note">🔒 Atlas never types your PAN, password or OTP, and never submits.</span><span class="close">Esc / click to close</span></div></div>`;
+    <span class="note">🔒 TaxMitra never types your PAN, password or OTP, and never submits.</span><span class="close">Esc / click to close</span></div></div>`;
   $("finale").classList.add("on");
 }
 function hideFinale(){$("finale").classList.remove("on")}
