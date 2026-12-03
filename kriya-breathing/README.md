@@ -27,8 +27,13 @@ python3 -m http.server 8765
 ```
 
 Static files only — no build step. Artwork is embedded as base64 in
-`assets-data.js` (generated illustrations, consistent figure) so the whole app
-is self-contained and cacheable.
+`assets-data.js` so the whole app is self-contained and cacheable. The teacher
+is **Kriyaba** (golden Babaji), from the canonical artwork approved 2026-12-04
+(sources in `assets-src/`): sessions crossfade the serene *calm* artwork into
+the fully golden *peak* artwork as breath energy builds — the app's signature
+animation. Sat Kriya and Antar Naad detail screens use their own golden pose
+artwork; the home hero, medallion, completion mark and app icon use the
+golden-body artwork.
 
 ## Going native later
 

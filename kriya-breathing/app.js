@@ -58,7 +58,7 @@ const TECHNIQUES = [
    caution:'Strong navel pumping: avoid during pregnancy. Use a cushion under the ankles for knee comfort, and a gentler navel pull with high blood pressure. Build duration gradually over weeks — and never skip the rest afterwards.',
    cautionGate:{ title:'Before you begin Sat Kriya',
      text:'Sat Kriya uses strong navel pumping. Please avoid it during pregnancy, use a gentler pull if you have high blood pressure, and place a cushion under your ankles if your knees complain. Always rest afterwards for at least as long as you practised.' },
-   art:'satkriya', heroPos:'center 15%',
+   art:'satkriya', heroPos:'center 30%',
    options:[
      {key:'minutes', label:'Practice length', def:3, choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}
    ]},
@@ -268,13 +268,16 @@ function setRoundLabel(t){ $('#round-label').textContent = t||''; }
 function phaseChanged(name){ if(SE.lastPhase!==name){ SE.lastPhase=name; } }
 
 /* Kriyaba — the golden teacher — demonstrates every technique.
-   The base image is the statue; the overlay is the same statue lit with
-   radiant gold energy, crossfaded by breath level. Antar Naad adds the moon. */
+   Signature transformation: the base image is Kriyaba serene and natural
+   (the calm artwork); the overlay is the same figure, framing-identical,
+   with a fully golden statue body (the peak artwork). setFigure() crossfades
+   calm -> golden with the session's breath/energy level — as energy builds,
+   he turns to gold. Antar Naad adds the moon. */
 function setFigureArt(tech){
   const base = $('#fig-base'), gold = $('#fig-gold'), ov = $('#fig-overlay');
   ov.innerHTML='';
-  base.src = ART.emblem; gold.src = ART.emblem;
-  gold.style.filter = 'saturate(1.55) brightness(1.14) drop-shadow(0 0 24px rgba(240,190,60,.9))';
+  base.src = ART.calm; gold.src = ART.golden;
+  gold.style.filter = '';
   gold.style.opacity = 0;
   const md = $('#moon-disc'); if(md) md.style.display = tech.id==='antarnaad' ? 'block' : 'none';
 }
