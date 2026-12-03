@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kriya Breathing — Golden Kriya Breathwork</title>
+<meta name="description" content="Guided Kriya breathing practices — Kundalini kriyas and the Yogananda path, in a calm cream-and-gold guide.">
+<meta name="theme-color" content="#F7EFDC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="yogi-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="yogi-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ HOME ============ -->
+  <section id="view-home" class="view active">
+    <header class="home-hero">
+      <img id="hero-img" alt="Seated figure in golden light">
+      <div class="hero-shade"></div>
+      <div class="hero-text">
+        <img id="emblem-img" class="hero-emblem" alt="Golden yogi emblem">
+        <div class="eyebrow">KRIYA YOGA · BREATHWORK</div>
+        <h1>Kriya <span class="gold-word">Breathing</span></h1>
+        <p>Ancient breath, guided gently — <strong>Kriyaba</strong>, your golden teacher, demonstrates. You follow.</p>
+      </div>
+    </header>
+
+    <div id="moon-banner" class="moon-banner hidden">
+      <img id="moon-banner-img" alt="">
+      <div class="moon-banner-text">
+        <strong>Full Moon tonight</strong>
+        <span>Antar Naad — the practice we never skip. <u>Begin →</u></span>
+      </div>
+    </div>
+
+    <main id="home-lists"></main>
+
+    <footer class="app-footer">
+      <p><strong>Kriya Breathing</strong> offers traditional practices for personal wellbeing.
+      Benefits described are traditional claims, not medical advice. Stop any practice if you feel dizzy or unwell, and learn advanced techniques from a qualified teacher.</p>
+      <p class="foot-small">Works offline after first load · Add to Home Screen to install</p>
+    </footer>
+  </section>
+
+  <!-- ============ DETAIL ============ -->
+  <section id="view-detail" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="home" aria-label="Back">‹</button>
+      <div class="topbar-title" id="detail-name">Technique</div>
+      <div class="topbar-right"></div>
+    </header>
+    <div class="detail-hero"><img id="detail-img" alt=""></div>
+    <main class="detail-body">
+      <div class="chip-row" id="detail-chips"></div>
+      <p class="detail-purpose" id="detail-purpose"></p>
+      <h3>The pattern</h3>
+      <p id="detail-pattern"></p>
+      <div id="detail-options"></div>
+      <div class="caution-box" id="detail-caution"></div>
+      <button class="btn-gold big" id="detail-start">Begin practice</button>
+      <p class="stop-line">Stop any time if you feel dizzy or unwell.</p>
+    </main>
+  </section>
+
+  <!-- ============ SESSION ============ -->
+  <section id="view-session" class="view">
+    <div class="warmth" id="warmth"></div>
+    <header class="topbar">
+      <button class="icon-btn" id="session-back" aria-label="End session">‹</button>
+      <div class="topbar-title" id="session-name">Practice</div>
+      <div class="topbar-right"><span id="session-clock">0:00</span>
+        <button class="icon-btn small" id="sound-toggle" aria-label="Toggle sound">♪</button></div>
+    </header>
+
+    <div class="phase-pill" id="phase-pill">Begin</div>
+
+    <div class="figure-zone" id="figure-zone">
+      <div class="aura a1"></div><div class="aura a2"></div><div class="aura a3"></div>
+      <div class="halo" id="halo"></div>
+      <div class="moon-disc" id="moon-disc"></div>
+      <div class="crown-beam" id="crown-beam"></div>
+      <img id="fig-base" alt="">
+      <img id="fig-gold" alt="">
+      <div id="fig-overlay"></div>
+      <div class="sparkle s1">✦</div><div class="sparkle s2">✦</div>
+      <div class="sparkle s3" id="sparkle-3">✦</div><div class="sparkle s4" id="sparkle-4">✦</div>
+    </div>
+
+    <div class="instrument-zone" id="instrument-zone"></div>
+
+    <div class="cue-zone">
+      <div class="cue-main" id="cue-main">Welcome</div>
+      <div class="cue-sub" id="cue-sub"></div>
+    </div>
+
+    <div class="controls">
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="controls-row">
+        <span class="round-label" id="round-label"></span>
+        <button class="pause-btn" id="pause-btn" aria-label="Pause or resume"><span id="pause-glyph">❚❚</span></button>
+        <button class="end-btn" id="end-btn">End</button>
+      </div>
+      <p class="stop-line">Stop any time if you feel dizzy or unwell.</p>
+    </div>
+
+    <!-- completion overlay -->
+    <div id="complete-overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <img id="complete-emblem" class="complete-emblem" alt="Golden yogi">
+        <h2>Namaste 🙏</h2>
+        <p>Thank you for this beautiful experience.</p>
+        <p class="complete-stats" id="complete-stats"></p>
+        <button class="btn-gold" id="complete-done">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INFO ============ -->
+  <section id="view-info" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="home" aria-label="Back">‹</button>
+      <div class="topbar-title" id="info-name">Technique</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="info-body">
+      <div class="info-art" id="info-art"></div>
+      <div class="lock-badge">🔒 Taught by a teacher</div>
+      <h3>What it is</h3>
+      <p id="info-what"></p>
+      <h3>Why this isn't guided in the app</h3>
+      <p id="info-why"></p>
+      <h3>How to learn it properly</h3>
+      <p id="info-learn"></p>
+    </main>
+  </section>
+
+  <!-- ============ CAUTION MODAL ============ -->
+  <div id="caution-modal" class="overlay hidden">
+    <div class="overlay-card caution-card">
+      <div class="caution-icon">⚠</div>
+      <h2 id="caution-title">Before you begin</h2>
+      <p id="caution-text"></p>
+      <button class="btn-gold" id="caution-ok">I understand</button>
+      <button class="btn-ghost hidden" id="caution-alt">Choose Long Deep Breathing instead</button>
+      <button class="btn-ghost" id="caution-cancel">Not now</button>
+    </div>
+  </div>
+
+</div>
+<script src="assets-data.js"></script>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
