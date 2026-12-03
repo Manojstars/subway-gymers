@@ -1,0 +1,59 @@
+name: Build Kriya Breathing Android
+
+# Lives at the subway-gymers repo root because GitHub only reads workflows
+# from .github/workflows — the Android project itself is in kriya-android/.
+on:
+  push:
+    paths:
+      - 'kriya-android/**'
+      - '.github/workflows/build-kriya-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK platform 35
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # The repo carries binary assets (artwork, silhouette masks, bell
+      # sounds) as base64 text — the snapshot push route is text-only.
+      - name: Decode binary assets
+        run: bash kriya-android/tools/decode-assets.sh
+
+      - name: Build release APK (unsigned; signed with apksigner against the
+          workspace keystore — see kriya-android/RELEASE_SIGNING.md)
+        working-directory: kriya-android
+        run: |
+          gradle :app:assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release-unsigned.apk ../KriyaBreathing-v0.1.0-unsigned.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KriyaBreathing-v0.1.0-unsigned-apk
+          path: KriyaBreathing-v0.1.0-unsigned.apk
+
+      - name: Publish unsigned APK to the kriya-android-v0.1.0 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view kriya-android-v0.1.0 >/dev/null 2>&1 || gh release create kriya-android-v0.1.0 \
+            --title "Kriya Breathing Android v0.1.0 (unsigned CI build)" \
+            --notes "Unsigned CI build of the native Android app. The signed release APK is produced from this file with apksigner against the Kriya Breathing release keystore (kept in the project workspace, never in this repo)."
+          gh release upload kriya-android-v0.1.0 KriyaBreathing-v0.1.0-unsigned.apk --clobber
