@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Babaji Guidance — Words of Mahavatar Babaji</title>
-<meta name="description" content="Receive daily guidance in the spirit of Mahavatar Babaji's teachings — peace, courage, love, meditation, surrender, strength and gratitude.">
+<meta name="description" content="Deep spoken teachings on Kriya from Mahavatar Babaji's tradition, daily guidance in the spirit of his teachings, and a library of reflections — peace, courage, love, meditation, surrender, strength and gratitude.">
 <style>
   :root {
     --bg: #fffdf7;
@@ -51,12 +51,71 @@
   .tagline { color: var(--ink-soft); font-style: italic; font-size: clamp(15px, 3.4vw, 18px); margin-top: 10px; line-height: 1.55; }
   .rule { width: 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-bright), transparent); margin: 26px auto; }
 
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+  .tab {
+    background: var(--paper); border: 1px solid var(--line); color: var(--ink-soft);
+    padding: 10px 22px; font-size: 14px; letter-spacing: 0.06em;
+    font-family: 'Segoe UI', system-ui, sans-serif; cursor: pointer; border-radius: 999px;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .tab:hover { border-color: var(--gold-bright); }
+  .tab.active { background: var(--gold-pale); border-color: var(--gold-bright); color: var(--gold); font-weight: 600; }
+
+  /* Teachings */
+  .teachings { margin-top: 40px; text-align: center; }
+  .teachings h2 { font-weight: 500; font-size: clamp(26px, 5.6vw, 32px); letter-spacing: 0.03em; }
+  .teachings h2 .gold { color: var(--gold); }
+  .teachings p.sub { color: var(--ink-soft); font-style: italic; margin-top: 8px; font-size: 15.5px; line-height: 1.6; }
+  .talks-note { margin-top: 10px; font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .series-name {
+    margin: 30px 0 4px; font-size: 13px; letter-spacing: 0.26em; text-transform: uppercase;
+    color: var(--gold); font-family: 'Segoe UI', system-ui, sans-serif; text-align: left;
+  }
+  .talk-row {
+    display: block; width: 100%; text-align: left;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 22px; margin-top: 12px; color: var(--ink); cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .talk-row:hover { border-color: var(--gold-bright); box-shadow: 0 8px 24px rgba(184,134,11,0.12); transform: translateY(-1px); }
+  .talk-row-title { display: block; font-size: 19px; line-height: 1.4; }
+  .talk-row-meta { display: block; margin-top: 5px; font-size: 13px; color: var(--ink-soft); font-family: 'Segoe UI', system-ui, sans-serif; letter-spacing: 0.04em; }
+  .talk-row-meta .listen { color: var(--gold); }
+
+  /* Talk screen */
+  .talk-screen { margin-top: 34px; text-align: left; }
+  .talk-screen .back-row { text-align: left; margin-bottom: 18px; }
+  .talk-screen h2 { font-weight: 500; font-size: clamp(26px, 5.6vw, 34px); line-height: 1.3; margin-top: 8px; }
+  .talk-meta { margin-top: 8px; color: var(--ink-soft); font-size: 14px; font-style: italic; }
+  .talk-source-note { margin-top: 6px; font-size: 12.5px; letter-spacing: 0.06em; color: var(--gold); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .listen-bar {
+    margin: 22px 0 8px; padding: 16px 18px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(184, 134, 11, 0.08);
+  }
+  .listen-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .talk-progress { margin-top: 14px; height: 6px; border-radius: 999px; background: var(--gold-pale); overflow: hidden; }
+  .talk-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold-bright), var(--gold)); border-radius: 999px; transition: width 0.5s ease; }
+  .talk-progress-label { margin-top: 8px; font-size: 13px; color: var(--ink-soft); font-family: 'Segoe UI', system-ui, sans-serif; letter-spacing: 0.04em; }
+  .talk-body { margin-top: 10px; }
+  .talk-para {
+    font-size: clamp(17.5px, 4vw, 20px); line-height: 1.85; margin-top: 20px;
+    padding: 10px 14px; border-left: 3px solid transparent; border-radius: 0 10px 10px 0;
+    transition: background 0.4s ease, border-color 0.4s ease;
+  }
+  .talk-para.speaking { background: var(--gold-pale); border-left-color: var(--gold-bright); }
+
   /* Guidance card */
+  .moment { margin-top: 56px; }
+  .moment h2 { font-weight: 500; font-size: 24px; letter-spacing: 0.03em; color: var(--ink-soft); }
+  .moment p.sub { color: var(--ink-soft); font-style: italic; margin-top: 6px; font-size: 15px; }
   .card {
     background: var(--paper);
     border: 1px solid var(--line);
     border-radius: 18px;
     padding: 34px 30px 30px;
+    margin-top: 22px;
     box-shadow: 0 14px 44px rgba(184, 134, 11, 0.10);
     opacity: 0; transform: translateY(8px);
     transition: opacity 0.7s ease, transform 0.7s ease;
@@ -96,6 +155,7 @@
     padding: 15px 34px; font-size: 17px; font-weight: 600; letter-spacing: 0.02em;
     box-shadow: 0 10px 26px rgba(184, 134, 11, 0.30);
   }
+  .btn-listen { padding: 12px 28px; font-size: 16px; }
   .btn-ghost {
     background: var(--paper); color: var(--gold); border: 1px solid var(--gold-bright);
     padding: 11px 22px;
@@ -103,7 +163,7 @@
   .btn-ghost:hover { background: var(--gold-pale); }
 
   /* Library */
-  .library { margin-top: 54px; text-align: center; }
+  .library { margin-top: 40px; text-align: center; }
   .library h2 { font-weight: 500; font-size: 26px; letter-spacing: 0.03em; }
   .library p.sub { color: var(--ink-soft); font-style: italic; margin-top: 6px; font-size: 15px; }
   .filters { margin: 20px 0 8px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -130,33 +190,87 @@
     <img id="hero-img" class="hero-img" alt="Mahavatar Babaji in meditation, radiating golden light">
     <div class="om">ॐ</div>
     <h1>Babaji <span class="gold">Guidance</span></h1>
-    <p class="tagline">Sit quietly for a moment. Let the Master's words find you,<br>as a lamp is lit from a lamp.</p>
+    <p class="tagline">Sit quietly for a moment. Let the Master's teaching find you,<br>as a lamp is lit from a lamp.</p>
 
     <div class="rule"></div>
 
-    <section id="guidance-card" class="card" aria-live="polite">
-      <div class="eyebrow" id="guidance-eyebrow">Today&rsquo;s Guidance</div>
-      <div id="daily-date"></div>
-      <p class="guidance-text" id="guidance-text"></p>
-      <span class="cat-pill" id="guidance-category"></span>
-      <div class="sig">— Mahavatar Babaji</div>
-      <div class="actions">
-        <button class="btn-ghost" id="speak-btn">🔊 Let Babaji Speak</button>
-        <button class="btn-ghost" id="daily-btn">☀ Today&rsquo;s Guidance</button>
-      </div>
-    </section>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab active" id="tab-home" data-view="home">Home</button>
+      <button class="tab" id="tab-teachings" data-view="teachings">Teachings</button>
+      <button class="tab" id="tab-library" data-view="library">Library</button>
+    </nav>
 
-    <div class="actions" style="margin-top:32px;">
-      <button class="btn-primary" id="receive-btn">✦ Receive Babaji&rsquo;s Guidance</button>
+    <!-- HOME: Teachings featured first; daily guidance secondary -->
+    <div id="view-home">
+      <section class="teachings">
+        <h2>Babaji <span class="gold">Teaches</span> — Deep Talks on Kriya</h2>
+        <p class="sub">Not a sentence for the moment, but a teaching for the path.<br>Sit with the Master a while, and listen.</p>
+        <div class="talks-note">Drawn from the published Kriya literature</div>
+        <div id="featured-talks"></div>
+      </section>
+
+      <section class="moment">
+        <div class="rule"></div>
+        <h2>A Moment&rsquo;s Guidance</h2>
+        <p class="sub">A brief word for today, beneath the deeper teaching.</p>
+        <section id="guidance-card" class="card" aria-live="polite">
+          <div class="eyebrow" id="guidance-eyebrow">Today&rsquo;s Guidance</div>
+          <div id="daily-date"></div>
+          <p class="guidance-text" id="guidance-text"></p>
+          <span class="cat-pill" id="guidance-category"></span>
+          <div class="sig">— Mahavatar Babaji</div>
+          <div class="actions">
+            <button class="btn-ghost" id="speak-btn">🔊 Let Babaji Speak</button>
+            <button class="btn-ghost" id="daily-btn">☀ Today&rsquo;s Guidance</button>
+          </div>
+        </section>
+        <div class="actions" style="margin-top:26px;">
+          <button class="btn-ghost" id="receive-btn" style="padding:13px 28px; font-size:16px;">✦ Receive Babaji&rsquo;s Guidance</button>
+        </div>
+      </section>
     </div>
 
-    <section class="library">
-      <div class="rule"></div>
-      <h2>The Guidance Library</h2>
-      <p class="sub">Browse every guidance. Touch one, and Babaji will speak it to you above.</p>
-      <div class="filters" id="filters"></div>
-      <div id="library-list"></div>
-    </section>
+    <!-- TEACHINGS: full series-grouped list -->
+    <div id="view-teachings" hidden>
+      <section class="teachings">
+        <h2>The <span class="gold">Teachings</span></h2>
+        <p class="sub">Deep talks on Kriya, spoken slowly. Choose one, and listen to the end.</p>
+        <div class="talks-note">Drawn from the published Kriya literature</div>
+        <div id="teachings-list"></div>
+      </section>
+    </div>
+
+    <!-- TALK: reading + listening screen -->
+    <div id="view-talk" hidden>
+      <section class="talk-screen">
+        <div class="back-row">
+          <button class="btn-ghost" id="talk-back">← All Teachings</button>
+        </div>
+        <div class="eyebrow" id="talk-series"></div>
+        <h2 id="talk-title"></h2>
+        <div class="talk-meta" id="talk-meta"></div>
+        <div class="talk-source-note">Drawn from the published Kriya literature</div>
+        <div class="listen-bar">
+          <div class="listen-controls">
+            <button class="btn-primary btn-listen" id="talk-play">▶ Listen</button>
+            <button class="btn-ghost" id="talk-stop">⏹ Stop</button>
+          </div>
+          <div class="talk-progress"><div class="talk-progress-fill" id="talk-progress-fill"></div></div>
+          <div class="talk-progress-label" id="talk-progress-label"></div>
+        </div>
+        <div class="talk-body" id="talk-body"></div>
+      </section>
+    </div>
+
+    <!-- LIBRARY -->
+    <div id="view-library" hidden>
+      <section class="library">
+        <h2>The Guidance Library</h2>
+        <p class="sub">Browse every guidance. Touch one, and Babaji will speak it to you on the home page.</p>
+        <div class="filters" id="filters"></div>
+        <div id="library-list"></div>
+      </section>
+    </div>
 
     <footer>
       <div class="rule"></div>
@@ -167,6 +281,7 @@
 
   <script src="assets-data.js"></script>
   <script src="guidance-data.js"></script>
+  <script src="talks-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

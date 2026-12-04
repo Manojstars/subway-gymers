@@ -5,6 +5,20 @@ A serene single-page web app where Mahavatar Babaji is always present and
 
 **Live:** https://manojstars.github.io/subway-gymers/babaji-guidance/
 
+## The Teachings (featured)
+
+The home page leads with **Babaji Teaches — Deep Talks on Kriya**: long-form
+spoken teachings (700–1,400 words, ≈5–10 minutes each) drawn from the Kriya
+Knowledge Base (`~/workspace/kriya-knowledge-base/`), voiced per
+`BABAJI-MASTER-PROMPT.md` / `BABAJI-PERSONA-SOURCE.md`. Doctrine is spoken as
+the tradition's teaching; initiation-only techniques are spoken *about*,
+never procedurally taught. Each talk opens on its own screen with the full
+text and a **Listen** experience built for long form: Web Speech TTS speaks
+paragraph by paragraph at the calm rate (0.82×), highlighting the current
+paragraph, with play / pause / resume / stop and a progress bar. Wave 1
+sample batch: *What Kriya Is*, *Prana and the Spine* (Foundations), and
+*The Master Who Watches Over Kriya* (Meeting the Master).
+
 ## Experience
 
 - **Babaji at the centre** — original golden artwork of the Master in lotus
@@ -28,7 +42,8 @@ authored them.
 | File | Purpose |
 |---|---|
 | `index.html` | Page, styles, layout (no build step) |
-| `app.js` | Daily-seed logic, reveal animation, bell, speech, library |
+| `app.js` | Views/tabs, daily-seed logic, reveal animation, bell, speech, library, teachings player |
+| `talks-data.js` | The Teachings: `window.TALKS_DATA` + `window.TALKS_VERSION` — `{id, series, title, minutes, script[]}` |
 | `guidance-data.js` | The library: `window.GUIDANCE_DATA` + `window.GUIDANCE_VERSION` |
 | `assets-data.js` | Hero artwork as a data URI (the push route is text-only) |
 | `assets/babaji-hero.webp` | Source hero image (local reference; not served) |
