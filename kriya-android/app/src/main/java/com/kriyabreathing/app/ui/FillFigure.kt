@@ -24,8 +24,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kriyabreathing.app.data.Artwork
 import com.kriyabreathing.app.data.anchorsFor
@@ -144,13 +146,20 @@ fun FillFigure(
                             .background(Color(0xF2FFF6D8))
                     )
                 }
-                Image(
-                    painter = painterResource(artwork.maskRes),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds,
-                    blendMode = BlendMode.DstIn
-                )
+                // Mask via Canvas drawImage: Compose's Image() has no blendMode
+                // parameter, so the DstIn blend lives on the draw call itself.
+                // Masks are PNG bitmaps, so BitmapPainter exposes the image.
+                val maskPainter = painterResource(artwork.maskRes)
+                Canvas(Modifier.fillMaxSize()) {
+                    val maskBitmap = (maskPainter as? BitmapPainter)?.image
+                    if (maskBitmap != null) {
+                        drawImage(
+                            image = maskBitmap,
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                            blendMode = BlendMode.DstIn
+                        )
+                    }
+                }
             }
 
             // Crown glow — blooms as the fill nears its peak.
