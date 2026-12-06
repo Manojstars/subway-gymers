@@ -188,15 +188,15 @@ function setAmbience(def,on,vol=55){
  src.connect(filt); filt.connect(g); g.connect(ambMaster); src.start();
  const nodes=[src,filt,g], timers=[];
  if(def.lfo){ const lfo=ctx.createOscillator(),lg=ctx.createGain(); lfo.frequency.value=def.lfo; lg.gain.value=def.depth; lfo.connect(lg); lg.connect(filt.frequency); lfo.start(); nodes.push(lfo,lg); }
- if(def.drone){ const o=ctx.createOscillator(),og=ctx.createGain(); o.type="sine"; o.frequency.value=def.drone; og.gain.value=.12; o.connect(og); og.connect(ambMaster); o.start(); nodes.push(o,og); }
- if(def.choir){ [261.6,329.6,392].forEach(fr=>{ const o=ctx.createOscillator(),og=ctx.createGain(); o.type="sine"; o.frequency.value=fr; og.gain.value=.045; o.connect(og); og.connect(ambMaster); o.start(); nodes.push(o,og); }); }
+ if(def.drone){ const o=ctx.createOscillator(),og=ctx.createGain(); o.type="sine"; o.frequency.value=def.drone; og.gain.value=.3; o.connect(og); og.connect(g); o.start(); nodes.push(o,og); }
+ if(def.choir){ [261.6,329.6,392].forEach(fr=>{ const o=ctx.createOscillator(),og=ctx.createGain(); o.type="sine"; o.frequency.value=fr; og.gain.value=.12; o.connect(og); og.connect(g); o.start(); nodes.push(o,og); }); }
  if(def.chirp||def.crackle||def.drips||def.rumble){ timers.push(setInterval(()=>{ if(!ctx) return;
    const o=ctx.createOscillator(),og=ctx.createGain(); o.type="sine";
-   if(def.drips){ o.frequency.setValueAtTime(1400,ctx.currentTime); o.frequency.exponentialRampToValueAtTime(500,ctx.currentTime+.12); og.gain.setValueAtTime(.15,ctx.currentTime); og.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.15); }
-   else if(def.rumble){ o.frequency.value=42+Math.random()*20; og.gain.setValueAtTime(.3,ctx.currentTime); og.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1.6); }
-   else if(def.crackle){ o.frequency.value=1800+Math.random()*1800; og.gain.setValueAtTime(.12,ctx.currentTime); og.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.05); }
-   else { o.frequency.setValueAtTime(2400+Math.random()*1200,ctx.currentTime); o.frequency.exponentialRampToValueAtTime(3200+Math.random()*800,ctx.currentTime+.18); og.gain.setValueAtTime(.06,ctx.currentTime); og.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.2); }
-   o.connect(og); og.connect(ambMaster); o.start(); o.stop(ctx.currentTime+1.7); }, def.drips?2100:def.rumble?7000:def.crackle?420:1600)); }
+   if(def.drips){ o.frequency.setValueAtTime(1400,ctx.currentTime); o.frequency.exponentialRampToValueAtTime(500,ctx.currentTime+.12); og.gain.setValueAtTime(.35,ctx.currentTime); og.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.15); }
+   else if(def.rumble){ o.frequency.value=42+Math.random()*20; og.gain.setValueAtTime(.6,ctx.currentTime); og.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1.6); }
+   else if(def.crackle){ o.frequency.value=1800+Math.random()*1800; og.gain.setValueAtTime(.3,ctx.currentTime); og.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.05); }
+   else { o.frequency.setValueAtTime(2400+Math.random()*1200,ctx.currentTime); o.frequency.exponentialRampToValueAtTime(3200+Math.random()*800,ctx.currentTime+.18); og.gain.setValueAtTime(.15,ctx.currentTime); og.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.2); }
+   o.connect(og); og.connect(g); o.start(); o.stop(ctx.currentTime+1.7); }, def.drips?2100:def.rumble?7000:def.crackle?420:1600)); }
  ambNodes[def.name]={nodes,gain:g,timers}; state.amb[def.name]=vol;
 }
 
@@ -325,7 +325,7 @@ $("#pauseBtn").onclick=pause; $("#stopBtn").onclick=stopAll;
 $("#prevFreq").onclick=()=>{ const i=FREQUENCIES.findIndex(f=>f.hz===state.hz); setHz(FREQUENCIES[(i-1+FREQUENCIES.length)%FREQUENCIES.length].hz); };
 $("#nextFreq").onclick=()=>{ const i=FREQUENCIES.findIndex(f=>f.hz===state.hz); setHz(FREQUENCIES[(i+1)%FREQUENCIES.length].hz); };
 $("#toneVol").oninput=e=>{ $("#toneVolOut").textContent=e.target.value; if(toneGain) toneGain.gain.setTargetAtTime(e.target.value/100,ctx.currentTime,.05); };
-$("#ambVol").oninput=e=>{ $("#ambVolOut").textContent=e.target.value; if(ambMaster) ambMaster.gain.setTargetAtTime(e.target.value/100,ctx.currentTime,.05); };
+$("#ambVol").oninput=e=>{ $("#ambVolOut").textContent=e.target.value; if(ambMaster&&ctx) ambMaster.gain.setTargetAtTime(e.target.value/100,ctx.currentTime,.05); };
 $("#pulse").oninput=e=>{ state.pulse=+e.target.value; $("#pulseOut").textContent=state.pulse+" Hz"; if(state.playing) buildTone(); };
 $("#customFreq").oninput=e=>setHz(+e.target.value,false);
 $("#breathToggle").onchange=e=>{ state.breathOn=e.target.checked; runBreathing(); };
@@ -337,7 +337,11 @@ document.addEventListener("change",e=>{
    e.target.closest(".amb").classList.toggle("on",e.target.checked);
    if(e.target.checked){ ensureCtx(); setAmbience(d,true,vol); if(!state.playing){ /* ambience can play on its own */ state.playing=true; document.body.classList.add("playing"); } }
    else setAmbience(d,false); }
- if(e.target.dataset.ambvol){ const d=AMBIENCES.find(a=>a.name===e.target.dataset.ambvol); if(ambNodes[d.name]) setAmbience(d,true,+e.target.value); else state.amb[d.name]=+e.target.value; }
+ if(e.target.dataset.ambvol){ const d=AMBIENCES.find(a=>a.name===e.target.dataset.ambvol); if(ambNodes[d.name]) setAmbience(d,true,+e.target.value); }
+});
+/* Per-ambience volume must respond WHILE dragging, not only on release (change) */
+document.addEventListener("input",e=>{
+ if(e.target.dataset&&e.target.dataset.ambvol){ const d=AMBIENCES.find(a=>a.name===e.target.dataset.ambvol); if(d&&ambNodes[d.name]) setAmbience(d,true,+e.target.value); }
 });
 $("#ambOff").onclick=()=>$$("#ambGrid input[type=checkbox]").forEach(cb=>{ if(cb.checked){ cb.checked=false; cb.dispatchEvent(new Event("change",{bubbles:true})); } });
 $("#savePreset").onclick=()=>{ const name=$("#presetName").value.trim()||"My mix"; const mine=window._mine||[];
