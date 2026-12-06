@@ -24,8 +24,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -146,19 +146,16 @@ fun FillFigure(
                             .background(Color(0xF2FFF6D8))
                     )
                 }
-                // Mask via Canvas drawImage: Compose's Image() has no blendMode
-                // parameter, so the DstIn blend lives on the draw call itself.
-                // Masks are PNG bitmaps, so BitmapPainter exposes the image.
-                val maskPainter = painterResource(artwork.maskRes)
+                // Mask via Canvas drawImage: Image() has no blendMode, and
+                // BitmapPainter.image is private in this Compose version —
+                // so load the mask bitmap directly with imageResource().
+                val maskBitmap = imageResource(artwork.maskRes)
                 Canvas(Modifier.fillMaxSize()) {
-                    val maskBitmap = (maskPainter as? BitmapPainter)?.image
-                    if (maskBitmap != null) {
-                        drawImage(
-                            image = maskBitmap,
-                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                            blendMode = BlendMode.DstIn
-                        )
-                    }
+                    drawImage(
+                        image = maskBitmap,
+                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                        blendMode = BlendMode.DstIn
+                    )
                 }
             }
 
