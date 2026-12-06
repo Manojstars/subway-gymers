@@ -1,91 +1,164 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resonara · Frequency Studio</title>
-<meta name="description" content="A personal frequency studio: tones, ambience, breathing and timed journeys.">
-<meta name="theme-color" content="#04050a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23e8b45a' stroke-width='3'%3E%3Ccircle cx='50' cy='50' r='18'/%3E%3Ccircle cx='50' cy='32' r='18'/%3E%3Ccircle cx='50' cy='68' r='18'/%3E%3Ccircle cx='34' cy='41' r='18'/%3E%3Ccircle cx='66' cy='41' r='18'/%3E%3Ccircle cx='34' cy='59' r='18'/%3E%3Ccircle cx='66' cy='59' r='18'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="description" content="A personal frequency studio: pick a tone, layer weather and room sounds under it, and let a journey or timer end the session.">
+<script>
+/* Theme before first paint: saved choice, else the system preference. */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("resonara-theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%238b7cf0' stroke-width='4'%3E%3Ccircle cx='50' cy='50' r='20'/%3E%3Ccircle cx='50' cy='30' r='20'/%3E%3Ccircle cx='50' cy='70' r='20'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+<!-- Inline SVG icon set (drawn for this build, 1.5px stroke) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.2 10.8l7-4M8.2 13.2l7 4"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
 <header class="topbar">
   <div class="brand">
-    <div class="brand-mark" aria-hidden="true">◎</div>
-    <div><h1>Resonara</h1><p>Frequency Studio</p></div>
-    <span class="badge">LIMITED STUDIO</span>
+    <svg class="brand-mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="50" cy="50" r="18"/><circle cx="50" cy="32" r="18"/><circle cx="50" cy="68" r="18"/><circle cx="34" cy="41" r="18"/><circle cx="66" cy="41" r="18"/><circle cx="34" cy="59" r="18"/><circle cx="66" cy="59" r="18"/></g></svg>
+    <div>
+      <h1 class="brand-name">Resonara</h1>
+      <p class="brand-sub">Frequency Studio</p>
+    </div>
   </div>
   <nav class="top-actions" aria-label="Studio">
-    <button id="unlockBtn" class="btn gold">UNLOCK</button>
-    <button id="fsBtn" class="btn ghost">Full-screen visuals <kbd>F</kbd></button>
-    <button id="guideBtn" class="btn ghost">GUIDE</button>
-    <button id="premiumBtn" class="btn outline">Already Premium? ENTER PASSWORD</button>
+    <button id="themeToggle" class="btn icon-btn" type="button" aria-label="Switch to light theme">
+      <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+    </button>
+    <button id="unlockBtn" class="btn btn-primary" type="button">Unlock</button>
+    <button id="fsBtn" class="btn btn-ghost" type="button"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg> Full-screen visuals <kbd>F</kbd></button>
+    <button id="guideBtn" class="btn btn-ghost" type="button">Guide</button>
+    <button id="premiumBtn" class="btn btn-secondary" type="button">Already Premium? Enter password</button>
   </nav>
 </header>
 
 <main class="layout">
-  <!-- PLAYER -->
+  <!-- PLAYER (S01) -->
   <section class="player card" aria-label="Player">
     <div class="visual-wrap">
-      <svg id="flower" class="flower" viewBox="0 0 300 300" aria-hidden="true">
+      <svg id="flower" class="geometry" viewBox="0 0 300 300" aria-hidden="true">
         <g fill="none" stroke="currentColor" stroke-width="1">
           <circle cx="150" cy="150" r="42"/><circle cx="150" cy="108" r="42"/><circle cx="150" cy="192" r="42"/>
           <circle cx="114" cy="129" r="42"/><circle cx="186" cy="129" r="42"/><circle cx="114" cy="171" r="42"/><circle cx="186" cy="171" r="42"/>
-          <circle cx="150" cy="150" r="84" opacity=".45"/><circle cx="150" cy="150" r="126" opacity=".22"/>
           <circle cx="150" cy="66" r="42" opacity=".5"/><circle cx="150" cy="234" r="42" opacity=".5"/>
           <circle cx="78" cy="108" r="42" opacity=".5"/><circle cx="222" cy="108" r="42" opacity=".5"/>
           <circle cx="78" cy="192" r="42" opacity=".5"/><circle cx="222" cy="192" r="42" opacity=".5"/>
+          <circle cx="150" cy="150" r="84" opacity=".4"/><circle cx="150" cy="150" r="126" opacity=".2"/>
         </g>
       </svg>
-      <div id="breathOrb" class="breath-orb" hidden><span id="breathPhase">Breathe in</span><strong id="breathCount">4</strong></div>
+      <div id="breathOrb" class="orb" data-phase="rest" hidden>
+        <span id="breathPhase">Breathe in</span>
+        <strong id="breathCount">4</strong>
+      </div>
     </div>
 
     <div class="freq-readout">
-      <button id="prevFreq" class="round" aria-label="Previous frequency">‹</button>
-      <div><div class="freq-num"><span id="freqValue">528</span><small> Hz</small></div>
-      <div id="freqLabel" class="freq-label">TRANSFORMATION</div>
-      <div id="toneName" class="tone-name">CRYSTAL BOWL</div></div>
-      <button id="nextFreq" class="round" aria-label="Next frequency">›</button>
+      <button id="prevFreq" class="round-btn" type="button" aria-label="Previous frequency"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <div class="freq-centre">
+        <div class="freq-num"><span id="freqValue">528</span><small> Hz</small></div>
+        <div id="freqLabel" class="freq-label">Transformation</div>
+        <div id="freqDesc" class="freq-desc">The miracle tone</div>
+        <div id="toneName" class="tone-name">Sine Tone</div>
+      </div>
+      <button id="nextFreq" class="round-btn" type="button" aria-label="Next frequency"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
-    <p class="tagline">Play the tone, let your body unwind.</p>
-    <p class="miracle">Often called the miracle tone — a bright centre frequency many listeners choose for reset and renewal.</p>
 
-    <div id="journeyStatus" class="journey-status" hidden></div>
-    <div id="countdown" class="countdown" aria-live="polite">No timer set</div>
+    <p id="audioWarn" class="status-error" role="alert" hidden>This browser cannot play WebAudio. Try a current version of Chrome, Firefox, Safari or Edge — everything else on this page still works.</p>
+    <p id="journeyStatus" class="journey-status" hidden></p>
+    <p id="countdown" class="countdown" aria-live="polite">No timer set — plays until you stop it</p>
 
     <div class="transport">
-      <button id="playBtn" class="play">▶ Play</button>
-      <button id="pauseBtn" class="btn ghost">Pause</button>
-      <button id="stopBtn" class="btn ghost">Stop</button>
+      <button id="playBtn" class="play-btn" type="button" aria-label="Play 528 hertz tone">
+        <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+        <svg class="icon icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+        <span id="playLabel">Play</span>
+      </button>
+      <button id="pauseBtn" class="btn btn-ghost" type="button"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg> Pause</button>
+      <button id="stopBtn" class="btn btn-ghost" type="button"><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg> Stop</button>
     </div>
 
-    <label class="slider-row">Tone volume <input id="toneVol" type="range" min="0" max="100" value="70"><output id="toneVolOut">70</output></label>
-    <label class="slider-row">Ambience volume <input id="ambVol" type="range" min="0" max="100" value="70"><output id="ambVolOut">70</output></label>
-    <label class="toggle-row"><span>Breathing guide</span><input id="breathToggle" type="checkbox"><span class="hint">Shows a paced orb over the geometry</span></label>
-    <label class="field">Intention <input id="intention" type="text" placeholder="e.g. Let the day go, sleep deeply…" maxlength="120"></label>
+    <div class="slider-row">
+      <label for="toneVol">Tone volume</label>
+      <input id="toneVol" type="range" min="0" max="100" value="70">
+      <output id="toneVolOut" for="toneVol">70</output>
+    </div>
+    <div class="slider-row">
+      <label for="ambVol">Ambience volume</label>
+      <input id="ambVol" type="range" min="0" max="100" value="70">
+      <output id="ambVolOut" for="ambVol">70</output>
+    </div>
+
+    <div class="toggle-row">
+      <label class="switch-label" for="breathToggle">Breathing guide</label>
+      <input id="breathToggle" class="switch" type="checkbox">
+      <span class="hint">A paced orb over the geometry</span>
+    </div>
+
+    <div class="field">
+      <label for="intention">Intention</label>
+      <input id="intention" type="text" maxlength="60" placeholder="e.g. Let the day go, sleep deeply" autocomplete="off">
+    </div>
+
     <div class="player-actions">
-      <button id="shareBtn" class="btn outline">Share current mix</button>
+      <button id="shareBtn" class="btn btn-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg> <span id="shareLabel">Share current mix</span></button>
       <span id="shareMsg" class="hint" role="status"></span>
     </div>
-    <p class="hint">Keyboard: <kbd>Space</kbd> play / pause · <kbd>F</kbd> fullscreen visuals</p>
+    <p class="hint">Keyboard: <kbd>Space</kbd> play / pause · <kbd>F</kbd> fullscreen visuals · <kbd>Esc</kbd> exit</p>
   </section>
 
-  <!-- TABS -->
+  <!-- PANEL -->
   <section class="panel card">
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="start">START</button>
-      <button class="tab" data-tab="tone">TONE</button>
-      <button class="tab" data-tab="ambience">AMBIENCE</button>
-      <button class="tab" data-tab="timer">TIMER</button>
+    <div class="tabs" role="tablist" aria-label="Studio sections">
+      <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="start">Start</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="tone">Tone</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="ambience">Ambience</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-tab="timer">Timer</button>
     </div>
 
+    <!-- START tab (S01) -->
     <div id="tab-start" class="tabpage active">
       <div class="promo-grid">
-        <article class="promo" data-journey="sleep-chakras"><span>TONIGHT</span><h3>7 Chakras While You Sleep</h3><p>Seven slow steps through the night, one hour at each centre.</p><button>Start tonight →</button></article>
-        <article class="promo pink" data-journey="let-go-year"><span>THIS MONTH</span><h3>Let Go of the Year 396→528</h3><p>A 30 minute release-and-renew session for the month ahead.</p><button>Start 30 min →</button></article>
+        <article class="promo">
+          <span class="promo-tag">Tonight</span>
+          <h3>7 Chakras While You Sleep</h3>
+          <p>Seven slow steps through the night, one hour at each centre.</p>
+          <button class="btn btn-secondary" type="button" data-journey="sleep-chakras">Start tonight</button>
+        </article>
+        <article class="promo promo-ember">
+          <span class="promo-tag">This month</span>
+          <h3>Let Go of the Year · 396→528</h3>
+          <p>A 30-minute release-and-renew session for the month ahead.</p>
+          <button class="btn btn-secondary" type="button" data-journey="let-go-year">Start 30 min</button>
+        </article>
       </div>
-      <p id="streak" class="streak">✦ Day 1 of listening — come back tomorrow to build your streak.</p>
+
+      <p id="streak" class="streak">Day 1 of listening — press play today to start your streak.</p>
 
       <h2>Chakras</h2>
       <div id="chakraRow" class="chakra-row"></div>
@@ -102,42 +175,77 @@
 
       <h2>My presets</h2>
       <div id="myPresets" class="list"></div>
-      <p><button class="btn ghost" data-open-guide>Open the Guide →</button></p>
+      <p id="presetNote" class="hint" hidden>Saved mixes need local storage, which this browser is blocking. Playback is unaffected — mixes just will not persist here.</p>
+      <p><button class="btn btn-ghost" type="button" data-open-guide>Open the Guide</button></p>
     </div>
 
+    <!-- TONE tab (S02) -->
     <div id="tab-tone" class="tabpage">
-      <h2>Tone</h2><div id="toneGrid" class="choice-grid"></div>
-      <h2>Tone shaping</h2><div id="shapeGrid" class="chips"></div>
-      <label class="slider-row">Pulse / binaural beats <input id="pulse" type="range" min="0" max="40" value="0" step="0.5"><output id="pulseOut">0 Hz</output></label>
-      <p class="hint">With headphones, a second tone offset by this amount creates a gentle perceived pulse.</p>
+      <h2>Tone</h2>
+      <div id="toneGrid" class="choice-grid"></div>
+
+      <h2>Tone shaping</h2>
+      <div id="shapeGrid" class="chips"></div>
+
+      <div class="slider-row">
+        <label for="pulse">Pulse / binaural beats</label>
+        <input id="pulse" type="range" min="0" max="40" value="0" step="0.5">
+        <output id="pulseOut" for="pulse">0 Hz</output>
+      </div>
+      <p class="hint">With headphones, a second tone a few hertz higher in one ear creates a gentle perceived pulse.</p>
+
       <h2>Custom frequency</h2>
-      <label class="slider-row">Frequency <input id="customFreq" type="range" min="20" max="9999" value="528"><output id="customFreqOut">528 Hz</output></label>
+      <div class="slider-row">
+        <label for="customFreq">Frequency</label>
+        <input id="customFreq" type="range" min="20" max="9999" value="528" step="1">
+        <output id="customFreqOut" for="customFreq">528 Hz</output>
+      </div>
       <div id="angelChips" class="chips"></div>
-      <h2>Presets</h2><div id="presetGrid" class="choice-grid"></div>
-      <div class="save-row"><input id="presetName" type="text" placeholder="Name your preset"><button id="savePreset" class="btn gold">Save own preset</button></div>
+
+      <h2>Presets</h2>
+      <div id="presetGrid" class="choice-grid"></div>
+
+      <h2>Save your own</h2>
+      <div class="save-row">
+        <input id="presetName" type="text" maxlength="60" placeholder="Name your preset" aria-label="Preset name">
+        <button id="savePreset" class="btn btn-primary" type="button">Save own preset</button>
+      </div>
+      <p id="saveMsg" class="hint" role="status"></p>
     </div>
 
+    <!-- AMBIENCE tab (S03) -->
     <div id="tab-ambience" class="tabpage">
       <h2>Ambience</h2>
-      <p class="hint">Layer as many as you like — each has its own level. All sounds are synthesised live in your browser; there are no audio files.</p>
+      <p class="hint">Layer as many as you like — each has its own level, and every sound in a layer follows that layer's slider. All sounds are synthesised live in your browser; there are no audio files.</p>
       <div id="ambGrid" class="amb-grid"></div>
-      <button id="ambOff" class="btn ghost">Turn all ambience off</button>
+      <button id="ambOff" class="btn btn-ghost" type="button">Turn all ambience off</button>
     </div>
 
+    <!-- TIMER tab (S04) -->
     <div id="tab-timer" class="tabpage">
-      <h2>Session timer</h2><div id="sessionChips" class="chips"></div>
-      <h2>Sleep timer</h2><div id="sleepChips" class="chips"></div>
-      <h2>Breathing patterns</h2><div id="breathGrid" class="choice-grid"></div>
-      <label class="toggle-row"><span>Frequency sweep</span><input id="sweepToggle" type="checkbox"><span class="hint">Slowly drifts the tone up and back while playing</span></label>
-      <h2>Intention</h2><p class="hint">Set your intention in the player panel — it stays with the session and is included when you share a mix.</p>
+      <h2>Session timer</h2>
+      <div id="sessionChips" class="chips"></div>
+      <h2>Sleep timer</h2>
+      <div id="sleepChips" class="chips"></div>
+      <p class="hint">If both are set, whichever ends first stops the session.</p>
+      <h2>Breathing patterns</h2>
+      <div id="breathGrid" class="choice-grid"></div>
+      <div class="toggle-row">
+        <label class="switch-label" for="sweepToggle">Frequency sweep</label>
+        <input id="sweepToggle" class="switch" type="checkbox">
+        <span class="hint">Slowly drifts the tone up and back, about ±4%, while playing</span>
+      </div>
+      <h2>Intention</h2>
+      <p class="hint">Set your intention in the player panel — it stays with the session and is included when you share a mix.</p>
     </div>
   </section>
 </main>
 
-<!-- GUIDE -->
-<dialog id="guideDlg" class="dialog">
-  <button class="close" data-close-guide aria-label="Close guide">×</button>
-  <h2>Guide</h2>
+<!-- GUIDE (S05) -->
+<dialog id="guideDlg" class="dialog" aria-labelledby="guideTitle">
+  <button class="dialog-close" type="button" data-close-guide aria-label="Close guide"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <h2 id="guideTitle">Guide</h2>
+  <p>Pick a frequency, shape the tone, add weather if you want it, and let a timer end the session for you.</p>
   <h3>How it works</h3>
   <ol>
     <li>Pick a frequency that matches what you want from the session.</li>
@@ -146,40 +254,61 @@
     <li>Set a timer or start a journey so you do not have to watch the clock.</li>
     <li>Press play, breathe with the guide if you like, and let the session end itself.</li>
   </ol>
-  <h3>Solfeggio frequencies</h3><p>174, 285, 396, 417, 528, 639, 741, 852 and 963 Hz form the nine-tone set used throughout this studio. Each is given a short everyday label in the frequency list so you can choose by intention rather than by number alone.</p>
-  <h3>Angel numbers</h3><p>Repeated numbers such as 111, 888 and 1111 are treated here simply as frequencies in hertz. Pick the number that has meaning for you and listen at that pitch.</p>
-  <h3>Symbols</h3><p>The overlapping circles in the player are the Flower of Life pattern — a traditional sacred-geometry motif made from evenly spaced circles. It is used here as a calm visual focus.</p>
-  <h3>Good to know</h3><p>Use a comfortable volume, especially with headphones. These tones are for relaxation and focus; they are not a medical treatment. If a pitch feels sharp, lower the volume, try a softer shaping, or choose a lower frequency.</p>
+  <h3>How long to listen</h3>
+  <p>Ten to twenty minutes is a good first session. For sleep, set the sleep timer and let it run — the sound stops on its own. Notice what changes: breathing pace, shoulder tension, how busy your thoughts feel. If nothing changes, that is fine too; pick a different frequency next time.</p>
+  <h3>Solfeggio frequencies</h3>
+  <p>174, 285, 396, 417, 528, 639, 741, 852 and 963 Hz form the nine-tone set used throughout this studio. Each carries a short everyday label in the frequency list, so you can choose by intention rather than by number alone.</p>
+  <h3>Angel numbers</h3>
+  <p>Repeated numbers such as 111, 888 and 1111 are treated here simply as frequencies in hertz. Pick the number that has meaning for you and listen at that pitch.</p>
+  <h3>Symbols</h3>
+  <p>The overlapping circles in the player are the Flower of Life pattern — a traditional geometric motif made from evenly spaced circles. Here it is simply a calm visual focus that breathes while the tone plays.</p>
+  <h3>Good to know</h3>
+  <p>Use a comfortable volume, especially with headphones. These tones are for relaxation and focus; they are not a medical treatment. If a pitch feels sharp, lower the volume, try a softer shaping, or choose a lower frequency.</p>
   <h3>FAQ</h3>
   <p><strong>Do I need headphones?</strong> Only for the binaural pulse effect. Everything else works on speakers.</p>
-  <p><strong>Can I layer ambience?</strong> Yes — rain over brown noise, or ocean with a choir, are popular combinations.</p>
-  <p><strong>What does a journey do?</strong> It moves through a sequence of frequencies on a timer and stops by itself at the end.</p>
+  <p><strong>Can I layer ambience?</strong> Yes — rain over brown noise, or ocean with a choir, are common pairings.</p>
+  <p><strong>What does a journey do?</strong> It moves through a sequence of frequencies on a schedule and stops by itself at the end.</p>
+  <p><strong>Where do my presets live?</strong> In this browser only, on this device. Nothing leaves the device.</p>
+  <button class="btn btn-primary" type="button" data-close-guide>Start listening</button>
 </dialog>
 
-<!-- PREMIUM -->
-<dialog id="premiumDlg" class="dialog">
-  <button class="close" data-close-premium aria-label="Close">×</button>
-  <h2>Everything is already unlocked</h2>
-  <p>This is our full-studio copy of Resonara. Every frequency, tone, ambience, journey and timer is enabled — there is no paywall, no password and nothing to buy.</p>
-  <p>If you arrived from the original studio, think of this as the same room with all the doors open.</p>
-  <button class="btn gold" data-close-premium>Start listening</button>
+<!-- UNLOCKED (S06) -->
+<dialog id="premiumDlg" class="dialog dialog-short" aria-labelledby="premiumTitle">
+  <button class="dialog-close" type="button" data-close-premium aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <h2 id="premiumTitle">Everything is unlocked in this copy</h2>
+  <p>Every frequency, tone, ambience layer, journey and timer is already enabled. There is nothing to buy and no password — the Unlock and password buttons are here only because the studio layout has them.</p>
+  <button class="btn btn-primary" type="button" data-close-premium>Start listening</button>
 </dialog>
 
-<!-- FULLSCREEN VISUALS -->
+<!-- FULLSCREEN VISUALS (S07) -->
 <div id="visualOverlay" class="overlay" hidden>
   <div class="overlay-inner">
-    <div class="overlay-flower">◎</div>
+    <svg class="geometry geometry-lg" viewBox="0 0 300 300" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1">
+        <circle cx="150" cy="150" r="42"/><circle cx="150" cy="108" r="42"/><circle cx="150" cy="192" r="42"/>
+        <circle cx="114" cy="129" r="42"/><circle cx="186" cy="129" r="42"/><circle cx="114" cy="171" r="42"/><circle cx="186" cy="171" r="42"/>
+        <circle cx="150" cy="66" r="42" opacity=".5"/><circle cx="150" cy="234" r="42" opacity=".5"/>
+        <circle cx="78" cy="108" r="42" opacity=".5"/><circle cx="222" cy="108" r="42" opacity=".5"/>
+        <circle cx="78" cy="192" r="42" opacity=".5"/><circle cx="222" cy="192" r="42" opacity=".5"/>
+        <circle cx="150" cy="150" r="84" opacity=".4"/><circle cx="150" cy="150" r="126" opacity=".2"/>
+      </g>
+    </svg>
     <div id="ovFreq" class="ov-freq">528 Hz</div>
-    <div id="ovBreath" class="ov-breath">Breathe in · 4</div>
-    <div id="ovTimer" class="ov-timer"></div>
+    <div id="ovLabel" class="ov-label">Transformation</div>
+    <div id="ovBreath" class="ov-breath"></div>
+    <div id="ovTimer" class="ov-timer">No timer set — plays until you stop it</div>
     <div class="transport">
-      <button id="ovPlay" class="play">▶ Play</button>
-      <button id="ovExit" class="btn ghost">Exit visuals</button>
+      <button id="ovPlay" class="play-btn" type="button" aria-label="Play or pause">
+        <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+        <svg class="icon icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+        <span id="ovPlayLabel">Play</span>
+      </button>
+      <button id="ovExit" class="btn btn-ghost" type="button">Exit visuals</button>
     </div>
   </div>
 </div>
 
-<footer>Resonara · Frequency Studio — a clean-room replica built for personal use. Sounds are synthesised live; no audio files are loaded.</footer>
+<footer class="footer">Resonara · Frequency Studio — a clean-room rebuild for personal use. Every sound is synthesised live; no audio files are loaded.</footer>
 <script src="app.js"></script>
 </body>
 </html>
