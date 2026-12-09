@@ -3,7 +3,7 @@
 // Categories: Peace, Courage, Love, Meditation, Surrender, Strength, Gratitude.
 // Automation: append new entries with tools/add_guidance.py — it validates the
 // schema and bumps GUIDANCE_VERSION. Do not restructure this file by hand.
-window.GUIDANCE_VERSION = 3;
+window.GUIDANCE_VERSION = 6;
 window.GUIDANCE_DATA = [
   {"id": 1, "category": "Peace", "text": "Be still, and let the mind settle like clear water after the wind has passed. Nothing you seek is outside this quietness. Rest in it a little while, and the heart will remember its own home.", "dateAdded": "2026-12-04"},
   {"id": 2, "category": "Peace", "text": "Do not chase peace as one chases a distant shore. Peace is the ground beneath your feet when you stop running. Stand here, breathe slowly, and it is already yours.", "dateAdded": "2026-12-04"},
@@ -38,5 +38,8 @@ window.GUIDANCE_DATA = [
   {"id": 31, "category": "Gratitude", "text": "What you thank, grows in your awareness. Count your blessings one by one, and you will discover you were rich all along.", "dateAdded": "2026-12-04"},
   {"id": 32, "category": "Gratitude", "text": "Even the thorn has served the rose. Give thanks for every teacher, especially the ones who came disguised as difficulties.", "dateAdded": "2026-12-04"},
   {"id": 33, "category": "Surrender", "text": "Do not bargain with the Divine about how your life should unfold. Offer your plans as you would offer flowers — freely, and without demanding they be returned. What is truly yours will find you, in its own hour.", "dateAdded": "2026-12-05"},
-  {"id": 34, "category": "Gratitude", "text": "The hand that feeds you, the friend who listens, the stranger who held the door — each is the Divine arriving in disguise. When you receive with a grateful heart, you receive twice: once the gift, and once the Giver. Go through this day looking for the hands that carry you, and let your thanks be the prayer you offer for them.", "dateAdded": "2026-12-06"}
+  {"id": 34, "category": "Gratitude", "text": "The hand that feeds you, the friend who listens, the stranger who held the door — each is the Divine arriving in disguise. When you receive with a grateful heart, you receive twice: once the gift, and once the Giver. Go through this day looking for the hands that carry you, and let your thanks be the prayer you offer for them.", "dateAdded": "2026-12-06"},
+  {"id": 35, "category": "Strength", "text": "True strength does not announce itself; it is the calm that remains when the noise has spent itself. When provoked, do not answer with the same fire — hold your peace, and the storm will pass you by like wind passing a deep-rooted tree. What stands in stillness cannot be moved.", "dateAdded": "2026-12-07"},
+  {"id": 36, "category": "Peace", "text": "When the noise of the day has tired you, do not look for peace in a quieter place. Sit where you are, close your eyes, and let the breath slow until the heart remembers its own rhythm. Peace was never far from you; it was only waiting beneath the noise.", "dateAdded": "2026-12-08"},
+  {"id": 37, "category": "Courage", "text": "Fear not, dear one — the courage you seek is not something you must borrow from tomorrow. It is already within you, waiting for one honest step taken today. Do what is before you with a steady heart, and leave the outcome to the Divine; a single brave step, taken in faith, is enough for this day.", "dateAdded": "2026-12-09"}
 ];
