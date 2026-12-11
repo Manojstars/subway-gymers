@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kriyabreathing.app.R
+import com.kriyabreathing.app.data.Artwork
 import com.kriyabreathing.app.data.InfoEntry
 import com.kriyabreathing.app.data.PremiumGate
 import com.kriyabreathing.app.data.Section
@@ -80,7 +81,10 @@ fun HomeScreen(
                 painter = painterResource(R.drawable.art_front),
                 contentDescription = "Kriyaba, the golden teacher",
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
+                // Square medallion in a wide banner: anchor to the top
+                // so the face and ring are never cropped through.
+                alignment = Alignment.TopCenter
             )
             Column(
                 Modifier
@@ -293,6 +297,7 @@ fun DetailScreen(
     var breathCount by remember { mutableStateOf(26) }
     var sitkari by remember { mutableStateOf(false) }
     var chantAloud by remember { mutableStateOf(true) }
+    var noHold by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -305,7 +310,9 @@ fun DetailScreen(
                 painter = painterResource(technique.artwork.artRes),
                 contentDescription = technique.name,
                 modifier = Modifier.fillMaxWidth().height(280.dp),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
+                alignment = if (technique.artwork == Artwork.FRONT)
+                    Alignment.TopCenter else Alignment.Center
             )
             IconButton(onClick = onBack, modifier = Modifier.padding(10.dp)) {
                 Text(
@@ -381,6 +388,30 @@ fun DetailScreen(
                     }
                     Text(
                         "Move up only after a week of comfortable practice at a level. The hold must feel soft — release it any time.",
+                        fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                }
+                "come_back" -> {
+                    Row(
+                        Modifier.padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Skip the breath hold — no-hold version (5 in · 5 out)",
+                            fontSize = 14.sp, color = KriyaColors.BodyBrown,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = noHold, onCheckedChange = { noHold = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = KriyaColors.White,
+                                checkedTrackColor = KriyaColors.GoldEnd
+                            )
+                        )
+                    }
+                    Text(
+                        "The source's own modification: if you are pregnant, or have a heart or blood-pressure condition, skip the hold or check with your doctor first. If you feel dizzy, return to your normal breath.",
                         fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
                         modifier = Modifier.padding(top = 10.dp)
                     )
@@ -472,7 +503,7 @@ fun DetailScreen(
                             ratioIn = ratioIn, ratioOut = ratioOut,
                             ombLevel = level, bofPace = pace,
                             breathCount = breathCount, sitkari = sitkari,
-                            chantAloud = chantAloud
+                            chantAloud = chantAloud, noHold = noHold
                         )
                     )
                 },
@@ -529,7 +560,8 @@ fun InfoScreen(entry: InfoEntry, onBack: () -> Unit) {
                 .fillMaxWidth()
                 .height(210.dp)
                 .clip(RoundedCornerShape(16.dp)),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter
         )
         Row(
             Modifier.padding(top = 16.dp),
@@ -587,7 +619,8 @@ fun PaywallScreen(onBack: () -> Unit) {
                 .fillMaxWidth()
                 .height(230.dp)
                 .clip(RoundedCornerShape(18.dp)),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter
         )
         Text(
             "Kriya Breathing Premium",
@@ -600,7 +633,7 @@ fun PaywallScreen(onBack: () -> Unit) {
             fontSize = 15.sp, color = KriyaColors.Ochre
         )
         listOf(
-            "All 8 guided kriyas — including Sat Kriya, Breath of Fire and the One-Minute Breath levels",
+            "All 9 guided kriyas — including Sat Kriya, Breath of Fire and the One-Minute Breath levels",
             "Full Antar Naad journeys, up to the traditional 31 minutes",
             "Every Segmented Breath ratio and One-Minute Breath level",
             "New kriyas as they are added — Cannon Breath and Breathwalk are coming"

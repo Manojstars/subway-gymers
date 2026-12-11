@@ -24,8 +24,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -64,7 +65,8 @@ fun FillFigure(
 ) {
     val anchors = anchorsFor(artwork)
     val aspect = when (artwork) {
-        Artwork.FRONT -> 1000f / 1244f
+        // FRONT is Manu's square medallion artwork (2026-12-11).
+        Artwork.FRONT -> 1f
         else -> 1000f / 2000f
     }
     val boundaryY = anchors.fillBase - fill * (anchors.fillBase - anchors.fillTop)
@@ -146,16 +148,23 @@ fun FillFigure(
                             .background(Color(0xF2FFF6D8))
                     )
                 }
-                // Mask via Canvas drawImage: Image() has no blendMode, and
-                // BitmapPainter.image is private in this Compose version —
-                // so load the mask bitmap directly with imageResource().
-                val maskBitmap = imageResource(artwork.maskRes)
+                // Mask via Canvas drawImage: Image() has no blendMode,
+                // BitmapPainter.image is private, and the composable
+                // imageResource() does not resolve in this Compose
+                // version — so decode the mask with BitmapFactory,
+                // which has no Compose-version dependency.
+                val context = LocalContext.current
+                val maskBitmap = remember(artwork.maskRes) {
+                    android.graphics.BitmapFactory.decodeResource(context.resources, artwork.maskRes)?.asImageBitmap()
+                }
                 Canvas(Modifier.fillMaxSize()) {
-                    drawImage(
-                        image = maskBitmap,
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                        blendMode = BlendMode.DstIn
-                    )
+                    if (maskBitmap != null) {
+                        drawImage(
+                            image = maskBitmap,
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                            blendMode = BlendMode.DstIn
+                        )
+                    }
                 }
             }
 

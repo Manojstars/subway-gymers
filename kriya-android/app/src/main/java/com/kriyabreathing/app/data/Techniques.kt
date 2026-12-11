@@ -27,9 +27,12 @@ data class Anchors(
 )
 
 fun anchorsFor(art: Artwork): Anchors = when (art) {
+    // Measured on Manu's square medallion artwork (2026-12-11):
+    // crown of the head ~0.055, heart centre ~0.48, navel ~0.635,
+    // lotus-cloth base ~0.93; fill rises to the upper chest ~0.38.
     Artwork.FRONT -> Anchors(
-        navel = 0.50f to 0.648f, heart = 0.50f to 0.545f, crown = 0.50f to 0.283f,
-        fillBase = 0.845f, fillTop = 0.435f
+        navel = 0.50f to 0.635f, heart = 0.50f to 0.480f, crown = 0.50f to 0.100f,
+        fillBase = 0.930f, fillTop = 0.380f
     )
     Artwork.SATKRIYA -> Anchors(
         navel = 0.50f to 0.628f, heart = 0.50f to 0.508f, crown = 0.50f to 0.045f,
@@ -143,6 +146,21 @@ object Techniques {
                 "release it any time.",
             artwork = Artwork.FRONT, instrument = Instrument.TRIPLE_ARC,
             defaultMinutes = 5, minuteOptions = listOf(3, 5, 11), paleBackground = true
+        ),
+        Technique(
+            id = "come_back", name = "Come Back to Yourself", section = Section.KUNDALINI,
+            difficulty = "Beginner", tagline = "Come back to yourself — four breaths a minute",
+            pattern = "From Imagine Yoga Academy's Come Back to Yourself series — for " +
+                "the moment a comment lands wrong, or an old thought surfaces out of " +
+                "nowhere. Sit tall, gaze at the tip of your nose, hands at the centre " +
+                "of your chest: thumb tips touching, each fingertip touching its match, " +
+                "a little space between the palms. Inhale 5 seconds, hold 5, exhale 5. " +
+                "Start with a few rounds and add more day by day. If you are pregnant " +
+                "or have a heart or blood-pressure condition, skip the hold — use the " +
+                "no-hold version (5 in · 5 out) — or check with your doctor first.",
+            artwork = Artwork.FRONT, instrument = Instrument.TRIPLE_ARC,
+            cautionGated = true,
+            defaultMinutes = 3, minuteOptions = listOf(3, 5, 7, 11)
         ),
         Technique(
             id = "breath_of_fire", name = "Breath of Fire", section = Section.KUNDALINI,
