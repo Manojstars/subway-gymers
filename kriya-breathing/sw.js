@@ -1,5 +1,5 @@
 /* Kriya Breathing — service worker (offline after first load) */
-const CACHE = 'kriya-breathing-v5';
+const CACHE = 'kriya-breathing-v6';
 const ASSETS = ['./', './index.html', './styles.css', './fonts.css', './app.js', './icons.js', './rig.js', './assets-data.js',
   './manifest.webmanifest', './icon.svg', './yogi-icon.svg'];
 self.addEventListener('install', e => {

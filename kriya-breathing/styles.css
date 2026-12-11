@@ -26,7 +26,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 
 /* ---------- Home ---------- */
 .home-hero{position:relative;height:300px;overflow:hidden;border-bottom-left-radius:28px;border-bottom-right-radius:28px}
-.home-hero>img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.home-hero>img{width:100%;height:100%;object-fit:cover;object-position:center 12%;display:block}
 .hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(253,251,246,.05) 40%,rgba(245,236,221,.92) 88%,var(--cream) 100%)}
 .hero-text{position:absolute;left:0;right:0;bottom:14px;text-align:center;padding:0 24px}
 .eyebrow{font-size:11px;letter-spacing:.28em;font-weight:600;color:var(--ochre)}
@@ -52,8 +52,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .tech-meta{font-size:11px;color:var(--ochre);font-weight:600;text-align:right;white-space:nowrap}
 .tech-meta .lock{color:var(--brown-soft);font-weight:500;display:inline-flex;align-items:center;gap:4px}
 .tech-meta .lock .ic{width:13px;height:13px}
-.hero-emblem{width:86px;height:86px;border-radius:50%;object-fit:cover;object-position:center 18%;border:2.5px solid var(--gold-2);box-shadow:0 8px 24px rgba(184,134,11,.45),0 0 0 5px rgba(247,230,200,.65);margin-bottom:7px;background:var(--cream)}
-.complete-emblem{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:center 18%;border:2.5px solid var(--gold-2);box-shadow:0 10px 26px rgba(184,134,11,.45);margin-bottom:10px;background:var(--cream)}
+.hero-emblem{width:86px;height:86px;border-radius:50%;object-fit:cover;object-position:center;border:2.5px solid var(--gold-2);box-shadow:0 8px 24px rgba(184,134,11,.45),0 0 0 5px rgba(247,230,200,.65);margin-bottom:7px;background:var(--cream)}
+.complete-emblem{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:center;border:2.5px solid var(--gold-2);box-shadow:0 10px 26px rgba(184,134,11,.45);margin-bottom:10px;background:var(--cream)}
 .journey-line{font-size:12.5px;font-weight:600;color:var(--ochre);margin-bottom:10px}
 .app-footer{padding:26px 22px 34px;font-size:11.5px;line-height:1.65;color:var(--brown-soft);text-align:center}
 .app-footer .foot-small{margin-top:8px;font-size:10.5px;opacity:.8}
@@ -181,7 +181,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* ---------- Info ---------- */
 .info-body{padding:6px 22px 44px}
 .info-art{height:215px;border-radius:20px;overflow:hidden;position:relative;box-shadow:var(--shadow);margin-bottom:16px;background:var(--cream)}
-.info-art img{width:100%;height:100%;object-fit:cover;object-position:center 22%}
+.info-art img{width:100%;height:100%;object-fit:cover;object-position:center 12%}
 .lock-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ochre);background:var(--gold-tint);padding:6px 13px;border-radius:999px;margin-bottom:6px}
 .lock-badge .ic{width:14px;height:14px}
 .info-body h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ochre);margin:19px 0 6px}
