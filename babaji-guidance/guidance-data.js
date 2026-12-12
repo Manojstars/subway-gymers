@@ -3,7 +3,7 @@
 // Categories: Peace, Courage, Love, Meditation, Surrender, Strength, Gratitude.
 // Automation: append new entries with tools/add_guidance.py — it validates the
 // schema and bumps GUIDANCE_VERSION. Do not restructure this file by hand.
-window.GUIDANCE_VERSION = 8;
+window.GUIDANCE_VERSION = 9;
 window.GUIDANCE_DATA = [
   {"id": 1, "category": "Peace", "text": "Be still, and let the mind settle like clear water after the wind has passed. Nothing you seek is outside this quietness. Rest in it a little while, and the heart will remember its own home.", "dateAdded": "2026-12-04"},
   {"id": 2, "category": "Peace", "text": "Do not chase peace as one chases a distant shore. Peace is the ground beneath your feet when you stop running. Stand here, breathe slowly, and it is already yours.", "dateAdded": "2026-12-04"},
@@ -43,5 +43,6 @@ window.GUIDANCE_DATA = [
   {"id": 36, "category": "Peace", "text": "When the noise of the day has tired you, do not look for peace in a quieter place. Sit where you are, close your eyes, and let the breath slow until the heart remembers its own rhythm. Peace was never far from you; it was only waiting beneath the noise.", "dateAdded": "2026-12-08"},
   {"id": 37, "category": "Courage", "text": "Fear not, dear one — the courage you seek is not something you must borrow from tomorrow. It is already within you, waiting for one honest step taken today. Do what is before you with a steady heart, and leave the outcome to the Divine; a single brave step, taken in faith, is enough for this day.", "dateAdded": "2026-12-09"},
   {"id": 38, "category": "Love", "text": "Do not measure love by what it brings you; measure it by how wide your heart becomes when you give it freely. Love the stranger and the friend alike, for the same sun warms every face it touches. When your heart opens to one, it opens to all — and that openness is itself the doorway to the Divine.", "dateAdded": "2026-12-10"},
-  {"id": 39, "category": "Meditation", "text": "Do not wait for a perfect hour to sit in meditation, child; offer the Divine the few honest minutes you have. Let the day's duties rest outside the door for a little while, and turn your heart inward in quiet trust. What is done sincerely, even briefly, is never wasted.", "dateAdded": "2026-12-11"}
+  {"id": 39, "category": "Meditation", "text": "Do not wait for a perfect hour to sit in meditation, child; offer the Divine the few honest minutes you have. Let the day's duties rest outside the door for a little while, and turn your heart inward in quiet trust. What is done sincerely, even briefly, is never wasted.", "dateAdded": "2026-12-11"},
+  {"id": 40, "category": "Surrender", "text": "When the outcome is not yours to command, do your duty with a quiet heart and offer the rest. Surrender is not giving up; it is trusting that the Divine sees farther than your worry can. Rest without rehearsing tomorrow, and let grace do what striving cannot.", "dateAdded": "2026-12-12"}
 ];
