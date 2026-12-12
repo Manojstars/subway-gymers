@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SRC="app/artwork-b64"
 OUT="app/src/main/res"
-mkdir -p "$OUT/drawable-nodpi" "$OUT/raw"
+mkdir -p "$OUT/drawable-nodpi" "$OUT/raw" "$OUT/font" "$OUT/xml" "$OUT/drawable"
 for f in "$SRC"/*.b64; do
   name="$(basename "$f" .b64)"          # e.g. drawable-nodpi__art_front.webp
   dir="${name%%__*}"; file="${name#*__}"

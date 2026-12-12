@@ -1,0 +1,42 @@
+{
+ "packVersion": "2.0.0",
+ "generatedAt": "2026-12-12",
+ "appVersion": "0.2.0",
+ "files": [
+  {
+   "name": "learn.json",
+   "sha256": "a2f8a6f1d39688b217d11d6d68033aa37eb05b9827d37e5ff22412590b2810b5",
+   "bytes": 149974
+  },
+  {
+   "name": "techniques.json",
+   "sha256": "e4b5b4c3ec82d7dac1e25899440eede4a385f04721930b10125d03b677bd6d87",
+   "bytes": 32978
+  },
+  {
+   "name": "talks.json",
+   "sha256": "e5c1e4cf07aaf3f6ebaedf6dcf273cdfab1557b1a59a3ea71ab994635de0312b",
+   "bytes": 50855
+  },
+  {
+   "name": "quotes.json",
+   "sha256": "432e1866841d797adc333969d8273c279603b4e112a16270801e69795ea99a55",
+   "bytes": 26824
+  },
+  {
+   "name": "calendar.json",
+   "sha256": "480c5f10b435e480c8679c73fd5185b54aa283ce45b49204e737550e7e4eae20",
+   "bytes": 48311
+  },
+  {
+   "name": "kb.json",
+   "sha256": "d2a1d72d0e68ed16d977b36cee4a6e24f11462afcadf01e183462dd43d0f0074",
+   "bytes": 90725
+  },
+  {
+   "name": "voice-cues.json",
+   "sha256": "cea1feee00e555732cdaf5da85ffb9c83e2ac6fa96e58af16825a46a2a128512",
+   "bytes": 86988
+  }
+ ]
+}
