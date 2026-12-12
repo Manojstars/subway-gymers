@@ -14,7 +14,12 @@ object Programs {
         "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
         "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
         "twenty-one", "twenty-two", "twenty-three", "twenty-four",
-        "twenty-five", "twenty-six"
+        "twenty-five", "twenty-six", "twenty-seven", "twenty-eight",
+        "twenty-nine", "thirty", "thirty-one", "thirty-two", "thirty-three",
+        "thirty-four", "thirty-five", "thirty-six", "thirty-seven",
+        "thirty-eight", "thirty-nine", "forty", "forty-one", "forty-two",
+        "forty-three", "forty-four", "forty-five", "forty-six", "forty-seven",
+        "forty-eight", "forty-nine", "fifty", "fifty-one", "fifty-two"
     )
 
     private fun settleBreath(cueIn: String, cueOut: String, secIn: Long = 4, secOut: Long = 4) =
@@ -29,22 +34,34 @@ object Programs {
             )
         )
 
+    /** Flexible scaling: Short ≈ half, Long ≈ 1.5× (capped at 45 min). */
+    fun scaledMinutes(minutes: Int, scale: SessionScale): Int = when (scale) {
+        SessionScale.SHORT -> maxOf(2, (minutes * 0.5).toInt())
+        SessionScale.STANDARD -> minutes
+        SessionScale.LONG -> minOf(45, (minutes * 1.5).toInt())
+    }
+
+    private fun limitMs(o: SessionOptions): Long =
+        scaledMinutes(o.minutes, o.scale) * 60_000L
+
     fun build(t: Technique, o: SessionOptions): Plan = when (t.id) {
+        "silence" -> silence(o)
         "eight_stroke" -> eightStroke(o)
         "segmented" -> segmented(o)
         "sitali" -> sitali(o)
         "antar_naad" -> antarNaad(o)
         "sat_kriya" -> satKriya(o)
         "one_minute" -> oneMinute(o)
+        "come_back" -> comeBack(o)
         "breath_of_fire" -> breathOfFire(o)
         "hong_sau" -> hongSau(o)
-        "long_deep" -> longDeep()
+        "long_deep" -> longDeep(o)
         else -> eightStroke(o)
     }
 
     // ---------------------------------------------------------------- 8 Stroke
     private fun eightStroke(o: SessionOptions): Plan {
-        val limit = o.minutes * 60_000L
+        val limit = limitMs(o)
         val pre = settleBreath("Breathe in — long and deep", "Breathe out — let everything settle") +
             settleBreath("Breathe in — long and deep", "Breathe out — let everything settle") +
             settleBreath("Breathe in — long and deep", "Breathe out — sit tall")
@@ -92,7 +109,7 @@ object Programs {
 
     // -------------------------------------------------------------- Segmented
     private fun segmented(o: SessionOptions): Plan {
-        val limit = o.minutes * 60_000L
+        val limit = limitMs(o)
         val pre = settleBreath("Breathe in — smooth and full", "Breathe out — smooth and full") +
             settleBreath("Breathe in — smooth and full", "Breathe out — smooth and full")
         val cycle = mutableListOf<Step>()
@@ -129,7 +146,11 @@ object Programs {
 
     // ----------------------------------------------------------------- Sitali
     private fun sitali(o: SessionOptions): Plan {
-        val count = o.breathCount
+        val count = when (o.scale) {
+            SessionScale.SHORT -> maxOf(9, o.breathCount / 2)
+            SessionScale.STANDARD -> o.breathCount
+            SessionScale.LONG -> minOf(108, o.breathCount * 2)
+        }
         val steps = mutableListOf<Step>()
         for (i in 1..count) {
             val inCue = if (o.sitkari) "Sip the air in through your teeth"
@@ -167,7 +188,7 @@ object Programs {
 
     // ------------------------------------------------------------- Antar Naad
     private fun antarNaad(o: SessionOptions): Plan {
-        val limit = o.minutes * 60_000L
+        val limit = limitMs(o)
         val pre = listOf(
             Step(
                 millis = 6000, phaseLabel = "Begin",
@@ -222,7 +243,7 @@ object Programs {
 
     // -------------------------------------------------------------- Sat Kriya
     private fun satKriya(o: SessionOptions): Plan {
-        val limit = o.minutes * 60_000L
+        val limit = limitMs(o)
         val pre = listOf(
             Step(
                 millis = 8000, phaseLabel = "Prepare",
@@ -276,7 +297,7 @@ object Programs {
 
     // --------------------------------------------------------- One-Minute Breath
     private fun oneMinute(o: SessionOptions): Plan {
-        val limit = o.minutes * 60_000L
+        val limit = limitMs(o)
         val sec = (o.ombLevel.coerceIn(1, 4) * 5).toLong()
         val pre = settleBreath("Breathe in — smooth and full", "Breathe out — smooth and full") +
             settleBreath("Breathe in — smooth and full", "Breathe out — smooth and full")
@@ -302,6 +323,59 @@ object Programs {
         return Plan(pre, cycle, limit, emptyList(), totalMs = total)
     }
 
+    // ------------------------------------------------- Come Back to Yourself
+    private fun comeBack(o: SessionOptions): Plan {
+        val limit = limitMs(o)
+        val pre = listOf(
+            Step(
+                millis = 10_000, phaseLabel = "Settle",
+                cue = "Hands at your heart — thumb tips touching, fingertips matched",
+                subCue = "Sit tall · gaze rests at the tip of your nose",
+                voiceStart = "Sit tall. Bring your hands to the centre of your chest — " +
+                    "thumb tips touching, each fingertip touching its match, a little " +
+                    "space between the palms. Rest your gaze at the tip of your nose.",
+                fillFrom = 0.05f, fillTo = 0.3f
+            )
+        ) + settleBreath(
+            "Breathe in — long and deep", "Breathe out — let everything settle", 5, 5
+        )
+        val cycle = if (o.noHold) listOf(
+            Step(
+                millis = 5000, phaseLabel = "Breathe in", cue = "In — five slow seconds",
+                subCue = "No-hold version · a natural pause follows — no holding",
+                voiceStart = "Breathe in.", breathSound = 1,
+                fillFrom = 0.03f, fillTo = 0.95f, ombPhase = 0
+            ),
+            Step(
+                millis = 5000, phaseLabel = "Breathe out", cue = "Out — five slow seconds",
+                subCue = "No-hold version · a natural pause follows — no holding",
+                voiceStart = "Breathe out.", breathSound = -1,
+                fillFrom = 0.95f, fillTo = 0.03f, ombPhase = 2
+            )
+        ) else listOf(
+            Step(
+                millis = 5000, phaseLabel = "Breathe in", cue = "In — five slow seconds",
+                subCue = "Gaze at the tip of your nose · hands rest at your heart",
+                voiceStart = "Breathe in.", breathSound = 1,
+                fillFrom = 0.03f, fillTo = 0.95f, ombPhase = 0
+            ),
+            Step(
+                millis = 5000, phaseLabel = "Hold", cue = "Hold — soft, no strain",
+                subCue = "Release the hold at once if you feel dizzy",
+                voiceStart = "Hold. Soft, no strain.",
+                fillFrom = 0.95f, fillTo = 0.95f, ombPhase = 1
+            ),
+            Step(
+                millis = 5000, phaseLabel = "Breathe out", cue = "Out — five slow seconds",
+                subCue = "Gaze at the tip of your nose · hands rest at your heart",
+                voiceStart = "Breathe out.", breathSound = -1,
+                fillFrom = 0.95f, fillTo = 0.03f, ombPhase = 2
+            )
+        )
+        val total = pre.sumOf { it.millis } + limit + cycle.sumOf { it.millis }
+        return Plan(pre, cycle, limit, emptyList(), totalMs = total)
+    }
+
     // ----------------------------------------------------------- Breath of Fire
     private fun breathOfFire(o: SessionOptions): Plan {
         val steps = mutableListOf<Step>()
@@ -314,7 +388,12 @@ object Programs {
             pulseRate = 0.5f, fillFrom = 0.15f, fillTo = 0.15f,
             roundLabel = "Rehearsal"
         )
-        for (round in 1..3) {
+        val rounds = when (o.scale) {
+            SessionScale.SHORT -> 2
+            SessionScale.STANDARD -> 3
+            SessionScale.LONG -> 5
+        }
+        for (round in 1..rounds) {
             steps += Step(
                 kind = StepKind.PULSE, millis = 60_000, phaseLabel = "Breath of Fire",
                 cue = "Equal in · equal out — powered from the navel",
@@ -322,9 +401,9 @@ object Programs {
                 voiceStart = "Round $round. Begin.",
                 bellAtStart = true,
                 pulseRate = o.bofPace, fillFrom = 0.15f, fillTo = 0.15f,
-                roundLabel = "Round $round of 3"
+                roundLabel = "Round $round of $rounds"
             )
-            if (round < 3) {
+            if (round < rounds) {
                 steps += Step(
                     millis = 15_000, phaseLabel = "Rest", cue = "Rest — breathe normally",
                     voiceStart = "Rest. Breathe normally.", breathSound = 1,
@@ -345,7 +424,7 @@ object Programs {
 
     // --------------------------------------------------------------- Hong-Sau
     private fun hongSau(o: SessionOptions): Plan {
-        val limit = o.minutes * 60_000L
+        val limit = limitMs(o)
         val pre = mutableListOf<Step>()
         // Optional even-count preparation: 8-8-8 × 6 rounds (skippable section).
         for (r in 1..6) {
@@ -414,9 +493,59 @@ object Programs {
         )
     )
 
+    // -------------------------------------------------------- Sit in Silence
+    /**
+     * Silent Dhyana with Babaji (panel selection): one stillness step under
+     * the medallion, bowl at the threshold of silence and at the return.
+     * The invocation/dedication ritual wraps it like every session.
+     */
+    private fun silence(o: SessionOptions): Plan {
+        // 1..60 so a Sit Together late-join can run the exact remainder.
+        val limit = o.minutes.coerceIn(1, 60) * 60_000L
+        val pre = mutableListOf(
+            Step(
+                millis = 12_000, phaseLabel = "Settle",
+                cue = "Sit tall — spine straight, shoulders soft",
+                subCue = "Let the breath flow naturally · attention between the eyebrows",
+                voiceStart = "Sit tall. Let the breath flow naturally. Rest your attention gently between the eyebrows.",
+                bellAtStart = true,
+                fillFrom = 0.08f, fillTo = 0.3f
+            )
+        )
+        if (o.silenceThemeName != null && o.silenceThemeLine != null) {
+            pre += Step(
+                millis = 20_000, phaseLabel = o.silenceThemeName,
+                cue = o.silenceThemeName,
+                subCue = o.silenceThemeLine,
+                voiceStart = o.silenceThemeLine,
+                fillFrom = 0.3f, fillTo = 0.35f
+            )
+        }
+        val sit = listOf(
+            Step(
+                kind = StepKind.STILLNESS, millis = limit, phaseLabel = "Silence",
+                cue = "Sit in silence — Babaji is with you",
+                subCue = "When the mind wanders, return gently to the breath",
+                fillFrom = 0.3f, fillTo = 0.3f
+            )
+        )
+        val post = listOf(
+            Step(
+                millis = 10_000, phaseLabel = "Return",
+                cue = "Slowly open your eyes",
+                subCue = "Carry this stillness with you",
+                voiceStart = "Slowly open your eyes. Carry this stillness with you.",
+                bellAtStart = true,
+                fillFrom = 0.3f, fillTo = 0.06f
+            )
+        )
+        val total = pre.sumOf { it.millis } + limit + post.sumOf { it.millis }
+        return Plan(pre, sit, null, post, totalMs = total)
+    }
+
     // ------------------------------------------- Long Deep Breathing (BoF swap)
-    private fun longDeep(): Plan {
-        val limit = 180_000L
+    private fun longDeep(o: SessionOptions): Plan {
+        val limit = limitMs(o)
         val cycle = listOf(
             Step(
                 millis = 4000, phaseLabel = "Breathe in", cue = "Breathe in — long and deep",

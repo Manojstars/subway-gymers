@@ -187,6 +187,74 @@ object Techniques {
 
     fun guidedById(id: String): Technique = guided.first { it.id == id }
 
+    /** Sit in Silence — silent Dhyana with Babaji (panel selection). Free, always. */
+    val silence = Technique(
+        id = "silence", name = "Sit in Silence", section = Section.YOGANANDA,
+        difficulty = "All levels", tagline = "Silent Dhyana — sit with Babaji",
+        pattern = "No counting, no mantra, no control of the breath. Sit tall, " +
+            "let the breath flow naturally, and rest your attention gently at " +
+            "the point between the eyebrows. When the mind wanders, return " +
+            "gently — that returning is the practice. A bowl marks the " +
+            "threshold of silence, and another brings you back.",
+        artwork = Artwork.FRONT, instrument = Instrument.NONE,
+        defaultMinutes = 10, minuteOptions = listOf(5, 10, 15, 20, 30, 45, 60),
+        paleBackground = true
+    )
+
+    fun byIdOrSilence(id: String): Technique =
+        if (id == "silence") silence else guidedById(id)
+
+    /**
+     * Posture & preparation card shown before every technique (panel
+     * selection): the shared foundation, then the technique's own specifics.
+     */
+    fun postureFor(t: Technique): List<String> {
+        val shared = listOf(
+            "Sit tall with the spine straight but not rigid — on a chair with feet flat, or cross-legged on a cushion.",
+            "Chin very slightly tucked, shoulders soft and dropped, chest open.",
+            "Hands rest in the lap, palms up or down, or in the technique's mudra where one is given.",
+            "The no-hold kindness: skip any breath hold if you are pregnant, have high blood pressure or a heart condition, or feel dizzy — simply breathe normally and continue."
+        )
+        val specific = when (t.id) {
+            "sitali" -> listOf(
+                "Curl the tongue into a tube if you can; if not, use Sitkari — sip through gently clenched teeth.",
+                "Keep the sip slow and cool; never gasp."
+            )
+            "eight_stroke", "segmented" -> listOf(
+                "Breathe only through the nose; the strokes are equal and unforced, like climbing steps."
+            )
+            "antar_naad" -> listOf(
+                "Palms together at the navel to begin; let the shoulders stay soft as the hands rise and open."
+            )
+            "sat_kriya" -> listOf(
+                "Rock Pose: sit on your heels, cushion under the ankles or between the heels if the knees complain.",
+                "Arms overhead hugging the ears, fingers interlaced, index fingers pointing up.",
+                "Avoid strong navel pumping during pregnancy; gentler pull with high blood pressure."
+            )
+            "one_minute" -> listOf(
+                "The hold must always feel soft — release it early the moment it strains.",
+                "Begin at Level 1; move up only after a week of comfortable practice."
+            )
+            "come_back" -> listOf(
+                "Hands at the centre of the chest: thumb tips touching, each fingertip touching its match, a little space between the palms.",
+                "Gaze rests at the tip of the nose; use the no-hold version whenever the hold is not right for you."
+            )
+            "breath_of_fire" -> listOf(
+                "The navel drives the breath: it pulls in and up on the exhale, releases on the inhale. Equal in, equal out, no pauses.",
+                "Avoid during pregnancy and menstruation; stop at once if dizzy."
+            )
+            "hong_sau" -> listOf(
+                "Eyes closed, gaze gently lifted to the point between the eyebrows.",
+                "Do not control the breath at all — watch it as you would watch a river."
+            )
+            "silence" -> listOf(
+                "Eyes closed, gaze resting between the eyebrows; the breath is left completely natural."
+            )
+            else -> emptyList()
+        }
+        return shared + specific
+    }
+
     /** The swap 3HO itself recommends when Breath of Fire isn't right for you. */
     val longDeep = Technique(
         id = "long_deep", name = "Long Deep Breathing", section = Section.KUNDALINI,

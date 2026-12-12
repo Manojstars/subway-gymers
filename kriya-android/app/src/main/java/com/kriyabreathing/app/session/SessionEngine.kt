@@ -13,16 +13,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/** Flexible session scaling (panel selection): the same technique, shorter or longer. */
+enum class SessionScale { SHORT, STANDARD, LONG }
+
 /** User choices made on the detail screen, handed to the engine. */
 data class SessionOptions(
     val minutes: Int = 3,
+    val scale: SessionScale = SessionScale.STANDARD,
     val ratioIn: Int = 4,
     val ratioOut: Int = 4,
     val ombLevel: Int = 2,          // One-Minute Breath level 1..4 → 5/10/15/20 s phases
     val bofPace: Float = 1f,        // Breath of Fire cycles per second
     val breathCount: Int = 26,      // Sitali counted breaths
     val sitkari: Boolean = false,
-    val chantAloud: Boolean = true  // Antar Naad: speak the mantra vs silent guidance
+    val noHold: Boolean = false,    // Come Back to Yourself: 5-in/5-out variant, hold skipped
+    val chantAloud: Boolean = true, // Antar Naad: speak the mantra vs silent guidance
+    val silenceThemeName: String? = null,  // Sit in Silence theme (Library)
+    val silenceThemeLine: String? = null
 )
 
 enum class StepKind { BREATH, PULSE, MANTRA, REST, STILLNESS, CALIBRATE }
@@ -151,7 +158,17 @@ class SessionEngine(private val voice: KriyaVoice) {
         calibCycleMs = 5_500L
         pulseCycleBase = 0
 
-        val plan = Programs.build(technique, options)
+        // Babaji presence ritual (panel selection): every session opens with
+        // darshan before the medallion and closes with a dedication.
+        val basePlan = Programs.build(technique, options)
+        val plan = Plan(
+            preSteps = listOf(invocationStep()) + basePlan.preSteps,
+            cycleSteps = basePlan.cycleSteps,
+            limitMs = basePlan.limitMs,
+            postSteps = basePlan.postSteps + dedicationStep(),
+            dynamicCycles = basePlan.dynamicCycles,
+            totalMs = basePlan.totalMs + RITUAL_MS * 2
+        )
         val totalMs = plan.totalMs
 
         job = scope.launch {
@@ -339,7 +356,7 @@ class SessionEngine(private val voice: KriyaVoice) {
             for (step in plan.postSteps) runStep(step, null)
 
             val totalSeconds = ((System.nanoTime() - sessionBegin - pausedShift) / 1_000_000_000L).toInt()
-            voice.speak("Session complete. Namaste.")
+            voice.speak("Namaste.")
             voice.bell(end = true)
             _state.value = SessionState(
                 running = false, finished = true,
@@ -351,6 +368,27 @@ class SessionEngine(private val voice: KriyaVoice) {
     }
 
     private fun isActive(): Boolean = job?.isActive ?: false
+
+    private fun invocationStep() = Step(
+        millis = RITUAL_MS, phaseLabel = "Darshan",
+        cue = "Babaji, be with me in this practice",
+        subCue = "Let this sitting be an offering",
+        voiceStart = "Babaji, be with me in this practice. Let this sitting be an offering.",
+        bellAtStart = true,
+        fillFrom = 0.08f, fillTo = 0.35f
+    )
+
+    private fun dedicationStep() = Step(
+        millis = RITUAL_MS, phaseLabel = "Dedication",
+        cue = "May the fruits of this practice bless all beings",
+        subCue = "Namaste",
+        voiceStart = "May the fruits of this practice bless all beings. Namaste.",
+        fillFrom = 0.12f, fillTo = 0.05f
+    )
+
+    private companion object {
+        const val RITUAL_MS = 10_000L
+    }
 
     /** Accumulates practice-phase time (pauses excluded by the step loop). */
     private class PracticeClock {

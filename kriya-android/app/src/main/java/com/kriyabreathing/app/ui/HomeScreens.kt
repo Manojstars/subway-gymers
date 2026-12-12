@@ -59,7 +59,17 @@ fun HomeScreen(
     totalMinutes: Int,
     onTechnique: (Technique) -> Unit,
     onInfo: (InfoEntry) -> Unit,
-    onPaywall: () -> Unit
+    onPaywall: () -> Unit,
+    quote: com.kriyabreathing.app.data.Quote =
+        com.kriyabreathing.app.data.Quotes.forToday(),
+    weekDays: List<com.kriyabreathing.app.data.DayStat> = emptyList(),
+    onSilence: () -> Unit = {},
+    onRoutines: () -> Unit = {},
+    onLearn: () -> Unit = {},
+    onDiary: () -> Unit = {},
+    onPresence: () -> Unit = {},
+    onLibrary: () -> Unit = {},
+    onSitTogether: () -> Unit = {}
 ) {
     Column(
         Modifier
@@ -114,6 +124,68 @@ fun HomeScreen(
                 fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
                 modifier = Modifier.padding(top = 12.dp)
             )
+        }
+
+        // ---- Daily Kriyaba quote (panel selection) ----
+        QuoteCard(quote)
+
+        // ---- Gentle 7-day view (panel selection) ----
+        if (totalSessions > 0) {
+            WeeklyView(weekDays)
+        }
+
+        // ---- Sit in Silence (panel selection) ----
+        HomeActionCard(
+            title = "Sit in Silence",
+            subtitle = "Silent Dhyana with Babaji — 5 to 60 minutes",
+            onClick = onSilence
+        )
+
+        // ---- Sit Together (Manu's override) ----
+        HomeActionCard(
+            title = "Sit Together",
+            subtitle = "Weekly shared sits — Sunday dawn, Wednesday evening",
+            onClick = onSitTogether
+        )
+
+        // ---- Satsang Library (Manu's override) ----
+        HomeActionCard(
+            title = "Satsang Library",
+            subtitle = "Browse every sitting, talk and class",
+            onClick = onLibrary
+        )
+
+        // ---- Routines + Learn + Diary + Presence (panel selections) ----
+        HomeActionCard(
+            title = "Sadhana routines",
+            subtitle = "Morning & evening arcs, one tap",
+            onClick = onRoutines
+        )
+        HomeActionCard(
+            title = "Learn",
+            subtitle = "Foundations free — read, listen, practise, reflect",
+            onClick = onLearn
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(Modifier.weight(1f)) {
+                HomeActionCard(
+                    title = "Your diary",
+                    subtitle = "Private reflections",
+                    onClick = onDiary,
+                    topPadding = 0
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                HomeActionCard(
+                    title = "Presence",
+                    subtitle = "Gentle reminders",
+                    onClick = onPresence,
+                    topPadding = 0
+                )
+            }
         }
 
         // ---- Full Moon special ----
@@ -209,6 +281,39 @@ fun HomeScreen(
 }
 
 @Composable
+private fun HomeActionCard(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    topPadding: Int = 10
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = topPadding.dp)
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title, fontWeight = FontWeight.SemiBold,
+                    color = KriyaColors.HeadingBrown, fontSize = 16.sp
+                )
+                Text(
+                    subtitle, fontSize = 13.sp, color = KriyaColors.BodyBrown
+                )
+            }
+            Text("›", fontSize = 24.sp, color = KriyaColors.Ochre)
+        }
+    }
+}
+
+@Composable
 private fun TechniqueRow(
     t: Technique,
     onTechnique: (Technique) -> Unit,
@@ -298,6 +403,9 @@ fun DetailScreen(
     var sitkari by remember { mutableStateOf(false) }
     var chantAloud by remember { mutableStateOf(true) }
     var noHold by remember { mutableStateOf(false) }
+    var scale by remember {
+        mutableStateOf(com.kriyabreathing.app.session.SessionScale.STANDARD)
+    }
 
     Column(
         Modifier
@@ -347,6 +455,48 @@ fun DetailScreen(
                             label = { Text("$m min") },
                             colors = chipColors()
                         )
+                    }
+                }
+            }
+
+            // Flexible scaling (panel selection): same technique, scaled.
+            OptionLabel("Length")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    com.kriyabreathing.app.session.SessionScale.SHORT to "Short",
+                    com.kriyabreathing.app.session.SessionScale.STANDARD to "Standard",
+                    com.kriyabreathing.app.session.SessionScale.LONG to "Long"
+                ).forEach { (value, label) ->
+                    FilterChip(
+                        selected = scale == value,
+                        onClick = { scale = value },
+                        label = { Text(label) },
+                        colors = chipColors()
+                    )
+                }
+            }
+            Text(
+                "Short is about half the rounds; Long deepens toward 45 minutes. Grow gently — the traditional lengths are the Standard.",
+                fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+
+            // Posture & preparation (panel selection) — before every sitting.
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = KriyaColors.GoldTint),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        "Posture & preparation", fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre
+                    )
+                    Techniques.postureFor(technique).forEach { line ->
+                        Row(Modifier.padding(top = 7.dp)) {
+                            Text("✦  ", color = KriyaColors.Ochre, fontSize = 12.sp)
+                            Text(line, fontSize = 13.sp, color = KriyaColors.BodyBrown)
+                        }
                     }
                 }
             }
@@ -500,6 +650,7 @@ fun DetailScreen(
                     onStart(
                         SessionOptions(
                             minutes = minutes,
+                            scale = scale,
                             ratioIn = ratioIn, ratioOut = ratioOut,
                             ombLevel = level, bofPace = pace,
                             breathCount = breathCount, sitkari = sitkari,
@@ -667,37 +818,86 @@ fun PaywallScreen(onBack: () -> Unit) {
 
 // ------------------------------------------------------------ Completion
 @Composable
-fun CompletionScreen(techniqueName: String, seconds: Int, onDone: () -> Unit) {
+fun CompletionScreen(
+    techniqueName: String,
+    seconds: Int,
+    onDone: () -> Unit,
+    onSaveNote: (String) -> Unit = {}
+) {
+    var note by remember { mutableStateOf("") }
+    var saved by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxSize()
             .background(KriyaColors.PaleCream)
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(36.dp))
         Image(
             painter = painterResource(R.drawable.art_front),
             contentDescription = null,
             modifier = Modifier.size(150.dp).clip(CircleShape),
             contentScale = ContentScale.Crop
         )
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(22.dp))
         Text(
             "Namaste", fontSize = 30.sp, fontWeight = FontWeight.SemiBold,
             color = KriyaColors.HeadingBrown
         )
         Text(
-            "Thank you for this beautiful experience.",
+            "May the fruits of this practice bless all beings.",
             fontSize = 15.sp, color = KriyaColors.Ochre,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp)
         )
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             "$techniqueName · ${seconds / 60} min ${seconds % 60} sec",
             fontSize = 14.sp, color = KriyaColors.SecondaryBrown
         )
-        Spacer(Modifier.weight(1f))
+
+        // Reflect (panel selection): a private diary note, always optional.
+        Text(
+            "Reflect", fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            color = KriyaColors.Ochre,
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
+        )
+        Text(
+            "What did this sitting leave with you? A word is enough.",
+            fontSize = 13.sp, color = KriyaColors.BodyBrown,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+        )
+        androidx.compose.material3.OutlinedTextField(
+            value = note,
+            onValueChange = { note = it; saved = false },
+            label = { Text("Your reflection (private)") },
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(100.dp)
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Button(
+                onClick = {
+                    if (note.isNotBlank()) {
+                        onSaveNote(note.trim())
+                        saved = true
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Text("Save to diary", color = KriyaColors.White)
+            }
+            if (saved) {
+                Text("Saved ✓", fontSize = 13.sp, color = KriyaColors.Ochre)
+            }
+        }
+
+        Spacer(Modifier.height(22.dp))
         Button(
             onClick = onDone,
             colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd),
@@ -706,5 +906,6 @@ fun CompletionScreen(techniqueName: String, seconds: Int, onDone: () -> Unit) {
         ) {
             Text("Done", color = KriyaColors.White, fontSize = 16.sp)
         }
+        Spacer(Modifier.height(18.dp))
     }
 }

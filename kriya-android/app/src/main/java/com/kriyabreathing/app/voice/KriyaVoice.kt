@@ -2,6 +2,7 @@ package com.kriyabreathing.app.voice
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.SoundPool
 import android.speech.tts.TextToSpeech
 import com.kriyabreathing.app.R
@@ -20,6 +21,9 @@ class KriyaVoice(context: Context) {
 
     var voiceEnabled: Boolean = true
     var soundEnabled: Boolean = true
+
+    private val appContext: Context = context.applicationContext
+    private var cuePlayer: MediaPlayer? = null
 
     private var ttsReady = false
 
@@ -62,14 +66,67 @@ class KriyaVoice(context: Context) {
         tts.setPitch(0.95f)
     }
 
+    /**
+     * Speaks a cue. Pre-rendered Calming Shawl audio (CueAudio) is the
+     * primary voice — identical on every phone; device TTS is only the
+     * fallback for text with no bundled clip.
+     */
     fun speak(text: String) {
-        if (voiceEnabled && ttsReady && text.isNotBlank()) {
+        if (!voiceEnabled || text.isBlank()) return
+        val res = CueAudio.resFor(text)
+        if (res != null && playCue(res)) return
+        if (ttsReady) {
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kriya-cue")
         }
     }
 
+    private fun playCue(res: Int): Boolean {
+        return runCatching {
+            stopCue()
+            if (ttsReady) tts.stop()
+            cuePlayer = MediaPlayer.create(appContext, res)?.apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                setOnCompletionListener { stopCue() }
+                start()
+            }
+            cuePlayer != null
+        }.getOrDefault(false)
+    }
+
+    private fun stopCue() {
+        cuePlayer?.runCatching { stop() }
+        cuePlayer?.release()
+        cuePlayer = null
+    }
+
     /** Short rhythmic calls (SAT / NAAM / stroke counts) — never queued up. */
     fun call(text: String) = speak(text)
+
+    /**
+     * Reads a long text (a Learn lesson or a talk transcript) aloud via
+     * device TTS, sentence-chunked and queued. Bundled cue audio is for
+     * session cues; long-form listening is TTS by design.
+     */
+    fun speakLong(text: String) {
+        if (!voiceEnabled || !ttsReady || text.isBlank()) return
+        stopCue()
+        val chunks = text.replace("\n", " ")
+            .split(Regex("(?<=[.!?])\\s+"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        chunks.forEachIndexed { i, chunk ->
+            tts.speak(
+                chunk,
+                if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
+                null, "kriya-long-$i"
+            )
+        }
+    }
 
     fun breathSound(inhale: Boolean) {
         if (!soundEnabled) return
@@ -82,10 +139,12 @@ class KriyaVoice(context: Context) {
     }
 
     fun stopSpeaking() {
+        stopCue()
         if (ttsReady) tts.stop()
     }
 
     fun shutdown() {
+        stopCue()
         tts.stop()
         tts.shutdown()
         pool.release()

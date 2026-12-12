@@ -164,6 +164,23 @@ fun SessionScreen(
             contentAlignment = Alignment.Center
         ) {
             when {
+                technique.id == "silence" -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        fmt(
+                            if (state.phaseLabel == "Silence") state.phaseSecondsLeft
+                            else (state.totalSeconds - state.elapsedSeconds)
+                                .coerceAtLeast(0)
+                        ),
+                        fontSize = 44.sp, fontWeight = FontWeight.SemiBold,
+                        color = KriyaColors.HeadingBrown
+                    )
+                    Text(
+                        "of shared stillness remaining",
+                        fontSize = 12.sp, color = KriyaColors.SecondaryBrown
+                    )
+                }
                 state.calibrating -> CalibrationPad(state, engine)
                 technique.instrument == Instrument.STAIRCASE -> Staircase(state)
                 technique.instrument == Instrument.TRACKS -> SegmentTracks(state)
@@ -349,16 +366,18 @@ private fun MantraLine(state: SessionState) {
 }
 
 /**
- * The one-time caution gate (research §2): Breath of Fire and Sat Kriya.
- * For Sat Kriya it also carries the posture check. Never shown again once
- * acknowledged (unless the app data is reset).
+ * The one-time caution gate (research §2): Breath of Fire, Sat Kriya and
+ * Come Back to Yourself (the hold). For Sat Kriya it also carries the
+ * posture check. Never shown again once acknowledged (unless the app
+ * data is reset).
  */
 @Composable
 fun CautionScreen(
     technique: Technique,
     onUnderstand: () -> Unit,
     onLongDeepInstead: (() -> Unit)?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNoHoldInstead: (() -> Unit)? = null
 ) {
     Column(
         Modifier
@@ -386,6 +405,12 @@ fun CautionScreen(
         Spacer(Modifier.height(16.dp))
 
         val lines = when (technique.id) {
+            "come_back" -> listOf(
+                "This meditation holds the breath in for 5 seconds each round.",
+                "If you are pregnant, or have a heart or blood-pressure condition, skip the hold — or check with your doctor first.",
+                "You can switch to the no-hold version (5 in · 5 out) below, or any time from the technique screen.",
+                "If you feel dizzy at any point, let go of the pattern and breathe normally."
+            )
             "breath_of_fire" -> listOf(
                 "Avoid Breath of Fire during pregnancy and menstruation.",
                 "Stop at once if you feel dizzy, light-headed or unwell.",
@@ -425,6 +450,15 @@ fun CautionScreen(
                 shape = RoundedCornerShape(26.dp)
             ) {
                 Text("Choose Long Deep Breathing instead", color = KriyaColors.Ochre)
+            }
+        }
+        if (onNoHoldInstead != null) {
+            OutlinedButton(
+                onClick = onNoHoldInstead,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(52.dp),
+                shape = RoundedCornerShape(26.dp)
+            ) {
+                Text("Practise without the hold instead", color = KriyaColors.Ochre)
             }
         }
     }
