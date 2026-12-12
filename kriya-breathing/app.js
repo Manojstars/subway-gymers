@@ -49,7 +49,53 @@ async function restoreFromIDB(){
   }catch(e){}
   renderJourney();
 }
-async function logHistory(entry){ try{ await idbPut('history', entry); }catch(e){} renderJourney(); }
+async function logHistory(entry){ try{ await idbPut('history', entry); }catch(e){} renderJourney(); renderWeekly(); }
+
+/* ---------------- Panel helpers (2026-12-12) ---------------- */
+const KB = ()=> (window.KB_LEARN && typeof window.KB_LEARN==='object') ? window.KB_LEARN : null;
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dayOfYear(d){ const s = new Date(d.getFullYear(),0,0); return Math.floor((d - s)/864e5); }
+function parasOf(x){
+  if(!x) return [];
+  if(Array.isArray(x)) return x.map(p=>String(p)).filter(p=>p.trim());
+  return String(x).split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+}
+function techById(id){ return TECHNIQUES.find(t=>t.id===id) || null; }
+function techName(id){ const t = techById(id); if(t) return t.name; if(id==='silence') return 'Sit in Silence'; if(id==='together') return 'Sit Together'; const i = INFO.find(x=>x.id===id); return i? i.name : id; }
+function defaultOptsFor(t){ const o={}; (t.options||[]).forEach(x=>o[x.key]=x.def); return o; }
+function saveDiary(entry){
+  const d = store.get('diary', []);
+  d.unshift({ at: entry.at||Date.now(), techName: entry.techName||'Practice', seconds: entry.seconds||0, note: String(entry.note||'').trim() });
+  store.set('diary', d.slice(0,200));
+}
+/* chunked TTS for Learn Listen (explicit user action — speaks even if session voice is off) */
+let ttsChunks = [], ttsIdx = 0;
+function chunkText(text){
+  const clean = String(text||'').replace(/\s+/g,' ').trim(); if(!clean) return [];
+  const parts = clean.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [clean];
+  const out=[]; let cur='';
+  for(const p of parts){ if((cur+p).length > 180 && cur){ out.push(cur.trim()); cur=p; } else cur+=p; }
+  if(cur.trim()) out.push(cur.trim());
+  return out;
+}
+function speakChunks(text){
+  stopChunks();
+  if(!('speechSynthesis' in window)) return false;
+  ttsChunks = chunkText(text); ttsIdx = 0;
+  if(!ttsChunks.length) return false;
+  Voice.pick();
+  const next = ()=>{
+    if(ttsIdx >= ttsChunks.length) return;
+    const u = new SpeechSynthesisUtterance(ttsChunks[ttsIdx++]);
+    if(Voice.voice) u.voice = Voice.voice;
+    u.rate = 0.95; u.pitch = 1.0;
+    u.onend = next; u.onerror = next;
+    try{ speechSynthesis.speak(u); }catch(e){}
+  };
+  next();
+  return true;
+}
+function stopChunks(){ ttsChunks=[]; ttsIdx=0; if('speechSynthesis' in window){ try{ speechSynthesis.cancel(); }catch(e){} } }
 async function renderJourney(){
   const el = $('#journey-line'); if(!el) return;
   try{
@@ -174,8 +220,15 @@ function show(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   $('#view-'+view).classList.add('active');
   window.scrollTo(0,0);
+  if(view==='home') renderHomeExtras();
+  if(view==='diary'){ renderDiary(); renderPresenceSettings(); }
+  if(view==='routines') renderRoutines();
+  if(view==='learn') renderLearn();
+  if(view==='library') renderLibrary();
+  if(view==='together'){ renderTogether(); startTogetherTick(); }
+  else stopTogetherTick();
 }
-document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{ stopSession(false); show(b.dataset.nav); }));
+document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{ stopSession(false); stopSilence(false); cancelRoutine(); cancelGathering(); stopChunks(); show(b.dataset.nav); }));
 
 /* ---------------- Home ---------------- */
 function renderHome(){
@@ -215,8 +268,86 @@ function renderHome(){
   const age = ((Date.now() - Date.UTC(2000,0,6,18,14)) / 864e5) % 29.53059;
   if (age > 13.7 && age < 15.9) $('#moon-banner').classList.remove('hidden');
   renderJourney();
+  renderHomeExtras();
 }
 $('#moon-banner').addEventListener('click',()=>openDetail('antarnaad'));
+
+/* ---------------- Home additions: quote, cards, weekly practice ---------------- */
+function renderHomeExtras(){
+  const host = $('#home-extras'); if(!host) return;
+  host.innerHTML = '';
+  // Daily Kriyaba quote (changes at midnight)
+  const kb = KB();
+  if(kb && Array.isArray(kb.quotes) && kb.quotes.length){
+    const q = kb.quotes[dayOfYear(new Date()) % kb.quotes.length];
+    if(q && (q.text || q.quote)){
+      const card = document.createElement('div'); card.className='card quote-card';
+      card.innerHTML = `<div class="quote-cat">${esc(q.category||'Daily guidance')}</div>
+        <p class="quote-text">“${esc(q.text||q.quote)}”</p>
+        <p class="quote-by">— Kriyaba</p>`;
+      host.appendChild(card);
+    }
+  }
+  const cards = [
+    { icon:'sparkle', name:'Satsang Library', tag:'Every practice, talk & quiet sit in one place', go:()=>show('library') },
+    { icon:'moon', name:'Sit Together', tag:nextSitHomeTag(), go:()=>show('together') },
+    { icon:'lotus', name:'Sit in Silence', tag:'Silent sitting with Babaji · 5–60 min', go:()=>openSilence() },
+    { icon:'spine', name:'Sadhana routines', tag:'Morning & evening sequences, one tap', go:()=>show('routines') },
+    { icon:'jyotimudra', name:'Learn', tag:'A gentle path, lesson by lesson', go:()=>show('learn') },
+    { icon:'mahamudra', name:'Your diary', tag:'Reflections from your sittings', go:()=>show('diary') }
+  ];
+  for(const c of cards){
+    const b = document.createElement('button'); b.className='home-card-row';
+    b.innerHTML = `<span class="tech-medal">${icon(c.icon)}</span>
+      <span class="tech-main"><span class="tech-name">${c.name}</span><br><span class="tech-tag">${c.tag}</span></span>
+      <span class="tech-meta">Open →</span>`;
+    b.addEventListener('click', c.go);
+    host.appendChild(b);
+  }
+  const wk = document.createElement('div'); wk.id='weekly-host'; host.appendChild(wk);
+  renderWeekly();
+}
+async function renderWeekly(){
+  const host = $('#weekly-host'); if(!host) return;
+  let rows = [];
+  try{ rows = await idbAll('history'); }catch(e){}
+  const card = document.createElement('div'); card.className='card weekly-card';
+  if(!rows.length){
+    card.innerHTML = `<h2 class="card-title">Your week of practice</h2>
+      <p class="empty-note">Whenever you are ready, the cushion is waiting.<br>One sitting is enough to begin again.</p>`;
+    host.innerHTML=''; host.appendChild(card); return;
+  }
+  const dayKey = ts => { const d=new Date(ts); return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(); };
+  const today = new Date(); today.setHours(0,0,0,0);
+  const buckets = [];
+  for(let i=6;i>=0;i--){ const d=new Date(today); d.setDate(d.getDate()-i); buckets.push({key:dayKey(d.getTime()), lab:'SMTWTFS'[d.getDay()], mins:0, count:0}); }
+  const prevKeys = new Set();
+  for(let i=13;i>=7;i--){ const d=new Date(today); d.setDate(d.getDate()-i); prevKeys.add(dayKey(d.getTime())); }
+  let prevMins=0;
+  for(const r of rows){
+    const k = dayKey(r.at||0), m = (r.seconds||0)/60;
+    const b = buckets.find(x=>x.key===k);
+    if(b){ b.mins+=m; b.count++; }
+    else if(prevKeys.has(k)) prevMins+=m;
+  }
+  const lastMins = buckets.reduce((a,b)=>a+b.mins,0);
+  const sittings = buckets.reduce((a,b)=>a+b.count,0);
+  const avg = lastMins/7;
+  let trend;
+  if(lastMins===0) trend = 'Whenever you are ready, the cushion is waiting. One sitting is enough to begin again.';
+  else if(prevMins===0 || lastMins > prevMins*1.15) trend = `Your practice is deepening — ${sittings} sitting${sittings===1?'':'s'} this week.`;
+  else if(lastMins >= prevMins*0.7) trend = `Steady and sincere — ${sittings} sitting${sittings===1?'':'s'} this week.`;
+  else trend = 'Whenever you are ready, the cushion is waiting. One sitting is enough to begin again.';
+  const max = Math.max(1, ...buckets.map(b=>b.mins));
+  card.innerHTML = `<h2 class="card-title">Your week of practice</h2>
+    <div class="week-chart">${buckets.map(b=>`<div class="week-col">
+      <span class="week-min">${b.mins? Math.round(b.mins):''}</span>
+      <div class="week-bar${b.mins?'':' zero'}" style="height:${Math.max(3, Math.round(b.mins/max*62))}px"></div>
+      <span class="week-lab">${b.lab}</span></div>`).join('')}</div>
+    <p class="weekly-avg">7-day average · ${avg<1? avg.toFixed(1) : Math.round(avg)} min a day</p>
+    <p class="trend-line">${esc(trend)}</p>`;
+  host.innerHTML=''; host.appendChild(card);
+}
 
 /* ---------------- Detail ---------------- */
 let currentTech = null, currentOpts = {};
@@ -232,24 +363,77 @@ function openDetail(id){
   $('#detail-purpose').textContent = t.purpose;
   $('#detail-pattern').textContent = t.pattern;
   $('#detail-caution').innerHTML = '<strong>Take care —</strong> ' + t.caution;
+  $('#detail-posture').innerHTML = postureHTML(t.id);
   const host = $('#detail-options'); host.innerHTML='';
+  // Flexible scaling (minute-based techniques)
+  if(t.options.some(o=>o.key==='minutes')){
+    currentOpts.scale = 'standard';
+    const g = document.createElement('div'); g.className='opt-group';
+    g.innerHTML = `<div class="opt-label">Length</div>`;
+    const row = document.createElement('div'); row.className='opt-row';
+    const hint = document.createElement('p'); hint.className='scale-hint';
+    const paintHint = ()=>{ hint.textContent = 'This sitting: ' + effectiveMinutes(t, currentOpts) + ' minutes'; };
+    for(const c of [{v:'short',t:'Short'},{v:'standard',t:'Standard'},{v:'long',t:'Long'}]){
+      const b = document.createElement('button'); b.className='opt-btn'+(c.v==='standard'?' sel':''); b.textContent=c.t;
+      b.addEventListener('click',()=>{ currentOpts.scale=c.v; row.querySelectorAll('.opt-btn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); paintHint(); });
+      row.appendChild(b);
+    }
+    g.appendChild(row); g.appendChild(hint); host.appendChild(g);
+    paintHint();
+    g._paintHint = paintHint;
+    host._scalePaint = paintHint;
+  } else {
+    const n = document.createElement('p'); n.className='scale-hint';
+    n.textContent = 'Length scaling applies to minute-based practices — choose your count above.';
+    host.appendChild(n);
+  }
   for(const o of t.options){
     const g = document.createElement('div'); g.className='opt-group';
     g.innerHTML = `<div class="opt-label">${o.label}</div>`;
     const row = document.createElement('div'); row.className='opt-row';
     for(const c of o.choices){
       const b = document.createElement('button'); b.className='opt-btn'+(c.v===o.def?' sel':''); b.textContent=c.t;
-      b.addEventListener('click',()=>{ currentOpts[o.key]=c.v; row.querySelectorAll('.opt-btn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
+      b.addEventListener('click',()=>{ currentOpts[o.key]=c.v; row.querySelectorAll('.opt-btn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); if(o.key==='minutes' && host._scalePaint) host._scalePaint(); });
       row.appendChild(b);
     }
     g.appendChild(row); host.appendChild(g);
   }
   show('detail');
 }
+/* Posture & preparation (panel J3) */
+const POSTURE = {
+  sitali:'Curl the tongue gently into a tube (or rest it behind the teeth for Sitkari). Keep the jaw and shoulders soft; the sip should feel cool, never forced.',
+  segmented:'Rest the hands in the lap, palms up or in a comfortable mudra. Let the strokes be even and unhurried — the tiny pause between strokes is a suspension, not a hold.',
+  eightstroke:'Sit tall with the chest open. Count the eight strokes quietly to yourself; keep the final exhale deep but never strained.',
+  antarnaad:'Sit tall with the palms together at the navel to begin. Let the shoulders stay soft as the hands rise; rest them in the lap for a cycle whenever they tire.',
+  satkriya:'Rock Pose: kneel and sit on your heels, with a cushion under the ankles if the knees complain. Arms overhead hugging the ears, fingers interlaced, index fingers pointing up. Eyes closed, focus at the brow point.',
+  oneminute:'Sit very tall and still. The hold must always feel soft — release it early the moment it strains. Stillness matters more than the count.',
+  breathoffire:'Sit tall, chest slightly lifted. The navel does the work — practise the gentle rehearsal first and keep the face and shoulders relaxed.',
+  hongsau:'Sit erect with the spine straight, eyes closed, gaze gently lifted to the point between the eyebrows. Hands rest in the lap, palms upturned. Do not control the breath — only watch it.'
+};
+function postureHTML(id){
+  return `<p>Sit tall, spine straight but not rigid. Hands rest in the lap or in a comfortable mudra, chin slightly tucked, shoulders soft. Take a moment to settle before you begin.</p>
+    <p>${esc(POSTURE[id]||'Sit comfortably tall, breathe naturally, and let the body be at ease.')}</p>
+    <p>Kindness first: skip any breath hold if you are pregnant, have high blood pressure, or feel dizzy — and stop any practice that does not feel right.</p>`;
+}
+/* Flexible scaling */
+function effectiveMinutes(t, opts){
+  const m = (opts && opts.minutes) || 0;
+  if(!m) return m;
+  const s = (opts && opts.scale) || 'standard';
+  if(s==='short') return Math.max(2, Math.round(m*0.5));
+  if(s==='long') return Math.min(45, Math.round(m*1.5));
+  return m;
+}
+function effectiveOpts(t, opts){
+  const o = {...opts};
+  if(t && t.options && t.options.some(x=>x.key==='minutes') && o.minutes) o.minutes = effectiveMinutes(t, o);
+  return o;
+}
 $('#detail-start').addEventListener('click',()=>{
   const t = currentTech; if(!t) return;
   if(t.cautionGate && !store.get('caution-'+t.id, false)){ openCaution(t); return; }
-  startSession(t, {...currentOpts});
+  startSession(t, effectiveOpts(t, currentOpts));
 });
 
 /* ---------------- Info pages ---------------- */
@@ -275,12 +459,14 @@ function openCaution(t){
 $('#caution-ok').addEventListener('click',()=>{
   if(cautionTech) store.set('caution-'+cautionTech.id, true);
   $('#caution-modal').classList.add('hidden');
-  if(cautionTech) startSession(cautionTech, {...currentOpts});
+  if(ROUTINE.pendingCaution){ ROUTINE.pendingCaution=false; startRoutineSegment(); return; }
+  if(cautionTech) startSession(cautionTech, effectiveOpts(cautionTech, currentOpts));
 });
-$('#caution-cancel').addEventListener('click',()=>$('#caution-modal').classList.add('hidden'));
+$('#caution-cancel').addEventListener('click',()=>{ $('#caution-modal').classList.add('hidden'); if(ROUTINE.pendingCaution){ ROUTINE.pendingCaution=false; cancelRoutine(); show('routines'); } });
 $('#caution-alt').addEventListener('click',()=>{
   if(cautionTech) store.set('caution-'+cautionTech.id, true);
   $('#caution-modal').classList.add('hidden');
+  ROUTINE.pendingCaution=false; cancelRoutine();
   startSession(LDB_TECH, {});
 });
 const LDB_TECH = { id:'ldb', name:'Long Deep Breathing', art:'neutral' };
@@ -493,7 +679,8 @@ function startSession(tech, opts){
   stopSession(false);
   audio(); // unlock on user gesture
   SE.tech = tech; SE.active = true; SE.paused=false; SE.autoPaused=false; SE.pausedTotal=0; SE.lastPhase='';
-  SE.sessionSec = 0; SE.glowOverride = {};
+  SE.sessionSec = 0; SE.glowOverride = {}; SE.clockStarted = false;
+  clearTimeout(SE.darshanTimer); $('#darshan-overlay').classList.add('hidden');
   $('#session-name').textContent = tech.name;
   $('#complete-overlay').classList.add('hidden');
   $('#pause-glyph').innerHTML = icon('pause');
@@ -505,8 +692,26 @@ function startSession(tech, opts){
   SE.plan.setup && SE.plan.setup();
   show('session');
   pokeChrome();
-  SE.t0 = performance.now(); SE.lastFrame = SE.t0;
   if(navigator.wakeLock){ navigator.wakeLock.request('screen').then(w=>SE.wakeLock=w).catch(()=>{}); }
+  // Presence ritual: darshan before the plan clock starts (skipped for later routine segments)
+  if(opts && opts._skipDarshan){ beginSessionClock(); return; }
+  $('#darshan-emblem').src = ART.emblem;
+  $('#darshan-overlay').classList.remove('hidden');
+  bell(396, 1.4, 0.05);
+  Voice.say('Babaji, be with me in this practice. Let this sitting be an offering.');
+  SE.darshanTimer = setTimeout(dismissDarshan, 5000);
+}
+function dismissDarshan(){
+  if(!SE.active) return;
+  clearTimeout(SE.darshanTimer);
+  $('#darshan-overlay').classList.add('hidden');
+  beginSessionClock();
+}
+$('#darshan-overlay').addEventListener('click', dismissDarshan);
+function beginSessionClock(){
+  if(!SE.active || SE.clockStarted) return;
+  SE.clockStarted = true;
+  SE.t0 = performance.now(); SE.lastFrame = SE.t0;
   const loop = (now)=>{
     if(!SE.active) return;
     const dt = Math.min(0.05, (now - SE.lastFrame)/1000 || 0.016); SE.lastFrame = now;
@@ -540,7 +745,9 @@ function startSession(tech, opts){
   SE.raf = requestAnimationFrame(loop);
 }
 function stopSession(resetView=true){
-  SE.active=false; cancelAnimationFrame(SE.raf);
+  SE.active=false; SE.clockStarted=false; cancelAnimationFrame(SE.raf);
+  clearTimeout(SE.darshanTimer);
+  const d = $('#darshan-overlay'); if(d) d.classList.add('hidden');
   Voice.stop();
   resetAura();
   clearTimeout(chromeTimer);
@@ -552,13 +759,46 @@ function finishSession(){
   const stats = SE.plan.stats ? SE.plan.stats() : '';
   const tech = SE.tech, secs = Math.round(SE.sessionSec);
   stopSession(false);
-  bell(528, 1.6, 0.06);
-  Voice.say('Namaste. Thank you for this beautiful experience.');
   if(tech && tech.id !== 'ldb') logHistory({tech: tech.id, name: tech.name, seconds: secs, at: Date.now()});
-  $('#complete-stats').textContent = stats;
-  $('#complete-overlay').classList.remove('hidden');
-  show('session');
+  // Routine chain: transition to the next segment instead of completing
+  if(ROUTINE.active){
+    ROUTINE.elapsedSec += secs;
+    if(ROUTINE.idx < ROUTINE.segments.length-1){
+      bell(528, 1.4, 0.055);
+      ROUTINE.idx++;
+      const next = ROUTINE.segments[ROUTINE.idx];
+      $('#transition-title').textContent = 'Next: ' + segmentName(next);
+      $('#transition-text').textContent = `Segment ${ROUTINE.idx+1} of ${ROUTINE.segments.length} in ${ROUTINE.name}. Rest a moment — it begins shortly.`;
+      show('session');
+      $('#routine-transition').classList.remove('hidden');
+      ROUTINE.timer = setTimeout(()=>{ $('#routine-transition').classList.add('hidden'); startRoutineSegment(); }, 3000);
+      return;
+    }
+    const rName = ROUTINE.name, rSecs = ROUTINE.elapsedSec;
+    ROUTINE.active = false;
+    showComplete({ techName: rName, seconds: rSecs, stats: `${rName} · ${Math.round(rSecs/60)} minutes · ${ROUTINE.segments.length} segments` });
+    return;
+  }
+  showComplete({ techName: tech? tech.name : 'Practice', seconds: secs, stats });
 }
+let pendingReflect = null;
+function showComplete(o){
+  bell(528, 1.6, 0.06);
+  Voice.say('May the fruits of this practice bless all beings. Namaste.');
+  Voice.say('Thank you for this beautiful experience.');
+  $('#complete-dedication').textContent = 'May the fruits of this practice bless all beings. Namaste.';
+  $('#complete-stats').textContent = o.stats||'';
+  pendingReflect = { techName: o.techName||'Practice', seconds: o.seconds||0 };
+  $('#reflect-text').value=''; $('#reflect-saved').classList.add('hidden');
+  show('session');
+  $('#complete-overlay').classList.remove('hidden');
+}
+$('#reflect-save').addEventListener('click',()=>{
+  const note = $('#reflect-text').value.trim();
+  if(!note){ $('#reflect-text').focus(); return; }
+  saveDiary({ techName: pendingReflect? pendingReflect.techName : 'Practice', seconds: pendingReflect? pendingReflect.seconds : 0, note });
+  $('#reflect-saved').classList.remove('hidden');
+});
 function setPaused(paused){
   if(!SE.active) return;
   if(paused && !SE.paused){ SE.paused = true; SE.pauseStart = performance.now(); Voice.stop(); }
@@ -567,9 +807,10 @@ function setPaused(paused){
   pokeChrome();
 }
 $('#pause-btn').addEventListener('click',()=>setPaused(!SE.paused));
-$('#end-btn').addEventListener('click',()=>stopSession(true));
-$('#session-back').addEventListener('click',()=>stopSession(true));
+$('#end-btn').addEventListener('click',()=>{ cancelRoutine(); stopSession(true); });
+$('#session-back').addEventListener('click',()=>{ cancelRoutine(); stopSession(true); });
 $('#complete-done').addEventListener('click',()=>{ $('#complete-overlay').classList.add('hidden'); show('home'); });
+$('#transition-end').addEventListener('click',()=>{ cancelRoutine(); $('#routine-transition').classList.add('hidden'); show('routines'); });
 
 /* shared helpers for factories */
 const api = {
@@ -1175,6 +1416,996 @@ FACTORIES.hongsau = function(opts, api){
     }
   };
 };
+
+/* ================= Sit in Silence ================= */
+const SIL = { active:false, durSec:600, t0:0, paused:false, pauseStart:0, pausedTotal:0, timer:0, wakeLock:null, segmentMode:false, autoPaused:false,
+  theme:null, presetMin:null, together:false, endAtMs:0, joinedAtMs:0, sitLabel:'' };
+function silenceMinutes(){ return store.get('silence-min', 10); }
+function openSilence(theme){
+  SIL.segmentMode = false; SIL.together = false;
+  SIL.theme = theme || null;
+  SIL.presetMin = theme ? theme.minutes : null;
+  $('#silence-emblem').src = ART.emblem;
+  const themeBox = $('#silence-theme-box');
+  if(theme){
+    $('#silence-theme-name').textContent = 'Silent sit · ' + theme.name;
+    $('#silence-theme-text').textContent = theme.line;
+    themeBox.classList.remove('hidden');
+  } else themeBox.classList.add('hidden');
+  const host = $('#silence-chips'); host.innerHTML='';
+  const chosen = SIL.presetMin || silenceMinutes();
+  for(const m of [5,10,15,20,30,45,60]){
+    const b = document.createElement('button'); b.className='opt-btn'+(m===chosen?' sel':''); b.textContent = m+' min';
+    b.addEventListener('click',()=>{ store.set('silence-min', m); SIL.presetMin = m; host.querySelectorAll('.opt-btn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
+    host.appendChild(b);
+  }
+  $('#silence-setup').classList.remove('hidden');
+  $('#silence-timer').classList.add('hidden');
+  show('silence');
+  if(theme) Voice.say(theme.line);
+}
+function startSilence(mins, segmentMode, opts){
+  audio();
+  opts = opts || {};
+  SIL.active = true; SIL.segmentMode = !!segmentMode;
+  SIL.theme = opts.theme || SIL.theme || null;
+  SIL.together = !!opts.together;
+  SIL.endAtMs = opts.endAtMs || 0;
+  SIL.joinedAtMs = Date.now();
+  SIL.sitLabel = opts.sitLabel || '';
+  SIL.durSec = SIL.together && SIL.endAtMs ? Math.max(1, Math.round((SIL.endAtMs - Date.now())/1000)) : mins*60;
+  SIL.paused=false; SIL.autoPaused=false; SIL.pausedTotal=0;
+  SIL.t0 = performance.now();
+  $('#silence-stage-img').src = ART.emblem;
+  $('#silence-setup').classList.add('hidden');
+  $('#silence-timer').classList.remove('hidden');
+  $('#silence-pause-glyph').innerHTML = icon('pause');
+  $('#silence-pause').style.display = SIL.together ? 'none' : '';
+  const themeLine = $('#silence-theme-line');
+  if(SIL.together){
+    $('#silence-cue').textContent = 'We sit together — one silence, many hearts.';
+    themeLine.textContent = 'Shared silence · ' + (SIL.sitLabel ? SIL.sitLabel + ' IST · ' : '') + 'the bell will close our sitting together.';
+    themeLine.classList.remove('hidden');
+  } else if(SIL.theme){
+    $('#silence-cue').textContent = 'Attention gently between the eyebrows.';
+    themeLine.textContent = SIL.theme.name + ' — ' + SIL.theme.line;
+    themeLine.classList.remove('hidden');
+  } else {
+    $('#silence-cue').textContent = 'Attention gently between the eyebrows.';
+    themeLine.classList.add('hidden');
+  }
+  show('silence');
+  bell(396, 1.6, 0.055);
+  if(SIL.together) Voice.say('We sit together. One silence, many hearts. Sit tall. Let the breath flow naturally. Rest your attention gently between the eyebrows.');
+  else if(SIL.theme) Voice.say(SIL.theme.line + ' Sit tall. Let the breath flow naturally. Rest your attention gently between the eyebrows.');
+  else Voice.say('Sit tall. Let the breath flow naturally. Rest your attention gently between the eyebrows.');
+  if(navigator.wakeLock){ navigator.wakeLock.request('screen').then(w=>SIL.wakeLock=w).catch(()=>{}); }
+  clearInterval(SIL.timer);
+  SIL.timer = setInterval(silenceTick, 250);
+  silenceTick();
+}
+function silenceElapsed(){ return SIL.paused? (SIL.pauseStart - SIL.t0 - SIL.pausedTotal)/1000 : (performance.now() - SIL.t0 - SIL.pausedTotal)/1000; }
+function silenceTick(){
+  if(!SIL.active) return;
+  let left;
+  if(SIL.together && SIL.endAtMs){
+    left = (SIL.endAtMs - Date.now())/1000; // wall-clock aligned: late join sits the remaining time
+  } else {
+    left = SIL.durSec - silenceElapsed();
+  }
+  $('#silence-clock').textContent = fmt(Math.max(0,left));
+  if(left <= 0) finishSilence();
+}
+function setSilencePaused(p){
+  if(!SIL.active || SIL.together) return; // a shared sit stays in step with the clock
+  if(p && !SIL.paused){ SIL.paused=true; SIL.pauseStart=performance.now(); Voice.stop(); }
+  else if(!p && SIL.paused){ SIL.pausedTotal += performance.now()-SIL.pauseStart; SIL.paused=false; SIL.autoPaused=false; }
+  $('#silence-pause-glyph').innerHTML = icon(SIL.paused? 'play':'pause');
+}
+function stopSilence(resetView=true){
+  SIL.active=false; clearInterval(SIL.timer);
+  SIL.together=false; SIL.endAtMs=0; SIL.theme=null; SIL.presetMin=null;
+  if(SIL.wakeLock){ try{ SIL.wakeLock.release(); }catch(e){} SIL.wakeLock=null; }
+  if(resetView) show('home');
+}
+function finishSilence(){
+  const seg = SIL.segmentMode, together = SIL.together;
+  const secs = together ? Math.max(0, Math.min(1800, Math.round((Date.now() - SIL.joinedAtMs)/1000))) : SIL.durSec;
+  const sitLabel = SIL.sitLabel;
+  stopSilence(false);
+  if(together){
+    bell(528, 1.8, 0.06);
+    logHistory({tech:'together', name:'Sit Together', seconds: secs, at: Date.now()});
+    Voice.say('Slowly open your eyes. Carry this stillness with you.');
+    showComplete({ techName:'Sit Together', seconds: secs, stats: `${Math.max(1, Math.round(secs/60))} minutes together${sitLabel? ' · ' + sitLabel + ' IST' : ''}` });
+    return;
+  }
+  bell(528, 1.8, 0.06);
+  logHistory({tech:'silence', name:'Sit in Silence', seconds: secs, at: Date.now()});
+  if(seg && ROUTINE.active){
+    ROUTINE.elapsedSec += secs;
+    if(ROUTINE.idx < ROUTINE.segments.length-1){
+      ROUTINE.idx++;
+      const next = ROUTINE.segments[ROUTINE.idx];
+      $('#transition-title').textContent = 'Next: ' + segmentName(next);
+      $('#transition-text').textContent = `Segment ${ROUTINE.idx+1} of ${ROUTINE.segments.length} in ${ROUTINE.name}. Rest a moment — it begins shortly.`;
+      show('session');
+      $('#routine-transition').classList.remove('hidden');
+      ROUTINE.timer = setTimeout(()=>{ $('#routine-transition').classList.add('hidden'); startRoutineSegment(); }, 3000);
+      return;
+    }
+    const rName = ROUTINE.name, rSecs = ROUTINE.elapsedSec;
+    ROUTINE.active=false;
+    Voice.say('Slowly open your eyes. Carry this stillness with you.');
+    showComplete({ techName: rName, seconds: rSecs, stats: `${rName} · ${Math.round(rSecs/60)} minutes · ${ROUTINE.segments.length} segments` });
+    return;
+  }
+  Voice.say('Slowly open your eyes. Carry this stillness with you.');
+  showComplete({ techName:'Sit in Silence', seconds: secs, stats: `${Math.round(secs/60)} minutes of silence` });
+}
+$('#silence-begin').addEventListener('click',()=>startSilence(SIL.presetMin || silenceMinutes(), false));
+$('#silence-pause').addEventListener('click',()=>setSilencePaused(!SIL.paused));
+$('#silence-end').addEventListener('click',()=>{
+  const together = SIL.together;
+  cancelRoutine(); stopSilence(false);
+  if(together) show('together'); else show('home');
+});
+$('#silence-back').addEventListener('click',()=>{
+  const together = SIL.together;
+  cancelRoutine(); stopSilence(false);
+  if(together) show('together'); else show('home');
+});
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && SIL.active && !SIL.paused && !SIL.together){ SIL.autoPaused=true; setSilencePaused(true); }
+});
+
+/* ================= Sadhana routines ================= */
+const ROUTINE = { active:false, name:'', segments:[], idx:0, elapsedSec:0, timer:0, pendingCaution:false };
+function cancelRoutine(){ ROUTINE.active=false; ROUTINE.pendingCaution=false; clearTimeout(ROUTINE.timer); const t=$('#routine-transition'); if(t) t.classList.add('hidden'); }
+function segmentName(s){ return s.type==='silence' ? 'Sit in Silence' : techName(s.id); }
+function segmentMinutes(s){ return s.minutes; }
+const CURATED = [
+  { id:'morning', name:'Morning Sadhana', segments:[
+    {type:'tech', id:'eightstroke', minutes:3, choices:[3,5,7,11]},
+    {type:'tech', id:'hongsau', minutes:10, choices:[10,15,20]},
+    {type:'silence', minutes:10, choices:[5,10,15,20,30]} ]},
+  { id:'evening', name:'Evening Sadhana', segments:[
+    {type:'tech', id:'segmented', minutes:5, choices:[3,5,11]},
+    {type:'silence', minutes:15, choices:[5,10,15,20,30]} ]}
+];
+function curatedState(){
+  const saved = store.get('curated-routines', null);
+  return CURATED.map(c=>{
+    const s = saved && saved.find(x=>x.id===c.id);
+    return { id:c.id, name:c.name, segments: c.segments.map((seg,i)=>({ ...seg, minutes: (s && s.segments[i] && s.segments[i].minutes) || seg.minutes })) };
+  });
+}
+function saveCurated(state){ store.set('curated-routines', state.map(c=>({id:c.id, segments:c.segments.map(s=>({minutes:s.minutes}))}))); }
+let builderSegments = [];
+function renderRoutines(){
+  const host = $('#routines-body'); if(!host) return;
+  host.innerHTML='';
+  const state = curatedState();
+  for(const c of state){
+    const card = document.createElement('div'); card.className='card routine-card';
+    const total = c.segments.reduce((a,s)=>a+s.minutes,0);
+    card.innerHTML = `<h2 class="card-title">${esc(c.name)}</h2><p class="routine-total">${c.segments.length} segments · about ${total} minutes · order kept as taught</p>`;
+    c.segments.forEach((seg,i)=>{
+      const row = document.createElement('div'); row.className='seg-row';
+      row.innerHTML = `<div class="seg-name">${i+1}. ${esc(segmentName(seg))}<span class="seg-kind">${seg.type==='silence'?'silence':'guided'}</span></div>`;
+      const chips = document.createElement('div'); chips.className='opt-row';
+      for(const m of seg.choices){
+        const b = document.createElement('button'); b.className='opt-btn small'+(m===seg.minutes?' sel':''); b.textContent=m+' min';
+        b.addEventListener('click',()=>{ seg.minutes=m; saveCurated(state); renderRoutines(); });
+        chips.appendChild(b);
+      }
+      row.appendChild(chips); card.appendChild(row);
+    });
+    const run = document.createElement('button'); run.className='btn-gold'; run.textContent='Begin '+c.name;
+    run.addEventListener('click',()=>runRoutine(c.segments.map(s=>({...s})), c.name));
+    card.appendChild(run);
+    host.appendChild(card);
+  }
+  // Saved routines
+  const saved = store.get('routines', []);
+  const sc = document.createElement('div'); sc.className='card';
+  sc.innerHTML = `<h2 class="card-title">Your routines</h2>`;
+  if(!saved.length) sc.innerHTML += `<p class="empty-note">No saved routines yet. Build one below — a few practices in a row, in your own order.</p>`;
+  for(const r of saved){
+    const row = document.createElement('div'); row.className='saved-routine';
+    row.innerHTML = `<div class="grow"><div class="seg-name" style="margin:0">${esc(r.name)}</div>
+      <div class="tech-tag">${r.segments.map(s=>esc(segmentName(s))+' '+s.minutes+'m').join(' · ')}</div></div>`;
+    const run = document.createElement('button'); run.className='btn-gold small'; run.textContent='Begin';
+    run.addEventListener('click',()=>runRoutine(r.segments.map(s=>({...s})), r.name));
+    const del = document.createElement('button'); del.className='mini-btn'; del.textContent='Delete';
+    del.addEventListener('click',()=>{ store.set('routines', store.get('routines',[]).filter(x=>x.id!==r.id)); renderRoutines(); });
+    row.appendChild(run); row.appendChild(del); sc.appendChild(row);
+  }
+  host.appendChild(sc);
+  // Builder
+  const bc = document.createElement('div'); bc.className='card';
+  bc.innerHTML = `<h2 class="card-title">Build a routine</h2><p>Choose practices in order, set each length, name it, and save. Silence can sit anywhere in the sequence.</p>`;
+  const list = document.createElement('div');
+  builderSegments.forEach((seg,i)=>{
+    const row = document.createElement('div'); row.className='builder-seg';
+    row.innerHTML = `<span class="grow">${i+1}. ${esc(segmentName(seg))} · ${seg.minutes} min</span>`;
+    const rm = document.createElement('button'); rm.className='mini-btn'; rm.textContent='Remove';
+    rm.addEventListener('click',()=>{ builderSegments.splice(i,1); renderRoutines(); });
+    row.appendChild(rm); list.appendChild(row);
+  });
+  bc.appendChild(list);
+  const addRow = document.createElement('div'); addRow.className='builder-row';
+  const sel = document.createElement('select'); sel.setAttribute('aria-label','Practice to add');
+  sel.innerHTML = `<option value="silence">Sit in Silence</option>` + TECHNIQUES.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  const mins = document.createElement('input'); mins.type='number'; mins.min='2'; mins.max='45'; mins.value='5'; mins.setAttribute('aria-label','Minutes');
+  const add = document.createElement('button'); add.className='btn-gold small'; add.textContent='Add segment';
+  add.addEventListener('click',()=>{
+    const v = sel.value; let m = Math.max(2, Math.min(45, parseInt(mins.value,10)||5));
+    if(v==='silence'){ m = Math.max(5, Math.min(30, m)); builderSegments.push({type:'silence', minutes:m}); }
+    else builderSegments.push({type:'tech', id:v, minutes:m});
+    renderRoutines();
+  });
+  addRow.appendChild(sel); addRow.appendChild(mins); addRow.appendChild(add); bc.appendChild(addRow);
+  const saveRow = document.createElement('div'); saveRow.className='builder-row';
+  const nameIn = document.createElement('input'); nameIn.type='text'; nameIn.placeholder='Routine name, e.g. Before work'; nameIn.setAttribute('aria-label','Routine name');
+  const save = document.createElement('button'); save.className='btn-gold small'; save.textContent='Save routine';
+  const status = document.createElement('p'); status.className='presence-status';
+  save.addEventListener('click',()=>{
+    const name = nameIn.value.trim();
+    if(!name){ status.textContent='Give your routine a name first.'; return; }
+    if(!builderSegments.length){ status.textContent='Add at least one segment first.'; return; }
+    const all = store.get('routines', []);
+    all.unshift({ id:'r'+Date.now(), name, segments: builderSegments.map(s=>({...s})) });
+    store.set('routines', all); builderSegments=[]; renderRoutines();
+  });
+  saveRow.appendChild(nameIn); saveRow.appendChild(save); bc.appendChild(saveRow); bc.appendChild(status);
+  host.appendChild(bc);
+}
+function runRoutine(segments, name){
+  if(!segments || !segments.length) return;
+  cancelRoutine();
+  ROUTINE.active=true; ROUTINE.name=name||'Sadhana routine'; ROUTINE.segments=segments; ROUTINE.idx=0; ROUTINE.elapsedSec=0;
+  startRoutineSegment();
+}
+function startRoutineSegment(){
+  if(!ROUTINE.active) return;
+  const seg = ROUTINE.segments[ROUTINE.idx];
+  if(!seg){ ROUTINE.active=false; return; }
+  if(seg.type==='silence'){ startSilence(seg.minutes, true); return; }
+  const t = techById(seg.id);
+  if(!t){ ROUTINE.idx++; if(ROUTINE.idx<ROUTINE.segments.length) startRoutineSegment(); else ROUTINE.active=false; return; }
+  const opts = defaultOptsFor(t);
+  if(t.options.some(o=>o.key==='minutes')) opts.minutes = seg.minutes;
+  if(seg.id==='sitali'){ opts.breaths = seg.minutes<=5? 26 : seg.minutes<=10? 52 : 108; }
+  if(ROUTINE.idx>0) opts._skipDarshan = true;
+  if(t.cautionGate && !store.get('caution-'+t.id, false)){
+    ROUTINE.pendingCaution = true; currentTech = t; currentOpts = {...opts};
+    show('routines'); openCaution(t); return;
+  }
+  startSession(t, opts);
+}
+
+/* ================= Diary ================= */
+function renderDiary(){
+  const host = $('#diary-list'); if(!host) return;
+  const entries = store.get('diary', []);
+  host.innerHTML = `<h2 class="card-title" style="margin:6px 2px 10px">Reflections</h2>`;
+  if(!entries.length){
+    const c = document.createElement('div'); c.className='card';
+    c.innerHTML = `<p class="empty-note">Your diary is quiet for now.<br>After a sitting, a few honest words here become a gentle record of your path.</p>`;
+    host.appendChild(c); return;
+  }
+  for(const e of entries){
+    const d = new Date(e.at||Date.now());
+    const when = d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) + ' · ' + d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+    const card = document.createElement('div'); card.className='diary-entry';
+    card.innerHTML = `<div class="diary-meta">${esc(when)}${e.seconds? ' · '+Math.max(1,Math.round(e.seconds/60))+' min':''}</div>
+      <div class="diary-tech">${esc(e.techName||'Practice')}</div>
+      <p class="diary-note">${esc(e.note||'')}</p>`;
+    host.appendChild(card);
+  }
+}
+
+/* ================= Presence reminders ================= */
+function presenceCfg(){ const p = store.get('presence', {on:false, times:[]}); return { on: !!p.on, times: Array.isArray(p.times)? p.times.slice(0,3):[] }; }
+function renderPresenceSettings(){
+  const p = presenceCfg();
+  $('#presence-on').checked = p.on;
+  $('#presence-t1').value = p.times[0]||''; $('#presence-t2').value = p.times[1]||''; $('#presence-t3').value = p.times[2]||'';
+}
+$('#presence-save').addEventListener('click',()=>{
+  const on = $('#presence-on').checked;
+  const times = [$('#presence-t1').value, $('#presence-t2').value, $('#presence-t3').value].filter(Boolean);
+  store.set('presence', {on, times});
+  const st = $('#presence-status');
+  if(on && 'Notification' in window && Notification.permission==='default'){
+    Notification.requestPermission().then(perm=>{
+      st.textContent = perm==='granted' ? 'Reminders on. A gentle bell will find you.' : 'Reminders on in the app. Notifications are off, so the bell rings here while the app is open.';
+    }).catch(()=>{ st.textContent='Reminders on. A gentle bell will find you while the app is open.'; });
+  } else {
+    st.textContent = on ? (times.length? 'Reminders on. A gentle bell will find you.' : 'Reminders on — add a time above so the bell knows when to ring.') : 'Reminders off. The quiet is yours.';
+  }
+});
+let toastMode = 'presence';
+function firePresence(){
+  chime();
+  if('Notification' in window && Notification.permission==='granted'){
+    try{ new Notification('Kriya Breathing', { body:'Pause. Breathe. Remember Babaji.' }); }catch(e){}
+  }
+  toastMode = 'presence';
+  $('#presence-toast-title').textContent = 'Pause. Breathe. Remember Babaji.';
+  $('#presence-toast-sub').textContent = 'Rest your attention between the eyebrows for 30 seconds.';
+  $('#presence-pause-btn').textContent = 'Pause 30 seconds';
+  $('#presence-toast').classList.remove('hidden');
+}
+let presencePauseTimer = 0;
+$('#presence-dismiss').addEventListener('click',()=>{ clearInterval(presencePauseTimer); toastMode='presence'; $('#presence-toast').classList.add('hidden'); });
+$('#presence-pause-btn').addEventListener('click',()=>{
+  if(toastMode==='together'){
+    toastMode='presence';
+    $('#presence-toast').classList.add('hidden');
+    show('together');
+    return;
+  }
+  let left = 30;
+  const btn = $('#presence-pause-btn');
+  btn.textContent = 'Stillness · '+left+'s';
+  clearInterval(presencePauseTimer);
+  presencePauseTimer = setInterval(()=>{
+    left--;
+    if(left<=0){ clearInterval(presencePauseTimer); chime(); $('#presence-toast-sub').textContent='Carry this stillness with you.'; btn.textContent='Namaste'; }
+    else btn.textContent = 'Stillness · '+left+'s';
+  },1000);
+});
+function presenceCheck(){
+  const p = presenceCfg(); if(!p.on || !p.times.length) return;
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(!p.times.includes(hhmm)) return;
+  const todayKey = now.getFullYear()+'-'+now.getMonth()+'-'+now.getDate();
+  const fired = store.get('presence-fired', {date:'', times:[]});
+  if(fired.date !== todayKey){ fired.date = todayKey; fired.times = []; }
+  if(fired.times.includes(hhmm)) return;
+  fired.times.push(hhmm); store.set('presence-fired', fired);
+  firePresence();
+}
+setInterval(presenceCheck, 30000);
+
+/* ================= Learn ================= */
+function stageIsPremium(stage, idx){ if(stage && stage.free===true) return false; if(stage && stage.premium===true) return true; return idx>0; }
+function lessonReadText(l){ return parasOf(l.read || l.body || l.content || l.text).join('\n\n'); }
+function renderLearn(){
+  const host = $('#learn-body'); if(!host) return;
+  host.innerHTML='';
+  const kb = KB();
+  if(!kb || !Array.isArray(kb.stages) || !kb.stages.length){
+    host.innerHTML = `<div class="card"><h2 class="card-title">Learn</h2><p class="empty-note">Lessons are being prepared with care.<br>Please check back soon — your practices are here in the meantime.</p></div>`;
+    return;
+  }
+  kb.stages.forEach((stage, si)=>{
+    const wrap = document.createElement('div'); wrap.className='learn-stage';
+    const premium = stageIsPremium(stage, si);
+    wrap.innerHTML = `<div class="learn-stage-head"><h2>${esc(stage.title||('Stage '+(si+1)))}</h2></div>${stage.subtitle? `<p style="font-size:13px;line-height:1.6;color:var(--brown-soft);margin-bottom:6px">${esc(stage.subtitle)}</p>`:''}`;
+    if(premium){
+      const n = document.createElement('p'); n.className='premium-note';
+      n.textContent = 'Premium in the Android app — these lessons open there. Titles are shown here so you can see the path ahead.';
+      wrap.appendChild(n);
+    }
+    for(const l of (stage.lessons||[])){
+      const row = document.createElement('button'); row.className='tech-row';
+      row.innerHTML = `<span class="tech-medal${premium?' info':''}">${icon(premium?'lock':'lotus')}</span>
+        <span class="tech-main"><span class="tech-name">${esc(l.title||'Lesson')}</span><br><span class="tech-tag">${esc(l.subtitle||l.tag||'Read · Listen · Practise · Reflect')}</span></span>
+        <span class="tech-meta">${premium?'Premium':'Open →'}</span>`;
+      if(!premium) row.addEventListener('click',()=>openLesson(l));
+      else row.addEventListener('click',()=>{ /* locked: titles only on web */ });
+      wrap.appendChild(row);
+    }
+    host.appendChild(wrap);
+  });
+  if(Array.isArray(kb.talks) && kb.talks.length){
+    const wrap = document.createElement('div'); wrap.className='learn-stage';
+    wrap.innerHTML = `<div class="learn-stage-head"><h2>Talks</h2><span class="sec-sub" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--brown-soft)">Listen &amp; read</span></div>`;
+    for(const t of kb.talks){
+      const row = document.createElement('button'); row.className='tech-row';
+      row.innerHTML = `<span class="tech-medal">${icon('mic')}</span>
+        <span class="tech-main"><span class="tech-name">${esc(t.title||'Talk')}</span><br><span class="tech-tag">${esc(t.subtitle||t.tag||((t.series? t.series+' · ':'')+(t.minutes? t.minutes+' min · ':'')+'Transcript with listening'))}</span></span>
+        <span class="tech-meta">Open →</span>`;
+      row.addEventListener('click',()=>openTalk(t));
+      wrap.appendChild(row);
+    }
+    host.appendChild(wrap);
+  }
+}
+function openLesson(l){
+  stopChunks();
+  $('#lesson-topbar').textContent = l.title||'Lesson';
+  const host = $('#lesson-body');
+  const readText = lessonReadText(l);
+  const paras = parasOf(readText);
+  host.innerHTML = `<h2 class="lesson-title">${esc(l.title||'Lesson')}</h2>
+    ${l.minutes? `<p style="color:var(--ochre);font-size:12.5px;font-weight:600">About ${l.minutes} minutes · Read · Listen · Practise · Reflect</p>`:''}
+    ${l.subtitle? `<p style="color:var(--brown-soft);font-size:13.5px">${esc(l.subtitle)}</p>`:''}
+    <h3>Read</h3>
+    <div class="lesson-body">${paras.length? paras.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Reading text is being prepared.</p>'}</div>
+    <div class="lesson-actions">
+      <button class="btn-gold small" id="lesson-listen">Listen</button>
+      <button class="btn-ghost small" id="lesson-stop">Stop</button>
+    </div>
+    <h3>Practise</h3>
+    <div id="lesson-practise"></div>
+    <h3>Reflect</h3>
+    <p style="font-size:13.5px;line-height:1.6;margin-bottom:8px">${esc(l.reflectPrompt || l.reflect || 'What stayed with you from this lesson?')}</p>
+    <textarea id="lesson-reflect" class="reflect-text" rows="3" placeholder="Write a few honest words…"></textarea>
+    <button class="btn-gold" id="lesson-reflect-save" style="margin-top:10px">Save to diary</button>
+    <p class="reflect-saved hidden" id="lesson-reflect-saved">Saved to your diary.</p>`;
+  const pz = host.querySelector('#lesson-practise');
+  const pid = l.practiseTechniqueId || l.practiseId || l.practiceId || l.practise || null;
+  if(pid && techById(pid)){
+    const b = document.createElement('button'); b.className='btn-gold'; b.textContent='Practise: '+techName(pid);
+    b.addEventListener('click',()=>{ stopChunks(); openDetail(pid); });
+    pz.appendChild(b);
+    if(l.practiseNote){ const n=document.createElement('p'); n.className='practise-note'; n.style.marginTop='10px'; n.textContent=l.practiseNote; pz.appendChild(n); }
+  } else if(pid && INFO.some(x=>x.id===pid)){
+    const b = document.createElement('button'); b.className='btn-gold'; b.textContent='About: '+techName(pid);
+    b.addEventListener('click',()=>{ stopChunks(); openInfo(pid); });
+    pz.appendChild(b);
+    if(l.practiseNote){ const n=document.createElement('p'); n.className='practise-note'; n.style.marginTop='10px'; n.textContent=l.practiseNote; pz.appendChild(n); }
+  } else {
+    const n = document.createElement('p'); n.className='practise-note';
+    n.textContent = l.practiseNote || 'Sit quietly for a few minutes and let this lesson settle. The practices on the home screen are your companions.';
+    pz.appendChild(n);
+    // Lesson points to the info-only techniques (e.g. Stage 1 final lesson): link them directly
+    if(l.practiseNote && /info entries|info-only|learn from a teacher/i.test(l.practiseNote)){
+      const wrap = document.createElement('div'); wrap.style.marginTop='10px';
+      for(const info of INFO){
+        const b = document.createElement('button'); b.className='btn-ghost'; b.textContent='About: '+info.name;
+        b.addEventListener('click',()=>{ stopChunks(); openInfo(info.id); });
+        wrap.appendChild(b);
+      }
+      pz.appendChild(wrap);
+    }
+  }
+  // Linked talk (talks live inside Learn)
+  const kb = KB();
+  if(l.talkId && kb && Array.isArray(kb.talks)){
+    const talk = kb.talks.find(t=>t.id===l.talkId);
+    if(talk){
+      const tb = document.createElement('button'); tb.className='btn-ghost'; tb.style.marginTop='12px';
+      tb.textContent = 'Open the talk: ' + (talk.title||'Talk');
+      tb.addEventListener('click',()=>openTalk(talk));
+      pz.appendChild(tb);
+    }
+  }
+  host.querySelector('#lesson-listen').addEventListener('click',()=>{ speakChunks(readText); });
+  host.querySelector('#lesson-stop').addEventListener('click',()=>stopChunks());
+  host.querySelector('#lesson-reflect-save').addEventListener('click',()=>{
+    const note = host.querySelector('#lesson-reflect').value.trim();
+    if(!note){ host.querySelector('#lesson-reflect').focus(); return; }
+    saveDiary({ techName: l.title||'Lesson', seconds:0, note });
+    host.querySelector('#lesson-reflect-saved').classList.remove('hidden');
+  });
+  show('lesson');
+}
+$('#lesson-back').addEventListener('click',()=>{ stopChunks(); show('learn'); });
+function openTalk(t){
+  stopChunks();
+  $('#talk-topbar').textContent = t.title||'Talk';
+  const host = $('#talk-body');
+  const transcript = parasOf(t.transcript || t.paragraphs || t.read || t.body || t.text);
+  const text = transcript.join('\n\n');
+  host.innerHTML = `<h2 class="lesson-title">${esc(t.title||'Talk')}</h2>
+    ${t.subtitle? `<p style="color:var(--brown-soft);font-size:13.5px">${esc(t.subtitle)}</p>`:''}
+    <div class="lesson-actions">
+      <button class="btn-gold small" id="talk-listen">Listen</button>
+      <button class="btn-ghost small" id="talk-stop">Stop</button>
+    </div>
+    <h3>Transcript</h3>
+    <div class="lesson-body">${transcript.length? transcript.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Transcript is being prepared.</p>'}</div>`;
+  host.querySelector('#talk-listen').addEventListener('click',()=>speakChunks(text));
+  host.querySelector('#talk-stop').addEventListener('click',()=>stopChunks());
+  show('talk');
+}
+$('#talk-back').addEventListener('click',()=>{ stopChunks(); show('learn'); });
+
+/* ============================================================
+   Satsang Library + Sit Together (2026-12-12, Manu's override:
+   "Mega class library / live group sits to be included.")
+   ============================================================ */
+
+/* ---------- CONFIG: live room ----------
+   Manu to supply the live room link (e.g. a meeting URL).
+   While this is null, Join shows honest copy and the shared
+   silence on this page carries the sit. Never invent a link. */
+const SIT_ROOM_URL = null; // Manu to supply the live room link
+
+/* ================= Satsang Library =================
+   One data-driven catalogue built from the app's own content:
+   TECHNIQUES, INFO, KB_LEARN.talks (guarded), curated + saved
+   routines, and the silence themes below. Adding a class later
+   is one entry: {id, title, category, minutes, desc, action}. */
+const LIB_CATEGORIES = [
+  { id:'guided',  label:'Guided Kriyas',            sub:'Guided sessions' },
+  { id:'silent',  label:'Silent Sits',              sub:'Sit with Babaji' },
+  { id:'talks',   label:'Talks & Satsang',          sub:'Listen & read' },
+  { id:'posture', label:'Posture & Preparation',    sub:'Step by step' },
+  { id:'routines',label:'Morning & Evening Routines', sub:'Sequences' }
+];
+const SILENCE_THEMES = [
+  { id:'peace',     name:'Peace',     minutes:5,  line:'Rest in peace. Let every breath soften you, like still water settling.', desc:'A short sit to settle the mind and soften the heart.' },
+  { id:'light',     name:'Light',     minutes:10, line:'Rest attention between the eyebrows, and imagine a gentle golden light gathering there.', desc:'Sit with inner light at the brow point.' },
+  { id:'expansion', name:'Expansion', minutes:20, line:'Let awareness widen, as if the sky itself were breathing with you.', desc:'A longer sit — awareness widening beyond the body.' },
+  { id:'healing',   name:'Healing',   minutes:30, line:'Breathe gently. Let kindness flow to every part of you that needs it.', desc:'A deep, kind sit — rest and restoration.' }
+];
+const FREE_TECH_IDS = ['eightstroke','sitali','hongsau']; // free in the Android app; everything is playable here on the web
+const libState = { cat:'all', dur:'all', q:'' };
+const LIB_DURATIONS = [
+  { id:'all',   label:'All durations' },
+  { id:'short', label:'≤5 min' },
+  { id:'mid',   label:'10–20 min' },
+  { id:'long',  label:'30+ min' }
+];
+function libCategoryLabel(id){ const c = LIB_CATEGORIES.find(x=>x.id===id); return c? c.label : id; }
+function libDurationMatch(minutes, dur){
+  if(dur==='short') return minutes <= 5;
+  if(dur==='mid') return minutes >= 10 && minutes <= 20;
+  if(dur==='long') return minutes >= 30;
+  return true;
+}
+function firstSentence(text){
+  const s = String(text||'').replace(/\s+/g,' ').trim();
+  const m = s.match(/^[^.!?]+[.!?]/);
+  return m ? m[0] : s;
+}
+function techLibraryMinutes(t){
+  if(t.id==='sitali') return 4;        // 26 breaths at ~8 seconds
+  if(t.id==='breathoffire') return 5;  // rehearsal + 3 rounds + rests + finish ≈ 5 min
+  if(t.id==='satkriya') return 3;      // practice length; an equal rest follows (shown in the meta)
+  if(t.id==='hongsau') return 15;      // 10 min practice + 5 min stillness
+  const o = (t.options||[]).find(x=>x.key==='minutes');
+  return o ? o.def : 5;
+}
+function techLibraryMeta(t){
+  if(t.id==='satkriya') return '3 min + rest';
+  if(t.id==='hongsau') return '10 min + stillness';
+  if(t.id==='sitali') return '26 breaths · about 4 min';
+  if(t.id==='breathoffire') return '3 rounds · about 5 min';
+  return techLibraryMinutes(t) + ' min';
+}
+function buildLibrary(){
+  const entries = [];
+  // Guided Kriyas — every technique, playable here (no paywall on the web)
+  for(const t of TECHNIQUES){
+    entries.push({
+      id:'tech-'+t.id, title:t.name, category:'guided', minutes:techLibraryMinutes(t),
+      desc: t.tag + '. ' + firstSentence(t.purpose),
+      icon:t.icon, meta: techLibraryMeta(t) + ' · ' + t.difficulty,
+      premium: !FREE_TECH_IDS.includes(t.id),
+      actionLabel:'Open practice',
+      action:()=>openDetail(t.id)
+    });
+  }
+  // Silent Sits — themed silence with Kriyaba
+  for(const th of SILENCE_THEMES){
+    entries.push({
+      id:'silent-'+th.id, title:'Silent Sit — ' + th.name, category:'silent', minutes:th.minutes,
+      desc: th.desc + ' “' + th.line + '”',
+      icon:'lotus', meta: th.minutes + ' min · silence',
+      actionLabel:'Open sit',
+      action:()=>openSilence(th)
+    });
+  }
+  // Talks & Satsang — KB_LEARN talks (guarded) + teacher-only technique notes
+  const kb = KB();
+  if(kb && Array.isArray(kb.talks)){
+    for(const t of kb.talks){
+      entries.push({
+        id:'talk-'+(t.id || String(t.title||'talk').toLowerCase().replace(/[^a-z0-9]+/g,'-')),
+        title: t.title || 'Talk', category:'talks', minutes: t.minutes || 10,
+        desc: t.subtitle || t.series || 'A talk with Kriyaba — listen and read.',
+        icon:'mic', meta: (t.minutes? t.minutes + ' min · ' : '') + 'listen & read',
+        actionLabel:'Listen & read',
+        action:()=>openTalk(t)
+      });
+    }
+  }
+  for(const info of INFO){
+    entries.push({
+      id:'info-'+info.id, title:info.name, category:'talks', minutes:3,
+      desc:'About this technique — taught by a teacher, not guided here. ' + firstSentence(info.what),
+      icon:info.icon, meta:'3 min read · taught by a teacher', tag:'Taught by a teacher',
+      actionLabel:'About this technique',
+      action:()=>openInfo(info.id)
+    });
+  }
+  // Posture & Preparation — step-by-step card per technique
+  for(const t of TECHNIQUES){
+    entries.push({
+      id:'posture-'+t.id, title:t.name + ' — posture', category:'posture', minutes:2,
+      desc:'Step-by-step seat, hands and preparation for ' + t.name + ', so the body can be still and the breath can lead.',
+      icon:'spine', meta:'2 min · step by step',
+      actionLabel:'View steps',
+      action:()=>openPosture(t.id)
+    });
+  }
+  // Morning & Evening Routines — curated (with the user's saved lengths) + saved routines
+  for(const c of curatedState()){
+    const total = c.segments.reduce((a,s)=>a+s.minutes,0);
+    entries.push({
+      id:'routine-'+c.id, title:c.name, category:'routines', minutes:total,
+      desc: c.segments.map(s=>segmentName(s) + ' ' + s.minutes + 'm').join(' → ') + '. About ' + total + ' minutes, in the order taught.',
+      icon:'spine', meta:'about ' + total + ' min · ' + c.segments.length + ' segments',
+      actionLabel:'Begin routine',
+      action:()=>runRoutine(c.segments.map(s=>({...s})), c.name),
+      secondaryLabel:'Customise',
+      secondary:()=>show('routines')
+    });
+  }
+  for(const r of store.get('routines', [])){
+    if(!r || !Array.isArray(r.segments) || !r.segments.length) continue;
+    const total = r.segments.reduce((a,s)=>a+(s.minutes||0),0);
+    entries.push({
+      id:'routine-saved-'+r.id, title:r.name, category:'routines', minutes:total,
+      desc: r.segments.map(s=>segmentName(s) + ' ' + s.minutes + 'm').join(' → ') + '. Your own sequence.',
+      icon:'spine', meta:'about ' + total + ' min · your routine',
+      actionLabel:'Begin routine',
+      action:()=>runRoutine(r.segments.map(s=>({...s})), r.name),
+      secondaryLabel:'Customise',
+      secondary:()=>show('routines')
+    });
+  }
+  return entries;
+}
+function libFiltered(entries){
+  const q = libState.q.trim().toLowerCase();
+  return entries.filter(e=>{
+    if(libState.cat!=='all' && e.category!==libState.cat) return false;
+    if(!libDurationMatch(e.minutes, libState.dur)) return false;
+    if(q && !e.title.toLowerCase().includes(q)) return false; // search by title
+    return true;
+  });
+}
+function libCard(e){
+  const card = document.createElement('div'); card.className='lib-card';
+  const chips = [`<span class="chip">${esc(e.meta || (e.minutes + ' min'))}</span>`,
+    `<span class="chip plain">${esc(libCategoryLabel(e.category))}</span>`];
+  if(e.premium) chips.push('<span class="chip">Premium in the Android app</span>');
+  if(e.tag) chips.push(`<span class="chip plain">${esc(e.tag)}</span>`);
+  card.innerHTML = `<div class="lib-head">
+      <span class="tech-medal">${icon(e.icon || 'lotus')}</span>
+      <div class="tech-main">
+        <div class="lib-title">${esc(e.title)}</div>
+        <p class="lib-desc">${esc(e.desc)}</p>
+      </div>
+    </div>
+    <div class="lib-meta">${chips.join('')}</div>
+    <div class="lib-actions"></div>`;
+  const actions = card.querySelector('.lib-actions');
+  const primary = document.createElement('button'); primary.className='btn-gold small'; primary.textContent = e.actionLabel || 'Open';
+  primary.addEventListener('click', e.action);
+  actions.appendChild(primary);
+  if(e.secondary){
+    const sec = document.createElement('button'); sec.className='btn-ghost small'; sec.textContent = e.secondaryLabel || 'More';
+    sec.addEventListener('click', e.secondary);
+    actions.appendChild(sec);
+  }
+  return card;
+}
+function renderLibraryList(){
+  const host = $('#library-list'); if(!host) return;
+  const all = buildLibrary();
+  const shown = libFiltered(all);
+  $('#library-total').textContent = all.length + ' classes · guided kriyas, silent sits, talks, posture cards and routines';
+  $('#library-count').textContent = shown.length === all.length
+    ? 'Showing all ' + all.length + ' classes'
+    : 'Showing ' + shown.length + ' of ' + all.length + ' classes';
+  host.innerHTML = '';
+  if(!shown.length){
+    const empty = document.createElement('div'); empty.className='card lib-empty';
+    empty.innerHTML = `<h2 class="card-title">Nothing matches — yet</h2>
+      <p class="empty-note">No classes match that search and filters.<br>Try a shorter search, or browse everything.</p>`;
+    const reset = document.createElement('button'); reset.className='btn-gold small'; reset.textContent='Show everything';
+    reset.addEventListener('click',()=>{
+      libState.cat='all'; libState.dur='all'; libState.q='';
+      $('#library-search').value='';
+      renderLibrary();
+    });
+    empty.appendChild(reset);
+    host.appendChild(empty);
+    return;
+  }
+  if(libState.cat==='all' && !libState.q.trim()){
+    for(const cat of LIB_CATEGORIES){
+      const group = shown.filter(e=>e.category===cat.id);
+      if(!group.length) continue;
+      const head = document.createElement('div'); head.className='lib-group-title';
+      head.innerHTML = `<h2>${esc(cat.label)}</h2><span class="sec-sub">${esc(cat.sub)} · ${group.length}</span>`;
+      host.appendChild(head);
+      for(const e of group) host.appendChild(libCard(e));
+    }
+  } else {
+    for(const e of shown) host.appendChild(libCard(e));
+  }
+}
+function renderLibrary(){
+  const cats = $('#library-cats'), durs = $('#library-durs');
+  if(!cats || !durs) return;
+  const all = buildLibrary();
+  cats.innerHTML = '';
+  const catDefs = [{id:'all', label:'All classes'}].concat(LIB_CATEGORIES.map(c=>({id:c.id, label:c.label})));
+  for(const c of catDefs){
+    const n = c.id==='all' ? all.length : all.filter(e=>e.category===c.id).length;
+    const b = document.createElement('button');
+    b.className = 'opt-btn' + (libState.cat===c.id ? ' sel' : '');
+    b.textContent = c.label + ' · ' + n;
+    b.addEventListener('click',()=>{ libState.cat = c.id; renderLibrary(); });
+    cats.appendChild(b);
+  }
+  durs.innerHTML = '';
+  for(const d of LIB_DURATIONS){
+    const b = document.createElement('button');
+    b.className = 'opt-btn' + (libState.dur===d.id ? ' sel' : '');
+    b.textContent = d.label;
+    b.addEventListener('click',()=>{ libState.dur = d.id; renderLibrary(); });
+    durs.appendChild(b);
+  }
+  renderLibraryList();
+}
+$('#library-search').addEventListener('input', e=>{ libState.q = e.target.value; renderLibraryList(); });
+
+/* ---------- Posture cards (step by step, reusing the detail posture content) ---------- */
+function postureSteps(t){
+  return [
+    'Choose your seat — a cushion or a chair where you can sit tall for the whole practice, feet or legs comfortable and still.',
+    'Sit tall, spine straight but not rigid. Chin slightly tucked, shoulders soft, hands resting in the lap or in a comfortable mudra.',
+    POSTURE[t.id] || 'Sit comfortably tall, breathe naturally, and let the body be at ease.',
+    'Settle — take three natural breaths. Let the breath flow by itself; do not force it, and let the shoulders drop a little more with each exhale.',
+    'Kindness first — skip any breath hold if you are pregnant, have high blood pressure, or feel dizzy. Stop any practice that does not feel right.',
+    'Begin — when the body feels steady, start the practice and let the guidance carry you.'
+  ];
+}
+function openPosture(id){
+  const t = techById(id); if(!t) return;
+  $('#posture-topbar').textContent = t.name;
+  const host = $('#posture-body');
+  const steps = postureSteps(t);
+  host.innerHTML = `<div class="posture-hero"><img src="${ART[t.art] || ART.neutral}" alt=""></div>
+    <div class="eyebrow">POSTURE &amp; PREPARATION</div>
+    <h2 class="lesson-title">${esc(t.name)}</h2>
+    <p style="color:var(--brown-soft);font-size:13.5px;margin-bottom:6px">${esc(t.tag)} · ${esc(t.difficulty)} · ${esc(techLibraryMeta(t))}</p>
+    <ol class="posture-steps">${steps.map((s,i)=>`<li><span class="step-num">${i+1}</span><span>${esc(s)}</span></li>`).join('')}</ol>
+    <div class="caution-box"><strong>Take care —</strong> ${esc(t.caution)}</div>
+    <button class="btn-gold big" id="posture-begin">Open practice</button>
+    <button class="btn-ghost" id="posture-library">Back to the library</button>`;
+  host.querySelector('#posture-begin').addEventListener('click',()=>openDetail(t.id));
+  host.querySelector('#posture-library').addEventListener('click',()=>show('library'));
+  show('posture');
+}
+$('#posture-back').addEventListener('click',()=>show('library'));
+
+/* ================= Sit Together =================
+   Sunday 6:30 AM IST + Wednesday 7:30 PM IST (Asia/Kolkata, UTC+5:30,
+   no daylight saving). 30-minute sits. The shared silence runs on the
+   wall clock, so everyone who joins — early or late — ends together. */
+const IST_OFFSET_MIN = 330;
+const SIT_MINUTES = 30;
+const SIT_SCHEDULE = [
+  { dow:0, h:6,  mi:30, label:'Sunday 6:30 AM' },
+  { dow:3, h:19, mi:30, label:'Wednesday 7:30 PM' }
+];
+const TOG = { gathering:false, sit:null, tick:0 };
+function istParts(ms){
+  const d = new Date(ms + IST_OFFSET_MIN*60000);
+  return { y:d.getUTCFullYear(), mo:d.getUTCMonth(), d:d.getUTCDate(), dow:d.getUTCDay() };
+}
+function istToMs(y, mo, d, h, mi){ return Date.UTC(y, mo, d, h, mi) - IST_OFFSET_MIN*60000; }
+function sitCandidates(nowMs){
+  const p = istParts(nowMs), out = [];
+  for(let add=-1; add<10; add++){
+    const base = new Date(Date.UTC(p.y, p.mo, p.d + add));
+    for(const s of SIT_SCHEDULE){
+      if(s.dow !== base.getUTCDay()) continue;
+      const start = istToMs(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), s.h, s.mi);
+      out.push({ start, end:start + SIT_MINUTES*60000, label:s.label, dow:s.dow });
+    }
+  }
+  return out.sort((a,b)=>a.start-b.start);
+}
+function sitState(nowMs){
+  const cands = sitCandidates(nowMs);
+  const current = cands.find(c=> nowMs >= c.start - 5*60000 && nowMs < c.end) || null;
+  const upcoming = cands.find(c=> c.start > nowMs) || null;
+  const phase = current ? (nowMs < current.start ? 'gathering' : 'live') : 'waiting';
+  return { current, upcoming, next: current || upcoming, phase };
+}
+function nextOccurrence(dow, nowMs){
+  return sitCandidates(nowMs).find(c=> c.dow===dow && c.end > nowMs) || null;
+}
+function fmtIST(ms){
+  return new Intl.DateTimeFormat('en-IN', { timeZone:'Asia/Kolkata', weekday:'long', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true }).format(new Date(ms)) + ' IST';
+}
+function fmtLocal(ms){
+  return new Intl.DateTimeFormat(undefined, { weekday:'long', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true, timeZoneName:'short' }).format(new Date(ms));
+}
+function fmtLocalTime(ms){
+  return new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit', hour12:true }).format(new Date(ms));
+}
+function fmtCountdown(ms){
+  const s = Math.max(0, Math.floor(ms/1000));
+  const d = Math.floor(s/86400), h = Math.floor((s%86400)/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  const p = n=>String(n).padStart(2,'0');
+  return d > 0 ? d + 'd ' + p(h) + ':' + p(m) + ':' + p(sec) : p(h) + ':' + p(m) + ':' + p(sec);
+}
+function fmtGathering(ms){
+  const s = Math.max(0, Math.ceil(ms/1000));
+  return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+function nextSitHomeTag(){
+  const st = sitState(Date.now());
+  if(st.phase==='live') return 'Sitting now — join the shared silence';
+  if(st.phase==='gathering') return 'Gathering now — the bell rings soon';
+  if(!st.next) return 'Sun 6:30 AM · Wed 7:30 PM IST';
+  return 'Next: ' + st.next.label + ' IST · your ' + fmtLocalTime(st.next.start);
+}
+function renderTogetherSchedule(){
+  const host = $('#together-schedule'); if(!host) return;
+  host.innerHTML = '';
+  const now = Date.now();
+  for(const s of SIT_SCHEDULE){
+    const occ = nextOccurrence(s.dow, now);
+    const row = document.createElement('div'); row.className='schedule-row';
+    row.innerHTML = `<span class="tech-medal">${icon(s.dow===0 ? 'sparkle' : 'moon')}</span>
+      <div class="grow">
+        <div class="schedule-ist">${esc(s.label)} IST</div>
+        <div class="schedule-local">${occ ? esc(fmtLocal(occ.start)) + ' your time' : ''} · 30 minutes</div>
+      </div>
+      <span class="schedule-next">${occ ? 'in ' + fmtCountdown(occ.start - now) : ''}</span>`;
+    host.appendChild(row);
+  }
+}
+function renderTogether(){
+  $('#together-emblem').src = ART.emblem;
+  $('#gathering-emblem').src = ART.emblem;
+  const note = $('#together-room-note');
+  if(SIT_ROOM_URL){
+    note.textContent = 'Our live room opens 5 minutes before each sit, and stays open until the closing bell.';
+  } else {
+    note.textContent = 'Our live room opens with our first hosted sit. Until then, we sit together in shared silence at the same hour.';
+  }
+  $('#together-room-status').textContent = '';
+  const on = !!store.get('together-reminder', false);
+  $('#together-reminder-on').checked = on;
+  $('#together-reminder-status').textContent = on
+    ? 'Reminders on. A gentle bell will find you 10 minutes before each sit, while the app is open.'
+    : 'Reminders off. The quiet is yours.';
+  renderTogetherSchedule();
+  tickTogether();
+}
+function tickTogether(){
+  const now = Date.now();
+  const st = sitState(now);
+  const sit = st.next;
+  const sitBtn = $('#together-sit-now'), joinBtn = $('#together-join');
+  if(!sit) return;
+  if(st.phase==='live'){
+    $('#together-next-title').textContent = 'Sitting now';
+    $('#together-next-ist').textContent = fmtIST(sit.start);
+    $('#together-next-local').textContent = fmtLocal(sit.start) + ' your time';
+    $('#together-countdown').textContent = fmtCountdown(sit.end - now);
+    $('#together-state').textContent = 'We are sitting together now. Join and sit the remaining time — the bell closes us together.';
+    sitBtn.disabled = false;
+    sitBtn.textContent = 'Sit together now';
+    $('#together-sit-hint').textContent = 'Late joining is welcome — you will sit the time that remains.';
+  } else if(st.phase==='gathering'){
+    $('#together-next-title').textContent = 'Gathering now';
+    $('#together-next-ist').textContent = fmtIST(sit.start);
+    $('#together-next-local').textContent = fmtLocal(sit.start) + ' your time';
+    $('#together-countdown').textContent = fmtCountdown(sit.start - now);
+    $('#together-state').textContent = 'We are gathering. Tap “Sit together now” and settle in — the bell opens our sitting at the hour.';
+    sitBtn.disabled = false;
+    sitBtn.textContent = 'Sit together now';
+    $('#together-sit-hint').textContent = 'The sitting begins at ' + fmtLocalTime(sit.start) + ' your time.';
+  } else {
+    $('#together-next-title').textContent = 'Next sit';
+    $('#together-next-ist').textContent = fmtIST(sit.start);
+    $('#together-next-local').textContent = fmtLocal(sit.start) + ' your time';
+    $('#together-countdown').textContent = fmtCountdown(sit.start - now);
+    $('#together-state').textContent = 'Our next shared silence. The gathering opens 5 minutes before the hour.';
+    sitBtn.disabled = true;
+    sitBtn.textContent = 'Sit together now';
+    $('#together-sit-hint').textContent = 'Opens 5 minutes before — ' + fmtLocalTime(sit.start - 5*60000) + ' your time.';
+  }
+  if(SIT_ROOM_URL){
+    joinBtn.disabled = !st.current;
+    joinBtn.textContent = st.current ? 'Join live room' : 'Join live room — opens 5 minutes before';
+  } else {
+    joinBtn.disabled = false;
+    joinBtn.textContent = 'Join live room';
+  }
+  if(TOG.gathering && TOG.sit){
+    if(now >= TOG.sit.start){ beginTogetherSit(TOG.sit); return; }
+    $('#gathering-count').textContent = fmtGathering(TOG.sit.start - now);
+  }
+}
+function startTogetherTick(){
+  stopTogetherTick();
+  TOG.tick = setInterval(()=>{ tickTogether(); renderTogetherSchedule(); }, 1000);
+}
+function stopTogetherTick(){ clearInterval(TOG.tick); TOG.tick = 0; }
+function cancelGathering(){
+  TOG.gathering = false; TOG.sit = null;
+  const g = $('#together-gathering'); if(g) g.classList.add('hidden');
+}
+function startGathering(sit){
+  TOG.gathering = true; TOG.sit = sit;
+  $('#together-gathering').classList.remove('hidden');
+  $('#gathering-count').textContent = fmtGathering(sit.start - Date.now());
+  $('#together-gathering').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block:'center' });
+  bell(396, 1.2, 0.045);
+  Voice.say('We gather in shared silence. Sit tall, and breathe naturally. The bell will open our sitting at the hour.');
+  tickTogether();
+}
+function beginTogetherSit(sit){
+  cancelGathering();
+  stopTogetherTick();
+  startSilence(SIT_MINUTES, false, { together:true, endAtMs:sit.end, sitLabel:sit.label });
+}
+$('#together-sit-now').addEventListener('click',()=>{
+  const st = sitState(Date.now());
+  if(!st.current) return;
+  audio();
+  if(Date.now() < st.current.start) startGathering(st.current);
+  else beginTogetherSit(st.current);
+});
+$('#gathering-leave').addEventListener('click',()=>{ cancelGathering(); Voice.stop(); tickTogether(); });
+$('#together-join').addEventListener('click',()=>{
+  const status = $('#together-room-status');
+  if(SIT_ROOM_URL){
+    const st = sitState(Date.now());
+    if(st.current){ window.open(SIT_ROOM_URL, '_blank', 'noopener'); status.textContent = 'The live room is opening in a new tab. Namaste.'; }
+    else status.textContent = 'The live room opens 5 minutes before each sit. Until then, rest here — the gathering is near.';
+    return;
+  }
+  status.textContent = 'Our live room opens with our first hosted sit. Until then, we sit together in shared silence at the same hour — the shared silence above works today, with the same bell for everyone.';
+  chime();
+});
+$('#together-reminder-on').addEventListener('change', e=>{
+  const on = e.target.checked;
+  store.set('together-reminder', on);
+  const st = $('#together-reminder-status');
+  if(on && 'Notification' in window && Notification.permission==='default'){
+    Notification.requestPermission().then(perm=>{
+      st.textContent = perm==='granted'
+        ? 'Reminders on. A gentle bell will find you 10 minutes before each sit.'
+        : 'Reminders on in the app. Notifications are off, so the bell rings here while the app is open.';
+    }).catch(()=>{ st.textContent = 'Reminders on. A gentle bell will find you while the app is open.'; });
+  } else {
+    st.textContent = on ? 'Reminders on. A gentle bell will find you 10 minutes before each sit, while the app is open.' : 'Reminders off. The quiet is yours.';
+  }
+});
+function fireTogetherReminder(sit){
+  chime();
+  if('Notification' in window && Notification.permission==='granted'){
+    try{ new Notification('Kriya Breathing', { body:'We sit together in 10 minutes.' }); }catch(e){}
+  }
+  toastMode = 'together';
+  $('#presence-toast-title').textContent = 'We sit together in 10 minutes.';
+  $('#presence-toast-sub').textContent = sit.label + ' IST · ' + fmtLocalTime(sit.start) + ' your time. Find your cushion — the gathering opens 5 minutes before.';
+  $('#presence-pause-btn').textContent = 'Open Sit Together';
+  $('#presence-toast').classList.remove('hidden');
+}
+function togetherReminderCheck(){
+  if(!store.get('together-reminder', false)) return;
+  const now = Date.now();
+  const st = sitState(now);
+  const sit = st.upcoming;
+  if(!sit) return;
+  if(now < sit.start - 10*60000 || now >= sit.start) return;
+  const key = String(sit.start);
+  if(store.get('together-reminder-fired', '') === key) return;
+  store.set('together-reminder-fired', key);
+  fireTogetherReminder(sit);
+}
+setInterval(togetherReminderCheck, 20000);
 
 /* ---------------- Init ---------------- */
 FX.init();

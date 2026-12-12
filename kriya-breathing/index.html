@@ -36,6 +36,8 @@
       </div>
     </div>
 
+    <div id="home-extras"></div>
+
     <main id="home-lists"></main>
 
     <footer class="app-footer">
@@ -61,6 +63,8 @@
       <p class="detail-purpose" id="detail-purpose"></p>
       <h3>The pattern</h3>
       <p id="detail-pattern"></p>
+      <h3>Posture &amp; preparation</h3>
+      <div id="detail-posture" class="posture-box"></div>
       <div id="detail-options"></div>
       <div class="caution-box" id="detail-caution"></div>
       <button class="btn-gold big" id="detail-start">Begin practice</button>
@@ -103,17 +107,247 @@
       <p class="stop-line">Stop any time if you feel dizzy or unwell.</p>
     </div>
 
+    <!-- darshan / presence ritual overlay -->
+    <div id="darshan-overlay" class="overlay hidden">
+      <div class="overlay-card darshan-card">
+        <img id="darshan-emblem" class="complete-emblem" alt="Kriyaba — Babaji medallion">
+        <p class="darshan-text">Babaji, be with me in this practice.<br>Let this sitting be an offering.</p>
+        <p class="darshan-hint">Tap to begin</p>
+      </div>
+    </div>
+
+    <!-- routine transition overlay -->
+    <div id="routine-transition" class="overlay hidden">
+      <div class="overlay-card">
+        <div class="complete-lotus"><svg class="ic" viewBox="0 0 24 24"><use href="#i-lotus"/></svg></div>
+        <h2 id="transition-title">Next</h2>
+        <p id="transition-text">Rest a moment. The next practice begins shortly.</p>
+        <button class="btn-ghost" id="transition-end">End routine</button>
+      </div>
+    </div>
+
     <!-- completion overlay -->
     <div id="complete-overlay" class="overlay hidden">
       <div class="overlay-card">
         <img id="complete-emblem" class="complete-emblem" alt="Golden yogi">
         <div class="complete-lotus"><svg class="ic" viewBox="0 0 24 24"><use href="#i-lotus"/></svg></div>
         <h2>Namaste</h2>
+        <p class="dedication" id="complete-dedication">May the fruits of this practice bless all beings.</p>
         <p>Thank you for this beautiful experience.</p>
         <p class="complete-stats" id="complete-stats"></p>
+        <div class="reflect-box">
+          <label class="reflect-label" for="reflect-text">What did this sitting leave with you?</label>
+          <textarea id="reflect-text" class="reflect-text" rows="3" placeholder="A word, a feeling, a quiet noticing… (optional)"></textarea>
+          <button class="btn-ghost reflect-save" id="reflect-save">Save note</button>
+          <p class="reflect-saved hidden" id="reflect-saved">Saved to your diary.</p>
+        </div>
         <button class="btn-gold" id="complete-done">Done</button>
       </div>
     </div>
+  </section>
+
+  <!-- ============ SILENCE ============ -->
+  <section id="view-silence" class="view">
+    <header class="topbar">
+      <button class="icon-btn" id="silence-back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title">Sit in Silence</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body">
+      <div id="silence-setup">
+        <div class="card">
+          <img id="silence-emblem" class="silence-emblem" alt="Kriyaba medallion">
+          <h2 class="card-title">Sit with Babaji</h2>
+          <p>Sit tall, spine straight but not rigid. Let the breath flow naturally — do not control it. Rest your attention gently between the eyebrows, and simply be present. When thoughts wander, return kindly. Nothing to achieve.</p>
+        </div>
+        <div id="silence-theme-box" class="theme-box hidden">
+          <div class="theme-name" id="silence-theme-name"></div>
+          <p id="silence-theme-text"></p>
+        </div>
+        <div class="opt-group">
+          <div class="opt-label">Duration</div>
+          <div class="opt-row" id="silence-chips"></div>
+        </div>
+        <button class="btn-gold big" id="silence-begin">Begin silence</button>
+        <p class="stop-line">A soft bell opens and closes your sitting.</p>
+      </div>
+      <div id="silence-timer" class="hidden">
+        <div class="silence-stage">
+          <img id="silence-stage-img" class="silence-stage-img" alt="Kriyaba medallion">
+          <div class="silence-clock" id="silence-clock">10:00</div>
+          <p class="silence-cue" id="silence-cue">Attention gently between the eyebrows.</p>
+          <p class="silence-theme-line hidden" id="silence-theme-line"></p>
+          <div class="silence-controls">
+            <button class="pause-btn" id="silence-pause" aria-label="Pause or resume"><span id="silence-pause-glyph"></span></button>
+            <button class="end-btn" id="silence-end">End</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============ ROUTINES ============ -->
+  <section id="view-routines" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title">Sadhana routines</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body" id="routines-body"></main>
+  </section>
+
+  <!-- ============ DIARY ============ -->
+  <section id="view-diary" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title">Your diary</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body">
+      <div id="diary-list"></div>
+      <div class="card presence-card">
+        <h2 class="card-title">Presence reminders</h2>
+        <p>A gentle bell at times you choose — pause, breathe, remember Babaji. Reminders ring while the app is open or installed.</p>
+        <label class="toggle-row"><input type="checkbox" id="presence-on"> <span>Remind me gently</span></label>
+        <div class="presence-times">
+          <input type="time" id="presence-t1" class="time-input" aria-label="Reminder time 1">
+          <input type="time" id="presence-t2" class="time-input" aria-label="Reminder time 2">
+          <input type="time" id="presence-t3" class="time-input" aria-label="Reminder time 3">
+        </div>
+        <button class="btn-gold" id="presence-save">Save reminders</button>
+        <p class="presence-status" id="presence-status"></p>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============ LEARN ============ -->
+  <section id="view-learn" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title">Learn</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body" id="learn-body"></main>
+  </section>
+
+  <!-- ============ LESSON ============ -->
+  <section id="view-lesson" class="view">
+    <header class="topbar">
+      <button class="icon-btn" id="lesson-back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title" id="lesson-topbar">Lesson</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body" id="lesson-body"></main>
+  </section>
+
+  <!-- ============ TALK ============ -->
+  <section id="view-talk" class="view">
+    <header class="topbar">
+      <button class="icon-btn" id="talk-back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title" id="talk-topbar">Talk</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body" id="talk-body"></main>
+  </section>
+
+  <!-- ============ SATSANG LIBRARY ============ -->
+  <section id="view-library" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title">Satsang Library</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body">
+      <div class="card">
+        <h2 class="card-title">Satsang Library</h2>
+        <p>Every practice, talk and quiet sit in one place — guided kriyas, silent sits, talks &amp; satsang, posture cards, and morning &amp; evening routines.</p>
+        <p class="lib-note">Everything here is free on the web. A few practices are Premium in the Android app — here, they are yours to practise.</p>
+        <p class="lib-count" id="library-total"></p>
+      </div>
+      <input type="search" id="library-search" class="lib-search" placeholder="Search by title…" aria-label="Search the library by title">
+      <div class="opt-label lib-filter-label">Category</div>
+      <div class="opt-row" id="library-cats"></div>
+      <div class="opt-label lib-filter-label">Duration</div>
+      <div class="opt-row" id="library-durs"></div>
+      <p class="lib-count" id="library-count"></p>
+      <div id="library-list"></div>
+    </main>
+  </section>
+
+  <!-- ============ POSTURE CARD ============ -->
+  <section id="view-posture" class="view">
+    <header class="topbar">
+      <button class="icon-btn" id="posture-back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title" id="posture-topbar">Posture &amp; preparation</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body" id="posture-body"></main>
+  </section>
+
+  <!-- ============ SIT TOGETHER ============ -->
+  <section id="view-together" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <div class="topbar-title">Sit Together</div>
+      <div class="topbar-right"></div>
+    </header>
+    <main class="page-body">
+      <div class="card together-hero">
+        <img id="together-emblem" class="silence-emblem" alt="Kriyaba medallion">
+        <h2 class="card-title">Sit Together</h2>
+        <p class="together-line">We sit together — one silence, many hearts.</p>
+        <p>Twice a week we sit in shared silence at the same hour — 30 minutes, opened and closed by a bell. Wherever you are, the silence is the same.</p>
+      </div>
+
+      <div id="together-gathering" class="card gathering-card hidden">
+        <img id="gathering-emblem" class="silence-emblem" alt="Kriyaba medallion">
+        <h2 class="card-title">We are gathering</h2>
+        <div class="gathering-count" id="gathering-count">5:00</div>
+        <p class="together-line">We sit together — one silence, many hearts.</p>
+        <p>Sit tall, spine straight but not rigid. Let the breath flow naturally. The bell will open our sitting at the hour.</p>
+        <button class="btn-ghost" id="gathering-leave">Leave gathering</button>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" id="together-next-title">Next sit</h2>
+        <p class="together-when" id="together-next-ist"></p>
+        <p class="together-when local" id="together-next-local"></p>
+        <div class="together-count" id="together-countdown">—</div>
+        <p class="together-state" id="together-state"></p>
+        <button class="btn-gold big" id="together-sit-now">Sit together now</button>
+        <p class="stop-line" id="together-sit-hint"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Live room</h2>
+        <p id="together-room-note"></p>
+        <button class="btn-ghost" id="together-join">Join live room</button>
+        <p class="presence-status" id="together-room-status"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Our weekly rhythm</h2>
+        <div id="together-schedule"></div>
+        <p class="together-note">Each sit lasts 30 minutes. Gathering opens 5 minutes before the hour; joining late simply means a shorter sit — the bell still closes us together.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Remind me</h2>
+        <p>A gentle bell 10 minutes before each sit, while the app is open or installed. Best effort — keep Kriya Breathing open near the hour.</p>
+        <label class="toggle-row"><input type="checkbox" id="together-reminder-on"> <span>Remind me 10 minutes before</span></label>
+        <p class="presence-status" id="together-reminder-status"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">How it works</h2>
+        <ol class="steps-list">
+          <li>Arrive a few minutes early and tap “Sit together now” when the gathering opens.</li>
+          <li>At the hour, a bell opens 30 minutes of shared silence with Kriyaba.</li>
+          <li>Sit tall, breathe naturally, attention gently between the eyebrows.</li>
+          <li>A closing bell ends the sit — then a quiet moment to reflect in your diary.</li>
+        </ol>
+      </div>
+    </main>
   </section>
 
   <!-- ============ INFO ============ -->
@@ -147,10 +381,23 @@
     </div>
   </div>
 
+  <!-- ============ PRESENCE TOAST ============ -->
+  <div id="presence-toast" class="presence-toast hidden" role="status">
+    <div class="presence-toast-text">
+      <strong id="presence-toast-title">Pause. Breathe. Remember Babaji.</strong>
+      <span id="presence-toast-sub">Rest your attention between the eyebrows for 30 seconds.</span>
+    </div>
+    <div class="presence-toast-actions">
+      <button class="btn-gold small" id="presence-pause-btn">Pause 30 seconds</button>
+      <button class="btn-ghost small" id="presence-dismiss">Dismiss</button>
+    </div>
+  </div>
+
 </div>
 <script src="assets-data.js"></script>
 <script src="icons.js"></script>
 <script src="rig.js"></script>
+<script src="learn-data.js"></script>
 <script src="app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
