@@ -13,8 +13,8 @@ android {
         applicationId = "com.kriyabreathing.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     // Release signing uses ONE stable key (see RELEASE_SIGNING.md).
@@ -36,7 +36,16 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // v0.2.0 trust layer: R8 minify + resource shrinking on.
+            // Keep rules live in proguard-rules.pro (Compose/Glance/
+            // WorkManager consumer rules cover most; billing keep is
+            // safe when the billing dependency is absent).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             if (System.getenv("KEYSTORE_FILE") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -50,6 +59,13 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    testOptions {
+        unitTests {
+            // Pure-logic tests only; no android.jar behaviour needed.
+            isReturnDefaultValues = true
+        }
     }
 }
 
@@ -65,4 +81,21 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+    // v0.2.0 platform layer (Trust/Platform slice):
+    // - WorkManager: boot-resilient reminders, win-back, introspection.
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // - Glance: home-screen widget (quote + Sit now + next group sit).
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+    implementation("androidx.glance:glance:1.1.1")
+    // - androidx.media: MediaSessionCompat for the session foreground
+    //   service (lock-screen / headset controls). Chosen over media3:
+    //   no Player implementation needed for a voice-cue session.
+    implementation("androidx.media:media:1.7.0")
+
+    // Play Billing 7 (monetization slice; degrades honestly until Play
+    // Console products exist — see launch/BILLING-INTEGRATION.md).
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
+
+    testImplementation("junit:junit:4.13.2")
 }
