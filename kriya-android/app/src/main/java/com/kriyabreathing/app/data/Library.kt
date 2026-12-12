@@ -159,4 +159,40 @@ object Library {
             (query.isBlank() || e.title.contains(query, ignoreCase = true) ||
                 e.description.contains(query, ignoreCase = true))
     }
+
+    /** Talks of one series as library entries (series shelves). */
+    fun talkEntries(series: String): List<LibraryEntry> =
+        entries.filter { it.category == LibraryCategory.TALKS && it.description.startsWith(series) }
+
+    /**
+     * "This week in the lineage" (Sacred Calendar): entries for the
+     * observances of the week containing [date], mapped to their
+     * sessions and talks. Empty when the week holds no observance.
+     */
+    fun thisWeekEntries(date: java.time.LocalDate): List<LibraryEntry> =
+        SacredCalendar.thisWeek(date).mapNotNull { event ->
+            val tech = event.techniqueId?.let { id ->
+                runCatching { Techniques.byIdOrSilence(id) }.getOrNull()
+            }
+            when {
+                tech != null -> LibraryEntry(
+                    id = "calendar-${event.id}",
+                    title = "${event.name} · ${tech.name}",
+                    category = if (tech.id == "silence") LibraryCategory.SILENT else LibraryCategory.GUIDED,
+                    minutes = tech.defaultMinutes,
+                    description = event.note,
+                    action = LibraryAction.Session(tech.id, tech.defaultMinutes),
+                    premium = tech.id != "silence" && PremiumGate.isLocked(tech)
+                )
+                event.talkId != null -> LibraryEntry(
+                    id = "calendar-${event.id}",
+                    title = event.name,
+                    category = LibraryCategory.TALKS,
+                    minutes = Talks.byId(event.talkId)?.minutes ?: 9,
+                    description = event.note,
+                    action = LibraryAction.TalkAction(event.talkId)
+                )
+                else -> null
+            }
+        }
 }

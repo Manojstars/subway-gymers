@@ -56,6 +56,21 @@ object Programs {
         "breath_of_fire" -> breathOfFire(o)
         "hong_sau" -> hongSau(o)
         "long_deep" -> longDeep(o)
+        "kirtan_kriya" -> kirtanKriya(o)
+        "ego_eradicator" -> egoEradicator(o)
+        "laya_yoga" -> layaYoga(o)
+        "chakra_anusandhana" -> chakraAnusandhana(o)
+        "sushumna_darshan" -> sushumnaDarshan(o)
+        "prana_ahuti" -> pranaAhuti(o)
+        "swaroopa_darshan" -> swaroopaDarshan(o)
+        "golden_egg_dhyana" -> goldenEgg(o)
+        "utthan" -> utthan(o)
+        "shambhavi" -> shambhavi(o)
+        "trataka" -> trataka(o)
+        "om_japa_chakras" -> omJapa(o)
+        "vipareeta_karani" -> vipareetaKarani(o)
+        "sitkari" -> sitkari(o)
+        "meditation_basics" -> meditationBasics(o)
         else -> eightStroke(o)
     }
 
@@ -559,5 +574,617 @@ object Programs {
             )
         )
         return Plan(cycleSteps = cycle, limitMs = limit, totalMs = limit + 10_000L)
+    }
+
+    // ------------------------------------------------------------ v0.2.0 wave
+    // Fifteen PUBLIC-DETAILED sessions (see Techniques.kbSource per id).
+    // Patterns reuse the existing step vocabulary; new spoken cues are
+    // listed in voice-cues-manifest.json (TTS fallback until rendered).
+
+    /** Guided-to-silent fade levels (AdaptivePlan drives the choice). */
+    enum class FadeLevel { FULL_GUIDED, GUIDED_START_END, MINIMAL_CUES, SILENT_WITH_BELLS }
+
+    /**
+     * Builds a plan and applies a guided-to-silent fade: the voice
+     * accompanies every phase at FULL_GUIDED, only the opening and
+     * closing at GUIDED_START_END, only phase changes at MINIMAL_CUES
+     * (cycle voice removed), and nothing but bells at SILENT_WITH_BELLS.
+     * Visual cues always remain, so the session stays followable.
+     */
+    fun buildWithFade(t: Technique, o: SessionOptions, fade: FadeLevel): Plan {
+        val plan = build(t, o)
+        if (fade == FadeLevel.FULL_GUIDED) return plan
+        fun strip(steps: List<Step>, keepFirst: Boolean): List<Step> =
+            steps.mapIndexed { i, s ->
+                if (keepFirst && i == 0) s else s.copy(voiceStart = null, voiceMarks = emptyList(), pulseCalls = emptyList())
+            }
+        return when (fade) {
+            FadeLevel.GUIDED_START_END -> Plan(
+                strip(plan.preSteps, keepFirst = true), strip(plan.cycleSteps, keepFirst = true),
+                plan.limitMs, plan.postSteps, plan.dynamicCycles, plan.totalMs
+            )
+            FadeLevel.MINIMAL_CUES -> Plan(
+                strip(plan.preSteps, keepFirst = true), strip(plan.cycleSteps, keepFirst = false),
+                plan.limitMs, strip(plan.postSteps, keepFirst = true), plan.dynamicCycles, plan.totalMs
+            )
+            FadeLevel.SILENT_WITH_BELLS -> Plan(
+                strip(plan.preSteps, keepFirst = false), strip(plan.cycleSteps, keepFirst = false),
+                plan.limitMs, strip(plan.postSteps, keepFirst = false), plan.dynamicCycles, plan.totalMs
+            )
+            FadeLevel.FULL_GUIDED -> plan
+        }
+    }
+
+    private fun stillnessCycle(cue: String, sub: String, millis: Long = 60_000): List<Step> = listOf(
+        Step(
+            kind = StepKind.STILLNESS, millis = millis, phaseLabel = "Stillness",
+            cue = cue, subCue = sub, fillFrom = 0.3f, fillTo = 0.3f
+        )
+    )
+
+    private fun returnStep(): List<Step> = listOf(
+        Step(
+            millis = 10_000, phaseLabel = "Return",
+            cue = "Slowly open your eyes", subCue = "Carry this stillness with you",
+            voiceStart = "Slowly open your eyes. Carry this stillness with you.",
+            bellAtStart = true, fillFrom = 0.3f, fillTo = 0.06f
+        )
+    )
+
+    // ----------------------------------------------------------- Kirtan Kriya
+    private fun kirtanKriya(o: SessionOptions): Plan {
+        val limit = limitMs(o)
+        val pre = listOf(
+            Step(
+                millis = 12_000, phaseLabel = "Begin",
+                cue = "Wrists on knees — touch thumb to each fingertip in turn",
+                subCue = "Saa index · Taa middle · Naa ring · Maa little finger",
+                voiceStart = "Touch thumb to each fingertip in turn.",
+                bellAtStart = true, fillFrom = 0.05f, fillTo = 0.3f
+            )
+        )
+        fun voicePhase(label: String, cueText: String, voice: String?, marks: List<Pair<Long, String>>): Step =
+            Step(
+                kind = StepKind.MANTRA, millis = 12_000, phaseLabel = label,
+                cue = cueText, subCue = "Energy enters at the crown, out through the brow",
+                voiceStart = voice, voiceMarks = marks,
+                mantraText = "SAA TAA NAA MAA", mantraSyllables = 4,
+                fillFrom = 0.3f, fillTo = 0.5f
+            )
+        val syllables = listOf(0L to "Saa", 3000L to "Taa", 6000L to "Naa", 9000L to "Maa")
+        val cycle = listOf(
+            voicePhase("Aloud", "Saa Taa Naa Maa — chant aloud", "Chant aloud.", syllables),
+            voicePhase("Whisper", "Saa Taa Naa Maa — whisper", "Whisper now.", syllables),
+            voicePhase("Silent", "Saa Taa Naa Maa — vibrate silently", "Now vibrate silently.", emptyList()),
+            voicePhase("Silent", "Saa Taa Naa Maa — vibrate silently", null, emptyList()),
+            voicePhase("Whisper", "Saa Taa Naa Maa — whisper", "Whisper now.", syllables),
+            voicePhase("Aloud", "Saa Taa Naa Maa — chant aloud", "Chant aloud.", syllables)
+        )
+        val post = listOf(
+            Step(
+                millis = 6_000, phaseLabel = "Finish", cue = "Inhale — stretch arms overhead, fingers spread",
+                voiceStart = "Inhale deeply. Bring the thumb tips together.",
+                breathSound = 1, fillFrom = 0.5f, fillTo = 0.92f
+            ),
+            Step(
+                millis = 5_000, phaseLabel = "Finish", cue = "Exhale — release and relax",
+                voiceStart = "Exhale. Relax completely.", breathSound = -1,
+                fillFrom = 0.92f, fillTo = 0.05f
+            )
+        ) + returnStep()
+        val total = pre.sumOf { it.millis } + limit + post.sumOf { it.millis }
+        return Plan(pre, cycle, limit, post, totalMs = total)
+    }
+
+    // --------------------------------------------------------- Ego Eradicator
+    private fun egoEradicator(o: SessionOptions): Plan {
+        val steps = mutableListOf<Step>()
+        steps += Step(
+            millis = 10_000, phaseLabel = "Prepare",
+            cue = "Arms at sixty degrees — thumbs toward each other",
+            subCue = "Fingertips curled onto the finger pads · eyes at the brow point",
+            voiceStart = "Arms at sixty degrees. Thumbs toward each other.",
+            bellAtStart = true, fillFrom = 0.05f, fillTo = 0.3f
+        )
+        steps += Step(
+            kind = StepKind.PULSE, millis = 30_000, phaseLabel = "Rehearsal",
+            cue = "Rehearsal — slow: navel pulls in as you breathe out",
+            subCue = "Through the nose · no pauses",
+            voiceStart = "Rehearsal. Slow and gentle. The navel pulls in as you breathe out.",
+            pulseRate = 0.5f, fillFrom = 0.15f, fillTo = 0.15f, roundLabel = "Rehearsal"
+        )
+        val rounds = when (o.scale) {
+            SessionScale.SHORT -> 1
+            SessionScale.STANDARD -> 2
+            SessionScale.LONG -> 3
+        }
+        for (round in 1..rounds) {
+            steps += Step(
+                kind = StepKind.PULSE, millis = 60_000, phaseLabel = "Breath of Fire",
+                cue = "Equal in · equal out — powered from the navel",
+                subCue = "Arms at sixty degrees · lower briefly if shoulders give sharp pain",
+                voiceStart = "Round $round. Begin.", bellAtStart = true,
+                pulseRate = o.bofPace, fillFrom = 0.15f, fillTo = 0.15f,
+                roundLabel = "Round $round of $rounds"
+            )
+            steps += Step(
+                millis = 30_000, phaseLabel = "Rest", cue = "Rest — breathe normally",
+                voiceStart = "Rest. Breathe normally.", breathSound = 1,
+                fillFrom = 0.15f, fillTo = 0.4f, roundLabel = "Rest"
+            )
+        }
+        steps += Step(
+            millis = 6_000, phaseLabel = "Finish",
+            cue = "Inhale — thumb tips together overhead, fingers spread",
+            voiceStart = "Inhale deeply. Bring the thumb tips together.",
+            breathSound = 1, fillFrom = 0.4f, fillTo = 0.92f
+        )
+        steps += Step(
+            millis = 6_000, phaseLabel = "Finish", cue = "Exhale — sweep the arms down, sit tall",
+            voiceStart = "Exhale. Release.", breathSound = -1,
+            fillFrom = 0.92f, fillTo = 0.05f
+        )
+        steps += settleBreath("Long deep breathing — breathe in", "And out")
+        return Plan(cycleSteps = steps, limitMs = null, totalMs = steps.sumOf { it.millis })
+    }
+
+    // ------------------------------------------------------------- Laya Yoga
+    private fun layaYoga(o: SessionOptions): Plan {
+        val limit = limitMs(o)
+        val pre = listOf(
+            Step(
+                millis = 12_000, phaseLabel = "Begin",
+                cue = "Palms together at your heart — chin level, spine tall",
+                subCue = "A light neck lock only — never forced",
+                voiceStart = "Palms together at your heart.",
+                bellAtStart = true, fillFrom = 0.05f, fillTo = 0.3f
+            )
+        )
+        val cycle = listOf(
+            Step(
+                kind = StepKind.MANTRA, millis = 6_000, phaseLabel = "Ek Ong Kaar",
+                cue = "EK ONG KAAR — pull the navel in, lift the diaphragm",
+                subCue = "The 'uh' is the diaphragm lifting — not a separate word",
+                voiceStart = "Ek Ong Kaar", voiceMarks = listOf(3000L to "Pull the navel in lightly."),
+                mantraText = "EK ONG KAAR", mantraSyllables = 3, fillFrom = 0.3f, fillTo = 0.45f
+            ),
+            Step(
+                kind = StepKind.MANTRA, millis = 6_000, phaseLabel = "Saa Taa Naa Maa",
+                cue = "SAA TAA NAA MAA — lift the diaphragm on the final sound",
+                subCue = "Sound spirals up the spine, out the crown",
+                voiceStart = "Saa Taa Naa Maa", voiceMarks = listOf(3000L to "Lift the diaphragm."),
+                mantraText = "SAA TAA NAA MAA", mantraSyllables = 4, fillFrom = 0.45f, fillTo = 0.6f
+            ),
+            Step(
+                kind = StepKind.MANTRA, millis = 6_000, phaseLabel = "Siree Whaa Hay Guroo",
+                cue = "SIREE WHAA HAY GUROO — relax the navel",
+                subCue = "Three and a half turns, base to crown",
+                voiceStart = "Siree Whaa Hay Guroo", voiceMarks = listOf(3000L to "Relax the navel."),
+                mantraText = "SIREE WHAA HAY GUROO", mantraSyllables = 4, fillFrom = 0.6f, fillTo = 0.35f
+            )
+        )
+        val total = pre.sumOf { it.millis } + limit + 10_000L
+        return Plan(pre, cycle, limit, returnStep(), totalMs = total)
+    }
+
+    // --------------------------------------------------- Chakra Anusandhana
+    private val CENTRES_UP = listOf(
+        "Mooladhara", "Swadhisthana", "Manipura", "Anahata", "Vishuddhi", "Ajna", "Bindu"
+    )
+
+    private fun chakraAnusandhana(o: SessionOptions): Plan {
+        val limit = limitMs(o)
+        val stepMs = when (o.scale) {
+            SessionScale.SHORT -> 5_000L
+            SessionScale.STANDARD -> 4_000L
+            SessionScale.LONG -> 3_000L
+        }
+        val pre = listOf(
+            Step(
+                millis = 8_000, phaseLabel = "Begin",
+                cue = "Awareness at mooladhara — the base of the spine",
+                subCue = "Concentration is not forced — awareness keeps moving",
+                voiceStart = "Awareness at mooladhara.",
+                bellAtStart = true, fillFrom = 0.05f, fillTo = 0.15f
+            ),
+            Step(
+                millis = 6_000, phaseLabel = "Ascent",
+                cue = "Rise through the frontal passage, naming each centre",
+                voiceStart = "Rise through the frontal passage.",
+                fillFrom = 0.15f, fillTo = 0.25f
+            )
+        )
+        val cycle = mutableListOf<Step>()
+        CENTRES_UP.forEachIndexed { i, name ->
+            cycle += Step(
+                millis = stepMs, phaseLabel = "Ascent", cue = name,
+                subCue = "Frontal passage — name and touch the point",
+                voiceStart = name,
+                fillFrom = 0.1f + i * 0.12f, fillTo = 0.22f + i * 0.12f,
+                segmentIndex = i, segmentCount = 7, segmentInhale = true
+            )
+        }
+        cycle += Step(
+            millis = 6_000, phaseLabel = "Descent",
+            cue = "Descend through the spinal passage, naming each centre",
+            voiceStart = "Descend through the spinal passage.",
+            fillFrom = 0.95f, fillTo = 0.85f
+        )
+        CENTRES_UP.asReversed().forEachIndexed { i, name ->
+            cycle += Step(
+                millis = stepMs, phaseLabel = "Descent", cue = name,
+                subCue = "Spinal passage — name the centre",
+                voiceStart = name,
+                fillFrom = 0.95f - i * 0.12f, fillTo = 0.83f - i * 0.12f,
+                segmentIndex = i, segmentCount = 7, segmentInhale = false
+            )
+        }
+        val total = pre.sumOf { it.millis } + limit + 10_000L
+        return Plan(pre, cycle, limit, returnStep(), totalMs = total)
+    }
+
+    // ----------------------------------------------------- visualisation base
+    private fun visualisation(
+        o: SessionOptions,
+        opening: Step,
+        sequence: List<Step>,
+        stillCue: String,
+        stillSub: String
+    ): Plan {
+        val limit = limitMs(o)
+        val pre = listOf(opening) + sequence
+        val cycle = stillnessCycle(stillCue, stillSub)
+        val total = pre.sumOf { it.millis } + limit + 10_000L
+        return Plan(pre, cycle, limit, returnStep(), totalMs = total)
+    }
+
+    private fun vizStep(millis: Long, cue: String, sub: String, voice: String, fill: Float) = Step(
+        millis = millis, phaseLabel = "Visualise", cue = cue, subCue = sub,
+        voiceStart = voice, fillFrom = fill, fillTo = fill + 0.08f
+    )
+
+    private fun sushumnaDarshan(o: SessionOptions): Plan = visualisation(
+        o,
+        opening = Step(
+            millis = 10_000, phaseLabel = "Begin",
+            cue = "Eyes closed — breathe normally; breath and awareness are unrelated",
+            subCue = "Build each centre as if drawing with a pencil",
+            voiceStart = "Watch the breath flow.", bellAtStart = true,
+            fillFrom = 0.05f, fillTo = 0.15f
+        ),
+        sequence = listOf(
+            vizStep(20_000, "Mooladhara — a square, a triangle, four petals", "Largest square · inverted triangle · circle", "See a square at the base of the spine.", 0.15f),
+            vizStep(20_000, "Swadhisthana — a crescent circle, six petals", "Crescent moon inside the circle", "See a crescent moon.", 0.25f),
+            vizStep(20_000, "Manipura — a fiery triangle, ten petals", "Ball of fire at the centre", "See a ball of fire at the navel.", 0.35f),
+            vizStep(20_000, "Anahata — two interlaced triangles, twelve petals", "One triangle up, one down", "See two triangles interlaced at the heart.", 0.45f),
+            vizStep(20_000, "Vishuddhi — a nectar drop, sixteen petals", "A smaller circle like a drop of nectar", "See a drop of nectar at the throat.", 0.55f),
+            vizStep(20_000, "Ajna — Om in a circle, two great petals", "A large Om between the eyebrows", "See Om between the eyebrows.", 0.65f),
+            vizStep(20_000, "Bindu — a crescent with a tiny circle", "Top-back of the head", "See a crescent moon.", 0.72f),
+            vizStep(25_000, "Sahasrara — a thousand petals", "Circle · upward triangle · a thousand petals", "See a thousand petals at the crown.", 0.8f),
+            vizStep(25_000, "See all the centres at one glance", "The whole spine, in proper places", "See all the centres at one glance.", 0.3f)
+        ),
+        stillCue = "Rest with the whole spine in view",
+        stillSub = "If an image fades, rest at its place and let it return"
+    )
+
+    private fun pranaAhuti(o: SessionOptions): Plan = visualisation(
+        o,
+        opening = Step(
+            millis = 10_000, phaseLabel = "Begin",
+            cue = "Eyes closed — breathe normally, spine tall and soft",
+            subCue = "The offering is received once, without grasping",
+            voiceStart = "Rest in the stillness.", bellAtStart = true,
+            fillFrom = 0.05f, fillTo = 0.15f
+        ),
+        sequence = listOf(
+            vizStep(25_000, "Feel a hand resting on your head", "Soft touch — prana infusing body and mind", "Feel a hand resting on your head.", 0.8f),
+            vizStep(40_000, "Let the current flow down the spine", "From sahasrara through the spinal passage", "Let the current flow down the spine.", 0.6f),
+            vizStep(40_000, "Down to mooladhara — then rest", "Coolness, warmth, or light — whatever comes, receive it", "Let the current flow down the spine.", 0.3f)
+        ),
+        stillCue = "Rest — the offering received",
+        stillSub = "Do not wait to experience it a second time"
+    )
+
+    private fun swaroopaDarshan(o: SessionOptions): Plan = visualisation(
+        o,
+        opening = Step(
+            millis = 10_000, phaseLabel = "Begin",
+            cue = "Sit so still that stillness itself becomes the object",
+            subCue = "Adjust once now — then let the body be",
+            voiceStart = "Rest in the stillness.", bellAtStart = true,
+            fillFrom = 0.05f, fillTo = 0.15f
+        ),
+        sequence = listOf(
+            vizStep(40_000, "The body is steady, like a rock", "Completely motionless — be sure of the steadiness", "The body is steady, like a rock.", 0.2f),
+            vizStep(40_000, "Watch the breath flow", "The body stays steady; awareness rests on the breath", "Watch the breath flow.", 0.3f)
+        ),
+        stillCue = "Body steady — breath flowing",
+        stillSub = "If discomfort becomes pain, move gently and re-settle"
+    )
+
+    private fun goldenEgg(o: SessionOptions): Plan = visualisation(
+        o,
+        opening = Step(
+            millis = 10_000, phaseLabel = "Begin",
+            cue = "Eyes closed — let the image arise, do not force it",
+            subCue = "A point of light is enough to begin",
+            voiceStart = "Rest in the stillness.", bellAtStart = true,
+            fillFrom = 0.05f, fillTo = 0.15f
+        ),
+        sequence = listOf(
+            vizStep(40_000, "See a point of light", "Your astral body as a single point of light", "See a point of light.", 0.3f),
+            vizStep(40_000, "The light becomes a golden egg", "Luminous, glowing — yet giving off no rays", "The light becomes a golden egg.", 0.45f),
+            vizStep(50_000, "The egg expands into light", "Taking your own shape, made of glowing light", "The egg expands into light.", 0.6f)
+        ),
+        stillCue = "Rest in this meditation",
+        stillSub = "The series ends here — remain"
+    )
+
+    private fun utthan(o: SessionOptions): Plan = visualisation(
+        o,
+        opening = Step(
+            millis = 10_000, phaseLabel = "Begin",
+            cue = "Eyes closed — breathing normal, unrelated to the image",
+            subCue = "Visualisation, not force",
+            voiceStart = "Awareness at mooladhara.", bellAtStart = true,
+            fillFrom = 0.05f, fillTo = 0.15f
+        ),
+        sequence = listOf(
+            vizStep(40_000, "See the coiled snake at the base", "A red snake circling a dark shivalingam", "See the coiled snake at the base.", 0.2f),
+            vizStep(50_000, "The snake tries to rise", "Head and body rise, and fall back — tail fixed at the base", "The snake tries to rise.", 0.35f)
+        ),
+        stillCue = "Rest at the base",
+        stillSub = "If the imagery feels intense, open the eyes and breathe slowly"
+    )
+
+    // --------------------------------------------------------------- gaze pair
+    private fun shambhavi(o: SessionOptions): Plan {
+        val limit = limitMs(o)
+        val gazeMs = when (o.scale) {
+            SessionScale.SHORT -> 45_000L
+            SessionScale.STANDARD -> 75_000L
+            SessionScale.LONG -> 105_000L
+        }
+        val pre = listOf(
+            Step(
+                millis = 10_000, phaseLabel = "Begin",
+                cue = "Sit tall — eyes open, gaze soft",
+                subCue = "The attention matters, not the eye position",
+                voiceStart = "Rest your gaze between the eyebrows.",
+                bellAtStart = true, fillFrom = 0.05f, fillTo = 0.25f
+            )
+        )
+        val cycle = listOf(
+            Step(
+                kind = StepKind.STILLNESS, millis = gazeMs, phaseLabel = "Gaze",
+                cue = "Rest your gaze between the eyebrows",
+                subCue = "Eyes softly seeing outward · attention within",
+                voiceStart = "Rest your gaze between the eyebrows.",
+                fillFrom = 0.3f, fillTo = 0.3f
+            ),
+            Step(
+                kind = StepKind.STILLNESS, millis = 20_000, phaseLabel = "Rest",
+                cue = "Blink softly — rest your eyes",
+                subCue = "Close the eyes if they wish",
+                voiceStart = "Blink softly. Rest your eyes.",
+                fillFrom = 0.3f, fillTo = 0.25f
+            )
+        )
+        val total = pre.sumOf { it.millis } + limit + 10_000L
+        return Plan(pre, cycle, limit, returnStep(), totalMs = total)
+    }
+
+    private fun trataka(o: SessionOptions): Plan {
+        val rounds = when (o.scale) {
+            SessionScale.SHORT -> 2
+            SessionScale.STANDARD -> 3
+            SessionScale.LONG -> 5
+        }
+        val steps = mutableListOf<Step>()
+        steps += Step(
+            millis = 12_000, phaseLabel = "Begin",
+            cue = "Choose one small point at eye level",
+            subCue = "A dot on the wall is perfect · no flame is required",
+            voiceStart = "Gaze softly at one point.",
+            bellAtStart = true, fillFrom = 0.05f, fillTo = 0.25f
+        )
+        for (round in 1..rounds) {
+            steps += Step(
+                kind = StepKind.STILLNESS, millis = 45_000, phaseLabel = "Gaze",
+                cue = "Gaze softly at one point",
+                subCue = "Blink whenever you must — steadiness is the goal",
+                voiceStart = "Gaze softly at one point.",
+                fillFrom = 0.3f, fillTo = 0.3f, roundLabel = "Round $round of $rounds"
+            )
+            steps += Step(
+                kind = StepKind.STILLNESS, millis = 30_000, phaseLabel = "Rest",
+                cue = "Let the eyes rest",
+                subCue = "Close the eyes · palms over them if you wish",
+                voiceStart = "Let the eyes rest.",
+                fillFrom = 0.3f, fillTo = 0.2f, roundLabel = "Rest"
+            )
+        }
+        steps += returnStep()
+        return Plan(cycleSteps = steps, limitMs = null, totalMs = steps.sumOf { it.millis })
+    }
+
+    // ---------------------------------------------------------- Om Japa (Lahiri)
+    private fun omJapa(o: SessionOptions): Plan {
+        val limit = limitMs(o)
+        val pre = listOf(
+            Step(
+                millis = 10_000, phaseLabel = "Begin",
+                cue = "Awareness at mooladhara — the breath stays natural",
+                subCue = "Mental Om at each centre · correctness of focus, never force",
+                voiceStart = "Awareness at mooladhara.",
+                bellAtStart = true, fillFrom = 0.05f, fillTo = 0.15f
+            )
+        )
+        val cycle = mutableListOf<Step>()
+        (CENTRES_UP + "Sahasrara").forEachIndexed { i, name ->
+            cycle += Step(
+                kind = StepKind.MANTRA, millis = 8_000, phaseLabel = "Om Japa",
+                cue = "Om — $name",
+                subCue = "Repeat Om mentally at the centre",
+                voiceStart = "Om", voiceMarks = listOf(4000L to "Om"),
+                mantraText = "OM", mantraSyllables = 1,
+                fillFrom = 0.1f + i * 0.11f, fillTo = 0.2f + i * 0.11f,
+                segmentIndex = i, segmentCount = 8, segmentInhale = true
+            )
+        }
+        val post = listOf(
+            Step(
+                kind = StepKind.STILLNESS, millis = 120_000, phaseLabel = "Paravastha",
+                cue = "Rest in the stillness after practice",
+                subCue = "Remain — the sources suggest ten to twenty minutes",
+                voiceStart = "Rest in the stillness.", bellAtStart = true,
+                fillFrom = 0.3f, fillTo = 0.3f, skippable = true
+            )
+        ) + returnStep()
+        val total = pre.sumOf { it.millis } + limit + post.sumOf { it.millis }
+        return Plan(pre, cycle, limit, post, totalMs = total)
+    }
+
+    // ------------------------------------------------------- Vipareeta Karani
+    private fun vipareetaKarani(o: SessionOptions): Plan {
+        val limit = limitMs(o)
+        val pre = listOf(
+            Step(
+                millis = 15_000, phaseLabel = "Prepare",
+                cue = "Lie back — legs raised and supported",
+                subCue = "Wall or cushions · neck free · chin never presses the chest",
+                voiceStart = "Lie back. Legs raised and supported.",
+                bellAtStart = true, fillFrom = 0.05f, fillTo = 0.25f
+            )
+        )
+        val cycle = listOf(
+            Step(
+                millis = 5000, phaseLabel = "Breathe in",
+                cue = "Breathe in — feel the current rise to the throat",
+                subCue = "From manipura to vishuddhi · no hold",
+                voiceStart = "Breathe in.", breathSound = 1,
+                fillFrom = 0.3f, fillTo = 0.8f, ombPhase = 0
+            ),
+            Step(
+                millis = 6000, phaseLabel = "Breathe out",
+                cue = "Breathe out — as comfortably as you wish",
+                subCue = "No fixed passage on the exhale",
+                voiceStart = "Breathe out.", breathSound = -1,
+                fillFrom = 0.8f, fillTo = 0.3f, ombPhase = 2
+            )
+        )
+        val post = listOf(
+            Step(
+                millis = 10_000, phaseLabel = "Return",
+                cue = "Come down slowly — rest on your back",
+                voiceStart = "Come down slowly. Rest.",
+                bellAtStart = true, fillFrom = 0.3f, fillTo = 0.06f
+            ),
+            Step(
+                kind = StepKind.REST, millis = 60_000, phaseLabel = "Rest",
+                cue = "Rest — let the circulation settle",
+                voiceStart = "Rest. Breathe normally.",
+                fillFrom = 0.06f, fillTo = 0.06f, skippable = true
+            )
+        )
+        val total = pre.sumOf { it.millis } + limit + post.sumOf { it.millis }
+        return Plan(pre, cycle, limit, post, totalMs = total)
+    }
+
+    // ---------------------------------------------------------------- Sitkari
+    private fun sitkari(o: SessionOptions): Plan {
+        val count = when (o.scale) {
+            SessionScale.SHORT -> 13
+            SessionScale.STANDARD -> 26
+            SessionScale.LONG -> 52
+        }
+        val steps = mutableListOf<Step>()
+        for (i in 1..count) {
+            steps += Step(
+                millis = 4000, phaseLabel = "Breathe in",
+                cue = "Sip the air in through your teeth",
+                subCue = "Feel the coolness · go slowly",
+                voiceStart = when {
+                    i <= 3 -> "Sip the air in through your teeth"
+                    else -> "Breath ${NUMBER_WORDS.getOrElse(i - 1) { i.toString() }}"
+                },
+                breathSound = 1, fillFrom = 0.03f, fillTo = 0.97f,
+                countValue = i, countTotal = count
+            )
+            steps += Step(
+                millis = 4000, phaseLabel = "Breathe out",
+                cue = "Close your mouth — out through the nose",
+                subCue = "Feel the coolness · go slowly",
+                voiceStart = if (i <= 3) "Close your mouth. Out through the nose." else null,
+                breathSound = -1, fillFrom = 0.97f, fillTo = 0.03f,
+                countValue = i, countTotal = count
+            )
+        }
+        steps += Step(
+            kind = StepKind.STILLNESS, millis = 60_000, phaseLabel = "Rest",
+            cue = "Sit quietly — feel the coolness",
+            voiceStart = "Now sit quietly. Feel the coolness.",
+            fillFrom = 0.1f, fillTo = 0.1f, skippable = true
+        )
+        return Plan(cycleSteps = steps, limitMs = null, totalMs = steps.sumOf { it.millis })
+    }
+
+    // ------------------------------------------------------- Meditation Basics
+    private fun meditationBasics(o: SessionOptions): Plan {
+        val limit = limitMs(o)
+        val pre = mutableListOf<Step>()
+        pre += Step(
+            millis = 12_000, phaseLabel = "Pray",
+            cue = "Offer a prayer from the heart",
+            subCue = "Ask blessings on this meditation",
+            voiceStart = "Offer a prayer from the heart.",
+            bellAtStart = true, fillFrom = 0.05f, fillTo = 0.2f
+        )
+        repeat(3) {
+            pre += Step(
+                millis = 5_000, phaseLabel = "Release tension",
+                cue = "Inhale — tense the whole body, clench the fists",
+                subCue = "Tense only as much as is comfortable",
+                voiceStart = "Tense the whole body.", breathSound = 1,
+                fillFrom = 0.2f, fillTo = 0.85f
+            )
+            pre += Step(
+                millis = 6_000, phaseLabel = "Release tension",
+                cue = "Relax everything at once — let the breath go",
+                voiceStart = "Relax everything at once.", breathSound = -1,
+                fillFrom = 0.85f, fillTo = 0.05f
+            )
+        }
+        pre += Step(
+            millis = 8_000, phaseLabel = "Settle",
+            cue = "Watch the natural breath — attention between the eyebrows",
+            subCue = "Do not control the breath — just watch it",
+            voiceStart = "Watch the natural breath.",
+            fillFrom = 0.1f, fillTo = 0.25f
+        )
+        val cycle = listOf(
+            Step(
+                millis = 5000, phaseLabel = "Breathe in", cue = "The breath flows in",
+                subCue = "Watch it — do not control it",
+                voiceStart = "Breathe in.", breathSound = 1,
+                fillFrom = 0.05f, fillTo = 0.8f, segmentInhale = true
+            ),
+            Step(
+                millis = 6000, phaseLabel = "Breathe out", cue = "The breath flows out",
+                subCue = "Watch it — do not control it",
+                voiceStart = "Breathe out.", breathSound = -1,
+                fillFrom = 0.8f, fillTo = 0.05f, segmentInhale = false
+            )
+        )
+        val post = listOf(
+            Step(
+                kind = StepKind.STILLNESS, millis = 120_000, phaseLabel = "Stillness",
+                cue = "Sit in the stillness",
+                voiceStart = "Rest in the stillness.", bellAtStart = true,
+                fillFrom = 0.05f, fillTo = 0.05f, skippable = true
+            )
+        ) + returnStep()
+        val total = pre.sumOf { it.millis } + limit + post.sumOf { it.millis }
+        return Plan(pre, cycle, limit, post, totalMs = total)
     }
 }

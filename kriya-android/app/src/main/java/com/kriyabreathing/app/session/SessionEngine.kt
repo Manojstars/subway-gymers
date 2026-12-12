@@ -29,7 +29,8 @@ data class SessionOptions(
     val noHold: Boolean = false,    // Come Back to Yourself: 5-in/5-out variant, hold skipped
     val chantAloud: Boolean = true, // Antar Naad: speak the mantra vs silent guidance
     val silenceThemeName: String? = null,  // Sit in Silence theme (Library)
-    val silenceThemeLine: String? = null
+    val silenceThemeLine: String? = null,
+    val fadeLevel: Programs.FadeLevel = Programs.FadeLevel.FULL_GUIDED
 )
 
 enum class StepKind { BREATH, PULSE, MANTRA, REST, STILLNESS, CALIBRATE }
@@ -160,7 +161,7 @@ class SessionEngine(private val voice: KriyaVoice) {
 
         // Babaji presence ritual (panel selection): every session opens with
         // darshan before the medallion and closes with a dedication.
-        val basePlan = Programs.build(technique, options)
+        val basePlan = Programs.buildWithFade(technique, options, options.fadeLevel)
         val plan = Plan(
             preSteps = listOf(invocationStep()) + basePlan.preSteps,
             cycleSteps = basePlan.cycleSteps,

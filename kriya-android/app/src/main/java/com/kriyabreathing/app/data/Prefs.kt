@@ -3,12 +3,20 @@ package com.kriyabreathing.app.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -31,13 +39,38 @@ data class SavedRoutine(val name: String, val segments: List<RoutineSegment>)
 
 data class RoutineSegment(val techniqueId: String, val minutes: Int)
 
+/** Cached premium entitlement (billing slice writes, UI reads). */
+data class EntitlementCache(
+    val tier: String = TIER_FREE,
+    val expiryAtMillis: Long = 0L,
+    val source: String = ""
+) {
+    /** True when premium is active at [nowMillis]; expiry 0 = lifetime. */
+    fun isActive(nowMillis: Long): Boolean =
+        tier != TIER_FREE && (expiryAtMillis == 0L || expiryAtMillis > nowMillis)
+
+    companion object {
+        const val TIER_FREE = "free"
+        const val TIER_PREMIUM = "premium"
+        const val TIER_LIFETIME = "lifetime"
+    }
+}
+
 /**
  * On-device practice data: caution acknowledgements (shown once per gated
  * technique), voice/sound preferences, practice totals, the per-day log
  * behind the 7-day view, the spiritual diary, saved routines, presence
  * reminder choices and Learn progress. Nothing leaves the device.
+ *
+ * v0.2.0: the diary moved to an encrypted, backup-excluded store
+ * ([DiaryStore]); the public diary API is unchanged. New preference
+ * groups (onboarding, audio mix, accessibility, funnel, sankalpa,
+ * entitlement cache, retention copy) serve the UI/growth/billing
+ * slices — see PLATFORM-API-V020.md.
  */
 class Prefs(private val context: Context) {
+
+    private val diaryStore: DiaryStore get() = AndroidDiaryStore.get(context)
 
     private fun cautionKey(techniqueId: String) =
         booleanPreferencesKey("caution_done_$techniqueId")
@@ -70,47 +103,23 @@ class Prefs(private val context: Context) {
         context.dataStore.data.map { it[TOTAL_MINUTES] ?: 0 }
 
     suspend fun recordSession(seconds: Int) {
-        val today = LocalDate.now().toString()
+        val today = LocalDate.now()
+        val nowMillis = System.currentTimeMillis()
         context.dataStore.edit { prefs ->
             prefs[TOTAL_SESSIONS] = (prefs[TOTAL_SESSIONS] ?: 0) + 1
             prefs[TOTAL_MINUTES] = (prefs[TOTAL_MINUTES] ?: 0) + (seconds / 60)
-            // Per-day log: "yyyy-MM-dd:sittings:minutes;..." capped at 120 days.
-            val days = parseDayLog(prefs[DAY_LOG] ?: "").toMutableMap()
-            val prev = days[today]
-            days[today] = DayStat(
-                LocalDate.parse(today),
-                (prev?.sittings ?: 0) + 1,
-                (prev?.minutes ?: 0) + (seconds / 60)
-            )
-            val cutoff = LocalDate.now().minusDays(120)
-            prefs[DAY_LOG] = days.values
-                .filter { !it.date.isBefore(cutoff) }
-                .sortedBy { it.date }
-                .joinToString(";") { "${it.date}:${it.sittings}:${it.minutes}" }
+            prefs[DAY_LOG] = DayLogMath.record(prefs[DAY_LOG] ?: "", today, seconds)
+            if ((prefs[FIRST_SIT_AT] ?: 0L) == 0L) prefs[FIRST_SIT_AT] = nowMillis
+            prefs[LAST_SIT_AT] = nowMillis
+            prefs[LAST_SIT_DATE] = today.toString()
         }
     }
 
     /** Last 14 days of practice (oldest first), zero-filled. */
     val last14Days: Flow<List<DayStat>> =
         context.dataStore.data.map { prefs ->
-            val days = parseDayLog(prefs[DAY_LOG] ?: "")
-            val today = LocalDate.now()
-            (13 downTo 0).map { back ->
-                val d = today.minusDays(back.toLong())
-                days[d.toString()] ?: DayStat(d, 0, 0)
-            }
+            DayLogMath.lastDays(prefs[DAY_LOG] ?: "", LocalDate.now(), 14)
         }
-
-    private fun parseDayLog(raw: String): Map<String, DayStat> {
-        if (raw.isBlank()) return emptyMap()
-        return raw.split(";").mapNotNull { part ->
-            val bits = part.split(":")
-            if (bits.size != 3) return@mapNotNull null
-            runCatching {
-                DayStat(LocalDate.parse(bits[0]), bits[1].toInt(), bits[2].toInt())
-            }.getOrNull()
-        }.associateBy { it.date.toString() }
-    }
 
     // ------------------------------------------------------------ Silence
     val silenceMinutes: Flow<Int> =
@@ -121,53 +130,34 @@ class Prefs(private val context: Context) {
     }
 
     // -------------------------------------------------------------- Diary
-    val diary: Flow<List<DiaryEntry>> =
-        context.dataStore.data.map { prefs -> parseDiary(prefs[DIARY] ?: "") }
+    // Encrypted store (v0.2.0). Same public API as v0.1.0; the legacy
+    // plaintext DataStore value is migrated once, then erased.
+    val diary: Flow<List<DiaryEntry>> = flow {
+        migrateDiaryIfNeeded()
+        emitAll(diaryStore.entries)
+    }.flowOn(Dispatchers.IO)
+
+    /** Safe to call repeatedly; only the first call does work. */
+    suspend fun migrateDiaryIfNeeded() {
+        val legacy = context.dataStore.data.first()[DIARY]
+        if (legacy.isNullOrBlank()) {
+            withContext(Dispatchers.IO) { diaryStore.load() }
+            return
+        }
+        val consumed = withContext(Dispatchers.IO) { diaryStore.migrateLegacy(legacy) }
+        if (consumed) {
+            context.dataStore.edit { it.remove(DIARY) }
+        }
+    }
 
     suspend fun addDiaryEntry(entry: DiaryEntry) {
-        context.dataStore.edit { prefs ->
-            val entries = parseDiary(prefs[DIARY] ?: "").toMutableList()
-            entries.add(0, entry)
-            prefs[DIARY] = diaryToJson(entries.take(200))
-        }
+        migrateDiaryIfNeeded()
+        withContext(Dispatchers.IO) { diaryStore.add(entry) }
     }
 
     suspend fun deleteDiaryEntry(atMillis: Long) {
-        context.dataStore.edit { prefs ->
-            val entries = parseDiary(prefs[DIARY] ?: "")
-                .filterNot { it.atMillis == atMillis }
-            prefs[DIARY] = diaryToJson(entries)
-        }
-    }
-
-    private fun parseDiary(raw: String): List<DiaryEntry> {
-        if (raw.isBlank()) return emptyList()
-        return runCatching {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                DiaryEntry(
-                    atMillis = o.optLong("at"),
-                    practiceName = o.optString("name"),
-                    seconds = o.optInt("seconds"),
-                    note = o.optString("note")
-                )
-            }
-        }.getOrDefault(emptyList())
-    }
-
-    private fun diaryToJson(entries: List<DiaryEntry>): String {
-        val arr = JSONArray()
-        entries.forEach { e ->
-            arr.put(
-                JSONObject()
-                    .put("at", e.atMillis)
-                    .put("name", e.practiceName)
-                    .put("seconds", e.seconds)
-                    .put("note", e.note)
-            )
-        }
-        return arr.toString()
+        migrateDiaryIfNeeded()
+        withContext(Dispatchers.IO) { diaryStore.delete(atMillis) }
     }
 
     // ----------------------------------------------------------- Routines
@@ -258,18 +248,284 @@ class Prefs(private val context: Context) {
         }
     }
 
-    private companion object {
-        val VOICE_ON = booleanPreferencesKey("voice_on")
-        val SOUND_ON = booleanPreferencesKey("sound_on")
-        val TOTAL_SESSIONS = intPreferencesKey("total_sessions")
-        val TOTAL_MINUTES = intPreferencesKey("total_minutes")
-        val DAY_LOG = stringPreferencesKey("day_log")
-        val SILENCE_MINUTES = intPreferencesKey("silence_minutes")
-        val DIARY = stringPreferencesKey("diary")
-        val ROUTINES = stringPreferencesKey("routines")
-        val PRESENCE_ON = booleanPreferencesKey("presence_on")
-        val PRESENCE_TIMES = stringPreferencesKey("presence_times")
-        val COMPLETED_LESSONS = stringSetPreferencesKey("completed_lessons")
-        val SIT_TOGETHER_REMINDER = booleanPreferencesKey("sit_together_reminder")
+    // ============================================================ v0.2.0
+
+    // --------------------------------------------------------- Onboarding
+    val onboardingComplete: Flow<Boolean> =
+        context.dataStore.data.map { it[ONBOARDING_COMPLETE] ?: false }
+
+    suspend fun setOnboardingComplete(done: Boolean) {
+        context.dataStore.edit { it[ONBOARDING_COMPLETE] = done }
+    }
+
+    /** Practitioner's stated goal (free-form id from the UI slice). */
+    val goal: Flow<String> =
+        context.dataStore.data.map { it[GOAL] ?: "" }
+
+    suspend fun setGoal(goal: String) {
+        context.dataStore.edit { it[GOAL] = goal }
+    }
+
+    /** Preferred daily sit time, "HH:mm". */
+    val preferredSitTime: Flow<String> =
+        context.dataStore.data.map { it[PREFERRED_SIT_TIME] ?: "06:30" }
+
+    suspend fun setPreferredSitTime(hhmm: String) {
+        context.dataStore.edit { it[PREFERRED_SIT_TIME] = hhmm }
+    }
+
+    /** UI/voice language: "en" or "hi". */
+    val language: Flow<String> =
+        context.dataStore.data.map { it[LANGUAGE] ?: "en" }
+
+    suspend fun setLanguage(code: String) {
+        context.dataStore.edit { it[LANGUAGE] = if (code == "hi") "hi" else "en" }
+    }
+
+    // ---------------------------------------------------------- Audio mix
+    /** Guide-voice volume 0f..1f. */
+    val voiceVolume: Flow<Float> =
+        context.dataStore.data.map { (it[VOICE_VOLUME] ?: 1f).coerceIn(0f, 1f) }
+
+    suspend fun setVoiceVolume(volume: Float) {
+        context.dataStore.edit { it[VOICE_VOLUME] = volume.coerceIn(0f, 1f) }
+    }
+
+    /** Ambience volume 0f..1f. */
+    val ambienceVolume: Flow<Float> =
+        context.dataStore.data.map { (it[AMBIENCE_VOLUME] ?: 0.5f).coerceIn(0f, 1f) }
+
+    suspend fun setAmbienceVolume(volume: Float) {
+        context.dataStore.edit { it[AMBIENCE_VOLUME] = volume.coerceIn(0f, 1f) }
+    }
+
+    val ambienceEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[AMBIENCE_ENABLED] ?: false }
+
+    suspend fun setAmbienceEnabled(on: Boolean) {
+        context.dataStore.edit { it[AMBIENCE_ENABLED] = on }
+    }
+
+    /** Ambience kind id: "none", "rain", "temple_bells", "tanpura", ... */
+    val ambienceType: Flow<String> =
+        context.dataStore.data.map { it[AMBIENCE_TYPE] ?: "none" }
+
+    suspend fun setAmbienceType(type: String) {
+        context.dataStore.edit { it[AMBIENCE_TYPE] = type }
+    }
+
+    // ------------------------------------------------------- Accessibility
+    val hapticsEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[HAPTICS_ENABLED] ?: true }
+
+    suspend fun setHapticsEnabled(on: Boolean) {
+        context.dataStore.edit { it[HAPTICS_ENABLED] = on }
+    }
+
+    /**
+     * Reduced-motion override: null = follow system, true = reduce,
+     * false = full motion. Stored as "system"/"on"/"off".
+     */
+    val reducedMotionOverride: Flow<Boolean?> =
+        context.dataStore.data.map {
+            when (it[REDUCED_MOTION]) {
+                "on" -> true
+                "off" -> false
+                else -> null
+            }
+        }
+
+    suspend fun setReducedMotionOverride(value: Boolean?) {
+        context.dataStore.edit {
+            it[REDUCED_MOTION] = when (value) {
+                true -> "on"
+                false -> "off"
+                null -> "system"
+            }
+        }
+    }
+
+    // -------------------------------------------------------------- Funnel
+    val firstSitAt: Flow<Long> =
+        context.dataStore.data.map { it[FIRST_SIT_AT] ?: 0L }
+
+    val lastSitAt: Flow<Long> =
+        context.dataStore.data.map { it[LAST_SIT_AT] ?: 0L }
+
+    val lastSitDate: Flow<LocalDate?> =
+        context.dataStore.data.map { prefs ->
+            prefs[LAST_SIT_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        }
+
+    /** Completion-chain taps (tomorrow-arm / share blessing chain). */
+    val chainTaps: Flow<Int> =
+        context.dataStore.data.map { it[CHAIN_TAPS] ?: 0 }
+
+    suspend fun incrementChainTaps() {
+        context.dataStore.edit { it[CHAIN_TAPS] = (it[CHAIN_TAPS] ?: 0) + 1 }
+    }
+
+    /** Computed retention funnel (D1/D7 from the day log). */
+    val funnel: Flow<FunnelStats> =
+        context.dataStore.data.map { prefs ->
+            FunnelMath.compute(
+                dayLogRaw = prefs[DAY_LOG] ?: "",
+                firstSitAtMillis = prefs[FIRST_SIT_AT] ?: 0L,
+                sessionCount = prefs[TOTAL_SESSIONS] ?: 0,
+                chainTaps = prefs[CHAIN_TAPS] ?: 0,
+                lastSitDate = prefs[LAST_SIT_DATE]
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                today = LocalDate.now()
+            )
+        }
+
+    // ------------------------------------------------------------ Sankalpa
+    // 40-Day Sankalpa Offering: offerings are counted, never broken.
+    val sankalpaStartAt: Flow<Long> =
+        context.dataStore.data.map { it[SANKALPA_START_AT] ?: 0L }
+
+    val sankalpaOfferings: Flow<Int> =
+        context.dataStore.data.map { it[SANKALPA_OFFERINGS] ?: 0 }
+
+    suspend fun startSankalpa() {
+        context.dataStore.edit {
+            it[SANKALPA_START_AT] = System.currentTimeMillis()
+            it[SANKALPA_OFFERINGS] = 0
+            it.remove(SANKALPA_LAST_OFFERING_DATE)
+        }
+    }
+
+    /** Records today's offering once per calendar day. Returns count. */
+    suspend fun addSankalpaOffering(): Int {
+        var count = 0
+        val today = LocalDate.now().toString()
+        context.dataStore.edit { prefs ->
+            count = prefs[SANKALPA_OFFERINGS] ?: 0
+            if (prefs[SANKALPA_LAST_OFFERING_DATE] != today) {
+                count += 1
+                prefs[SANKALPA_OFFERINGS] = count
+                prefs[SANKALPA_LAST_OFFERING_DATE] = today
+                if ((prefs[SANKALPA_START_AT] ?: 0L) == 0L) {
+                    prefs[SANKALPA_START_AT] = System.currentTimeMillis()
+                }
+            }
+        }
+        return count
+    }
+
+    // ----------------------------------------------------------- Retention
+    val winbackLastSentAt: Flow<Long> =
+        context.dataStore.data.map { it[WINBACK_LAST_SENT_AT] ?: 0L }
+
+    suspend fun setWinbackSent(atMillis: Long = System.currentTimeMillis()) {
+        context.dataStore.edit { it[WINBACK_LAST_SENT_AT] = atMillis }
+    }
+
+    /** Master switch for win-back + Sunday introspection (default on). */
+    val retentionRemindersEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[RETENTION_REMINDERS_ENABLED] ?: true }
+
+    suspend fun setRetentionRemindersEnabled(on: Boolean) {
+        context.dataStore.edit { it[RETENTION_REMINDERS_ENABLED] = on }
+    }
+
+    // Retention copy: defaults live here; the growth/UI slice may
+    // override the wording without touching worker code.
+    val winbackTitle: Flow<String> =
+        context.dataStore.data.map { it[WINBACK_TITLE] ?: DEFAULT_WINBACK_TITLE }
+
+    val winbackBody: Flow<String> =
+        context.dataStore.data.map { it[WINBACK_BODY] ?: DEFAULT_WINBACK_BODY }
+
+    suspend fun setWinbackCopy(title: String, body: String) {
+        context.dataStore.edit {
+            it[WINBACK_TITLE] = title
+            it[WINBACK_BODY] = body
+        }
+    }
+
+    val introspectionTitle: Flow<String> =
+        context.dataStore.data.map { it[INTROSPECTION_TITLE] ?: DEFAULT_INTROSPECTION_TITLE }
+
+    val introspectionBody: Flow<String> =
+        context.dataStore.data.map { it[INTROSPECTION_BODY] ?: DEFAULT_INTROSPECTION_BODY }
+
+    suspend fun setIntrospectionCopy(title: String, body: String) {
+        context.dataStore.edit {
+            it[INTROSPECTION_TITLE] = title
+            it[INTROSPECTION_BODY] = body
+        }
+    }
+
+    // ------------------------------------------------- Entitlement (cache)
+    val entitlement: Flow<EntitlementCache> =
+        context.dataStore.data.map { prefs ->
+            EntitlementCache(
+                tier = prefs[PREMIUM_TIER] ?: EntitlementCache.TIER_FREE,
+                expiryAtMillis = prefs[PREMIUM_EXPIRY_AT] ?: 0L,
+                source = prefs[PREMIUM_SOURCE] ?: ""
+            )
+        }
+
+    /** Convenience: premium active right now, per the cache. */
+    val premiumActiveCached: Flow<Boolean> =
+        entitlement.map { it.isActive(System.currentTimeMillis()) }
+
+    suspend fun setEntitlement(tier: String, expiryAtMillis: Long, source: String) {
+        context.dataStore.edit {
+            it[PREMIUM_TIER] = tier
+            it[PREMIUM_EXPIRY_AT] = expiryAtMillis
+            it[PREMIUM_SOURCE] = source
+        }
+    }
+
+    companion object {
+        const val DEFAULT_WINBACK_TITLE = "The cushion is still here"
+        const val DEFAULT_WINBACK_BODY =
+            "No debt, no catching up. Three quiet minutes of Hong-Sau, whenever you are ready."
+        const val DEFAULT_INTROSPECTION_TITLE = "Sunday introspection"
+        const val DEFAULT_INTROSPECTION_BODY =
+            "Look back over the week with kind eyes. What did your sittings teach you?"
+
+        private val VOICE_ON = booleanPreferencesKey("voice_on")
+        private val SOUND_ON = booleanPreferencesKey("sound_on")
+        private val TOTAL_SESSIONS = intPreferencesKey("total_sessions")
+        private val TOTAL_MINUTES = intPreferencesKey("total_minutes")
+        private val DAY_LOG = stringPreferencesKey("day_log")
+        private val SILENCE_MINUTES = intPreferencesKey("silence_minutes")
+        // Legacy v0.1.0 plaintext diary key — read once for migration, then erased.
+        private val DIARY = stringPreferencesKey("diary")
+        private val ROUTINES = stringPreferencesKey("routines")
+        private val PRESENCE_ON = booleanPreferencesKey("presence_on")
+        private val PRESENCE_TIMES = stringPreferencesKey("presence_times")
+        private val COMPLETED_LESSONS = stringSetPreferencesKey("completed_lessons")
+        private val SIT_TOGETHER_REMINDER = booleanPreferencesKey("sit_together_reminder")
+        // v0.2.0
+        private val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
+        private val GOAL = stringPreferencesKey("goal")
+        private val PREFERRED_SIT_TIME = stringPreferencesKey("preferred_sit_time")
+        private val LANGUAGE = stringPreferencesKey("language")
+        private val VOICE_VOLUME = floatPreferencesKey("voice_volume")
+        private val AMBIENCE_VOLUME = floatPreferencesKey("ambience_volume")
+        private val AMBIENCE_ENABLED = booleanPreferencesKey("ambience_enabled")
+        private val AMBIENCE_TYPE = stringPreferencesKey("ambience_type")
+        private val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+        private val REDUCED_MOTION = stringPreferencesKey("reduced_motion")
+        private val FIRST_SIT_AT = longPreferencesKey("first_sit_at")
+        private val LAST_SIT_AT = longPreferencesKey("last_sit_at")
+        private val LAST_SIT_DATE = stringPreferencesKey("last_sit_date")
+        private val CHAIN_TAPS = intPreferencesKey("chain_taps")
+        private val SANKALPA_START_AT = longPreferencesKey("sankalpa_start_at")
+        private val SANKALPA_OFFERINGS = intPreferencesKey("sankalpa_offerings")
+        private val SANKALPA_LAST_OFFERING_DATE = stringPreferencesKey("sankalpa_last_offering_date")
+        private val WINBACK_LAST_SENT_AT = longPreferencesKey("winback_last_sent_at")
+        private val RETENTION_REMINDERS_ENABLED = booleanPreferencesKey("retention_reminders_enabled")
+        private val WINBACK_TITLE = stringPreferencesKey("winback_title")
+        private val WINBACK_BODY = stringPreferencesKey("winback_body")
+        private val INTROSPECTION_TITLE = stringPreferencesKey("introspection_title")
+        private val INTROSPECTION_BODY = stringPreferencesKey("introspection_body")
+        private val PREMIUM_TIER = stringPreferencesKey("premium_tier")
+        private val PREMIUM_EXPIRY_AT = longPreferencesKey("premium_expiry_at")
+        private val PREMIUM_SOURCE = stringPreferencesKey("premium_source")
     }
 }

@@ -11,8 +11,8 @@ import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import com.kriyabreathing.app.MainActivity
 import com.kriyabreathing.app.R
+import com.kriyabreathing.app.platform.DeepLinks
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -21,8 +21,11 @@ import java.time.ZoneId
  * Presence reminders (panel selection): opt-in, at user-chosen times, a
  * soft chime and one remembrance line — pause, attention between the
  * eyebrows, remembrance of Babaji. Never nagging, never scolding.
- * Inexact alarms (setAndAllowWhileIdle) so no exact-alarm permission is
- * needed; each firing reschedules the next day.
+ *
+ * v0.2.0: scheduling is WorkManager-first (survives reboot; see
+ * [ReminderScheduler] and [BootReceiver]). The inexact-alarm path is
+ * kept as a fallback if WorkManager enqueue fails, and the legacy
+ * receivers still reschedule — now through WorkManager.
  */
 object PresenceReminders {
 
@@ -32,8 +35,23 @@ object PresenceReminders {
     private const val REQUEST_BASE = 4100
 
     fun schedule(context: Context, times: List<String>) {
-        cancelAll(context)
         ensureChannel(context)
+        val scheduled = runCatching {
+            ReminderScheduler.schedulePresence(context, times)
+        }.isSuccess
+        if (!scheduled) scheduleWithAlarms(context, times)
+    }
+
+    fun cancelAll(context: Context) {
+        runCatching { ReminderScheduler.cancelPresence(context) }
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        // Cancel the three possible slots; the time extra is not part of
+        // PendingIntent identity, so a blank extra still matches.
+        repeat(3) { index -> alarm.cancel(pendingIntent(context, index, "")) }
+    }
+
+    /** Legacy inexact-alarm fallback (pre-v0.2.0 behaviour). */
+    private fun scheduleWithAlarms(context: Context, times: List<String>) {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         times.take(3).forEachIndexed { index, hhmm ->
             val trigger = nextOccurrence(hhmm) ?: return@forEachIndexed
@@ -42,13 +60,6 @@ object PresenceReminders {
                 pendingIntent(context, index, hhmm)
             )
         }
-    }
-
-    fun cancelAll(context: Context) {
-        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // Cancel the three possible slots; the time extra is not part of
-        // PendingIntent identity, so a blank extra still matches.
-        repeat(3) { index -> alarm.cancel(pendingIntent(context, index, "")) }
     }
 
     private fun pendingIntent(context: Context, index: Int, hhmm: String): PendingIntent {
@@ -92,8 +103,7 @@ object PresenceReminders {
         ensureChannel(context)
         val open = PendingIntent.getActivity(
             context, 0,
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            DeepLinks.intent(context, DeepLinks.ACTION_HOME),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -127,7 +137,8 @@ class PresenceReceiver : BroadcastReceiver() {
 
 /**
  * Sit Together reminder: a quiet notification 10 minutes before the
- * weekly shared sit. Opt-in; reschedules itself for the next sit.
+ * weekly shared sit. Opt-in; WorkManager-first since v0.2.0, with the
+ * inexact-alarm path retained as fallback.
  */
 object SitTogetherReminder {
 
@@ -135,6 +146,19 @@ object SitTogetherReminder {
 
     fun schedule(context: Context) {
         PresenceReminders.ensureChannel(context)
+        val scheduled = runCatching {
+            ReminderScheduler.scheduleSitTogether(context)
+        }.isSuccess
+        if (!scheduled) scheduleWithAlarm(context)
+    }
+
+    fun cancel(context: Context) {
+        runCatching { ReminderScheduler.cancelSitTogether(context) }
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.cancel(pendingIntent(context))
+    }
+
+    private fun scheduleWithAlarm(context: Context) {
         val next = com.kriyabreathing.app.data.SitTogether.nextSit()
         val trigger = next.start.minusMinutes(10)
             .toInstant().toEpochMilli()
@@ -142,11 +166,6 @@ object SitTogetherReminder {
         alarm.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP, trigger, pendingIntent(context)
         )
-    }
-
-    fun cancel(context: Context) {
-        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarm.cancel(pendingIntent(context))
     }
 
     private fun pendingIntent(context: Context): PendingIntent =
@@ -160,8 +179,7 @@ object SitTogetherReminder {
         PresenceReminders.ensureChannel(context)
         val open = PendingIntent.getActivity(
             context, 1,
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            DeepLinks.sitTogether(context),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, PresenceReminders.CHANNEL_ID)
