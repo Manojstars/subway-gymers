@@ -15,6 +15,20 @@ mkdir -p "$OUT/drawable-nodpi" "$OUT/raw" "$OUT/font" "$OUT/xml" "$OUT/drawable"
 for f in "$SRC"/*.b64; do
   name="$(basename "$f" .b64)"          # e.g. drawable-nodpi__art_front.webp
   dir="${name%%__*}"; file="${name#*__}"
-  base64 -d "$f" > "$OUT/$dir/$file"
+  if ls "$f".part* >/dev/null 2>&1; then
+    cat "$f".part* | base64 -d > "$OUT/$dir/$file"
+  else
+    base64 -d "$f" > "$OUT/$dir/$file"
+  fi
   echo "decoded $OUT/$dir/$file"
+done
+# Oversized assets ship as <name>.b64.partNN chunks (connector per-file limit);
+# reassemble any whose whole .b64 file is absent.
+for p in "$SRC"/*.b64.part01; do
+  base="${p%.part01}"
+  [ -f "$base" ] && continue
+  name="$(basename "$base" .b64)"
+  dir="${name%%__*}"; file="${name#*__}"
+  cat "$base".part* | base64 -d > "$OUT/$dir/$file"
+  echo "decoded (parts) $OUT/$dir/$file"
 done
