@@ -1,1 +1,66 @@
-{"background_color":"#FAF7EF","description":"Guided Kriya breathing practices — Kundalini kriyas and the Yogananda path, in a calm cream-and-gold guide.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"yogi-icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"any","src":"yogi-icon.svg","type":"image/svg+xml"}],"name":"Kriya Breathing","orientation":"portrait","scope":"./","short_name":"Kriya Breathing","start_url":"./index.html","theme_color":"#F7EFDC"}
+{
+ "background_color": "#FAF7EF",
+ "description": "Guided Kriya breathing practices \u2014 Kundalini kriyas and the Yogananda path, in a calm cream-and-gold guide.",
+ "display": "standalone",
+ "icons": [
+  {
+   "purpose": "any",
+   "sizes": "any",
+   "src": "yogi-icon.svg",
+   "type": "image/svg+xml"
+  },
+  {
+   "purpose": "maskable",
+   "sizes": "any",
+   "src": "yogi-icon.svg",
+   "type": "image/svg+xml"
+  }
+ ],
+ "name": "Kriya Breathing",
+ "orientation": "portrait",
+ "scope": "./",
+ "short_name": "Kriya Breathing",
+ "start_url": "./index.html",
+ "theme_color": "#F7EFDC",
+ "shortcuts": [
+  {
+   "name": "Hong-Sau",
+   "short_name": "Hong-Sau",
+   "description": "Begin Hong-Sau concentration",
+   "url": "./index.html?go=hongsau",
+   "icons": [
+    {
+     "src": "yogi-icon.svg",
+     "sizes": "any",
+     "type": "image/svg+xml"
+    }
+   ]
+  },
+  {
+   "name": "Sit in Silence",
+   "short_name": "Silence",
+   "description": "Silent sitting with Babaji",
+   "url": "./index.html?go=silence",
+   "icons": [
+    {
+     "src": "yogi-icon.svg",
+     "sizes": "any",
+     "type": "image/svg+xml"
+    }
+   ]
+  },
+  {
+   "name": "Sit Together",
+   "short_name": "Sit Together",
+   "description": "Weekly shared silence",
+   "url": "./index.html?go=together",
+   "icons": [
+    {
+     "src": "yogi-icon.svg",
+     "sizes": "any",
+     "type": "image/svg+xml"
+    }
+   ]
+  }
+ ]
+}

@@ -116,7 +116,7 @@
 
     /* liquid-gold fill, clipped inside the torso */
     '<g clip-path="url(#rigClipLotus)">',
-    '<rect class="rig-fill-level" id="rig-fill-lotus" x="138" y="350" width="124" height="0" fill="url(#rigFillGrad)"/>',
+    '<path class="rig-fill-level" id="rig-fill-lotus" d="" fill="url(#rigFillGrad)"/>','<path class="rig-fill-shimmer" id="rig-shimmer-lotus" d="" fill="rgba(255,248,201,0.55)"/>',
     '<ellipse class="rig-fill-surface" id="rig-surface-lotus" cx="200" cy="350" rx="36" ry="6" fill="#fff8c9" opacity="0"/>',
     /* soft light pooling at the base of the fill */
     '<ellipse cx="200" cy="346" rx="52" ry="12" fill="#fff3b0" opacity="0.35"/>',
@@ -240,7 +240,7 @@
 
     /* liquid-gold fill, clipped inside the rock torso */
     '<g clip-path="url(#rigClipRock)">',
-    '<rect class="rig-fill-level" id="rig-fill-rock" x="206" y="356" width="66" height="0" fill="url(#rigFillGrad)"/>',
+    '<path class="rig-fill-level" id="rig-fill-rock" d="" fill="url(#rigFillGrad)"/>','<path class="rig-fill-shimmer" id="rig-shimmer-rock" d="" fill="rgba(255,248,201,0.55)"/>',
     '<ellipse class="rig-fill-surface" id="rig-surface-rock" cx="240" cy="356" rx="22" ry="4.6" fill="#fff8c9" opacity="0"/>',
     '<ellipse cx="240" cy="352" rx="30" ry="10" fill="#fff3b0" opacity="0.35"/>',
     '</g>',
@@ -324,6 +324,8 @@
       fillRock: root.querySelector('#rig-fill-rock'),
       surfLotus: root.querySelector('#rig-surface-lotus'),
       surfRock: root.querySelector('#rig-surface-rock'),
+      shimLotus: root.querySelector('#rig-shimmer-lotus'),
+      shimRock: root.querySelector('#rig-shimmer-rock'),
       head: root.querySelector('#rig-head'),
       hands: root.querySelector('#rig-hands'),
       handL: root.querySelector('#rig-hand-l'),
@@ -362,8 +364,25 @@
     if (!rect || !surf) return;
     var span = cfg.fillBottom - cfg.fillTop;
     var y = cfg.fillBottom - v * span;
-    rect.setAttribute('y', y.toFixed(2));
-    rect.setAttribute('height', (v * span).toFixed(2));
+    /* Liquid Gold 2.0: sine-wave meniscus + travelling shimmer (still under reduced motion) */
+    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var t = reduced ? 0 : (performance.now() / 1000);
+    var x0 = cfg.fillCx - 62, x1 = cfg.fillCx + 62, amp = reduced ? 0 : Math.min(5, 1.5 + v * 4);
+    var d = 'M' + x0 + ',' + cfg.fillBottom + ' L' + x0 + ',' + y.toFixed(1);
+    for (var x = x0; x <= x1; x += 8) {
+      var wy = y + Math.sin((x - x0) / 18 + t * 2.2) * amp + Math.sin((x - x0) / 7 - t * 3.1) * amp * 0.35;
+      d += ' L' + x + ',' + wy.toFixed(1);
+    }
+    d += ' L' + x1 + ',' + cfg.fillBottom + ' Z';
+    rect.setAttribute('d', v > 0.004 ? d : '');
+    var shim = state.pose === 'rock' ? nodes.shimRock : nodes.shimLotus;
+    if (shim) {
+      var sy = y + 7, sd = 'M' + x0 + ',' + sy.toFixed(1);
+      for (var sx = x0; sx <= x1; sx += 8) sd += ' L' + sx + ',' + (sy + Math.sin((sx - x0) / 16 - t * 2.6) * amp * 0.7).toFixed(1);
+      sd += ' L' + x1 + ',' + (sy + 5).toFixed(1) + ' L' + x0 + ',' + (sy + 5).toFixed(1) + ' Z';
+      shim.setAttribute('d', v > 0.03 ? sd : '');
+      shim.setAttribute('opacity', reduced ? '0.25' : (0.35 + 0.2 * Math.sin(t * 1.7)).toFixed(2));
+    }
     surf.setAttribute('cy', y.toFixed(2));
     surf.setAttribute('rx', (14 + 22 * Math.min(1, v * 1.6)).toFixed(2));
     surf.setAttribute('opacity', v > 0.015 ? '0.9' : '0');

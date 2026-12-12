@@ -6,6 +6,7 @@
 <title>Kriya Breathing — Golden Kriya Breathwork</title>
 <meta name="description" content="Guided Kriya breathing practices — Kundalini kriyas and the Yogananda path, guided by Kriyaba, the golden teacher.">
 <meta name="theme-color" content="#F7EFDC">
+<script>try{var t=localStorage.getItem("kb-theme");if(t){var v=JSON.parse(t);if(v==="dark"||v==="light")document.documentElement.dataset.theme=v;}var l=localStorage.getItem("kb-lang");if(l)document.documentElement.lang=JSON.parse(l)==="hi"?"hi":"en";}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="yogi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="yogi-icon.svg">
@@ -18,15 +19,25 @@
   <!-- ============ HOME ============ -->
   <section id="view-home" class="view active">
     <header class="home-hero">
-      <img id="hero-img" alt="Kriyaba — the golden Babaji — radiating golden light">
-      <div class="hero-shade"></div>
+      <div class="home-controls">
+        <button class="pill-toggle" id="lang-toggle" aria-label="Language / भाषा">EN · हिन्दी</button>
+        <button class="pill-toggle" id="theme-toggle" aria-label="Theme"></button>
+      </div>
+      <div class="medallion-wrap">
+        <img id="emblem-img" class="hero-emblem medallion" alt="Kriyaba — Babaji medallion">
+        <div class="medallion-bloom" aria-hidden="true"></div>
+      </div>
       <div class="hero-text">
-        <img id="emblem-img" class="hero-emblem" alt="Golden yogi emblem">
         <div class="eyebrow">KRIYA YOGA · BREATHWORK</div>
         <h1>Kriya <span class="gold-word">Breathing</span></h1>
         <p>Ancient breath, guided gently — <strong>Kriyaba</strong>, your golden teacher, demonstrates. You follow.</p>
       </div>
+      <img id="hero-img" class="hero-backdrop" alt="" aria-hidden="true">
     </header>
+    <div id="today-sitting"></div>
+    <div id="sacred-strip"></div>
+    <div id="winback-host"></div>
+    <div id="sunday-host"></div>
 
     <div id="moon-banner" class="moon-banner hidden">
       <img id="moon-banner-img" alt="">
@@ -45,6 +56,7 @@
       <p><strong>Kriya Breathing</strong> offers traditional practices for personal wellbeing.
       Benefits described are traditional claims, not medical advice. Stop any practice if you feel dizzy or unwell, and learn advanced techniques from a qualified teacher.</p>
       <p class="foot-small">Works offline after first load · Add to Home Screen to install</p>
+      <p class="foot-small"><a href="privacy.html">Privacy</a> · <button class="foot-link" id="foot-journey">Your journey</button> · <button class="foot-link" id="foot-premium">Premium</button></p>
     </footer>
   </section>
 
@@ -141,6 +153,12 @@
           <button class="btn-ghost reflect-save" id="reflect-save">Save note</button>
           <p class="reflect-saved hidden" id="reflect-saved">Saved to your diary.</p>
         </div>
+        <div id="complete-chain" class="complete-chain">
+          <div class="chain-step"><strong>1 · Rest in silence</strong><p>One quiet minute before you return.</p><button class="btn-ghost small" id="chain-rest">Rest 1 minute</button></div>
+          <div class="chain-step"><strong>2 · Tomorrow, gently</strong><p id="chain-tomorrow-text">Arm a soft reminder for tomorrow.</p><div class="chain-row"><input type="time" id="chain-time" class="time-input" value="06:30" aria-label="Tomorrow reminder time"><button class="btn-ghost small" id="chain-arm">Remind me</button></div><p class="presence-status" id="chain-arm-status"></p></div>
+          <div class="chain-step"><strong>3 · Share the blessing</strong><p>Send a darshan card to someone you love.</p><button class="btn-ghost small" id="chain-share">Share blessing</button><p class="presence-status" id="chain-share-status"></p></div>
+          <p class="mirror-q hidden" id="mirror-q"></p>
+        </div>
         <button class="btn-gold" id="complete-done">Done</button>
       </div>
     </div>
@@ -205,6 +223,13 @@
     </header>
     <main class="page-body">
       <div id="diary-list"></div>
+      <div class="card">
+        <h2 class="card-title">Your diary stays yours</h2>
+        <p>Diary entries live only in this browser on this device — nothing is uploaded. Export a copy any time, or delete everything.</p>
+        <div class="chain-row"><button class="btn-ghost small" id="diary-export">Export diary</button><button class="btn-ghost small" id="diary-delete">Delete diary</button></div>
+        <p class="presence-status" id="diary-tools-status"></p>
+        <div id="weekly-summary"></div>
+      </div>
       <div class="card presence-card">
         <h2 class="card-title">Presence reminders</h2>
         <p>A gentle bell at times you choose — pause, breathe, remember Babaji. Reminders ring while the app is open or installed.</p>
@@ -261,7 +286,7 @@
       <div class="card">
         <h2 class="card-title">Satsang Library</h2>
         <p>Every practice, talk and quiet sit in one place — guided kriyas, silent sits, talks &amp; satsang, posture cards, and morning &amp; evening routines.</p>
-        <p class="lib-note">Everything here is free on the web. A few practices are Premium in the Android app — here, they are yours to practise.</p>
+        <p class="lib-note">Your daily sitting and the free practices stay free. Premium practices show a gentle preview on the web during pre-launch — Premium activates with the Play launch, and you can continue free here for now.</p>
         <p class="lib-count" id="library-total"></p>
       </div>
       <input type="search" id="library-search" class="lib-search" placeholder="Search by title…" aria-label="Search the library by title">
@@ -350,6 +375,32 @@
     </main>
   </section>
 
+
+  <!-- ============ YOUR JOURNEY ============ -->
+  <section id="view-journey" class="view">
+    <header class="topbar"><button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Your journey</div><div class="topbar-right"></div></header>
+    <main class="page-body" id="journey-body"></main>
+  </section>
+  <!-- ============ ASK THE KB ============ -->
+  <section id="view-ask" class="view">
+    <header class="topbar"><button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Ask the Knowledge Base</div><div class="topbar-right"></div></header>
+    <main class="page-body">
+      <div class="card"><h2 class="card-title">Ask, and read the sources</h2><p>Searches the bundled Kriya Knowledge Base excerpts on this device. Answers are cited excerpts — never a chatbot, never Babaji impersonated. Initiation-only topics return a closed-door card.</p></div>
+      <input type="search" id="ask-input" class="lib-search" placeholder="e.g. What is Hong-Sau? · chakras · householder" aria-label="Ask the knowledge base">
+      <div class="opt-row" id="ask-chips" style="margin-top:10px"></div>
+      <div id="ask-results" style="margin-top:14px"></div>
+    </main>
+  </section>
+  <!-- ============ SACRED CALENDAR ============ -->
+  <section id="view-calendar" class="view">
+    <header class="topbar"><button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Sacred Calendar</div><div class="topbar-right"></div></header>
+    <main class="page-body" id="calendar-body"></main>
+  </section>
+  <!-- ============ PAYWALL ============ -->
+  <section id="view-paywall" class="view">
+    <header class="topbar"><button class="icon-btn" id="paywall-back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Premium</div><div class="topbar-right"></div></header>
+    <main class="page-body" id="paywall-body"></main>
+  </section>
   <!-- ============ INFO ============ -->
   <section id="view-info" class="view">
     <header class="topbar">
@@ -369,6 +420,20 @@
     </main>
   </section>
 
+  <!-- ============ ONBOARDING ============ -->
+  <div id="onboard-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Welcome">
+    <div class="overlay-card onboard-card">
+      <img id="onboard-emblem" class="complete-emblem" alt="Kriyaba medallion">
+      <div id="onboard-body"></div>
+    </div>
+  </div>
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav id="bottom-nav" aria-label="Main">
+    <button data-bnav="home"><svg class="ic" viewBox="0 0 24 24"><use href="#i-home"/></svg><span>Home</span></button>
+    <button data-bnav="library"><svg class="ic" viewBox="0 0 24 24"><use href="#i-book"/></svg><span>Library</span></button>
+    <button data-bnav="learn"><svg class="ic" viewBox="0 0 24 24"><use href="#i-learn"/></svg><span>Learn</span></button>
+    <button data-bnav="diary"><svg class="ic" viewBox="0 0 24 24"><use href="#i-diary"/></svg><span>Diary</span></button>
+  </nav>
   <!-- ============ CAUTION MODAL ============ -->
   <div id="caution-modal" class="overlay hidden">
     <div class="overlay-card caution-card">
@@ -398,6 +463,7 @@
 <script src="icons.js"></script>
 <script src="rig.js"></script>
 <script src="learn-data.js"></script>
+<script src="kb-data.js"></script>
 <script src="app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {

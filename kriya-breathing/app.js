@@ -18,6 +18,69 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('kb-'+k); return v===null? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('kb-'+k, JSON.stringify(v)); }catch(e){} idbPut('kv', {k, v}).catch(()=>{}); }
 };
+/* ---------------- v0.2.0: local funnel, language, theme ----------------
+   Funnel counters are local-only (this device), shown in Your Journey.
+   Nothing leaves the device. */
+function funnel(ev){
+  try{
+    const f = store.get('funnel', {});
+    f[ev] = (f[ev]||0)+1;
+    f._last = ev; f._at = Date.now();
+    store.set('funnel', f);
+  }catch(e){}
+}
+function getLang(){ return store.get('lang','en')==='hi' ? 'hi' : 'en'; }
+function setLang(l){
+  store.set('lang', l==='hi'?'hi':'en');
+  document.documentElement.lang = l==='hi'?'hi':'en';
+  if(window.Voice) Voice.voice = null;
+  renderHome(); renderHomeExtras(); paintLangToggle();
+  const v = document.querySelector('.view.active');
+  if(v && v.id==='view-learn') renderLearn();
+  if(v && v.id==='view-journey') renderJourneyView();
+}
+const HI_CUES = [
+  [/Breathe in/g,'साँस अंदर'],[/Breathe out/g,'साँस बाहर'],[/Breathe in —/g,'साँस अंदर —'],
+  [/Hold/g,'रोकें'],[/Release/g,'छोड़ें'],[/Settle in/g,'स्थिर हो जाएँ'],[/Settle/g,'स्थिर'],
+  [/stroke/g,'चरण'],[/Round/g,'चक्र'],[/Cycle/g,'चक्र'],[/Begin/g,'शुरू करें'],
+  [/Let it/g,'छोड़ दें'],[/Rest/g,'विश्राम'],[/Finish/g,'समापन'],[/deep breath/gi,'गहरी साँस'],
+  [/Through the nose/g,'नाक से'],[/sit tall/gi,'रीढ़ सीधी रखें'],[/Watch the breath/g,'साँस को देखें'],
+  [/Attention gently between the eyebrows/g,'ध्यान कोमलता से भौंहों के बीच'],
+  [/Sit tall/g,'रीढ़ सीधी रखें'],[/Let the breath flow naturally/g,'साँस को स्वाभाविक बहने दें'],
+  [/Slowly open your eyes/g,'धीरे-धीरे आँखें खोलें'],[/Carry this stillness with you/g,'यह शांति अपने साथ ले जाएँ'],
+  [/May the fruits of this practice bless all beings/g,'इस साधना का फल सभी प्राणियों के लिए मंगल हो'],
+  [/Thank you for this beautiful experience/g,'इस सुंदर अनुभव के लिए धन्यवाद'],
+  [/Babaji, be with me in this practice/g,'बाबाजी, इस साधना में मेरे साथ रहें'],
+  [/Let this sitting be an offering/g,'यह बैठक एक अर्पण हो'],[/Namaste/g,'नमस्ते'],
+  [/One long breath out/g,'एक लंबी साँस बाहर'],[/Breathe smoothly/g,'सहज साँस लें'],
+  [/Inhale/g,'साँस अंदर'],[/Exhale/g,'साँस बाहर'],[/Hum/g,'गुनगुनाएँ'],[/Gaze/g,'दृष्टि'],
+  [/Left/g,'बाएँ'],[/Right/g,'दाएँ'],[/nostril/gi,'नासिका']
+];
+function hiText(t){
+  if(getLang()!=='hi' || !t) return t;
+  let out = String(t);
+  for(const [re,rep] of HI_CUES) out = out.replace(re, rep);
+  return out;
+}
+function applyTheme(){
+  const t = store.get('theme','auto');
+  if(t==='dark'||t==='light') document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+  paintThemeToggle();
+}
+function isDarkNow(){
+  const t = store.get('theme','auto');
+  if(t==='dark') return true; if(t==='light') return false;
+  return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function paintThemeToggle(){
+  const b = $('#theme-toggle'); if(!b) return;
+  b.innerHTML = icon(isDarkNow()?'sun':'moon') + '<span>' + (isDarkNow()?'Light':'Dark') + '</span>';
+}
+function paintLangToggle(){
+  const b = $('#lang-toggle'); if(!b) return;
+  b.textContent = getLang()==='hi' ? 'हिन्दी · EN' : 'EN · हिन्दी';
+}
 let _idb = null;
 function idbOpen(){
   if(_idb) return _idb;
@@ -49,7 +112,7 @@ async function restoreFromIDB(){
   }catch(e){}
   renderJourney();
 }
-async function logHistory(entry){ try{ await idbPut('history', entry); }catch(e){} renderJourney(); renderWeekly(); }
+async function logHistory(entry){ try{ await idbPut('history', entry); }catch(e){} store.set('last-practice-at', entry.at||Date.now()); renderJourney(); renderWeekly(); }
 
 /* ---------------- Panel helpers (2026-12-12) ---------------- */
 const KB = ()=> (window.KB_LEARN && typeof window.KB_LEARN==='object') ? window.KB_LEARN : null;
@@ -87,6 +150,7 @@ function speakChunks(text){
   const next = ()=>{
     if(ttsIdx >= ttsChunks.length) return;
     const u = new SpeechSynthesisUtterance(ttsChunks[ttsIdx++]);
+    u.lang = getLang()==='hi' ? 'hi-IN' : 'en-IN';
     if(Voice.voice) u.voice = Voice.voice;
     u.rate = 0.95; u.pitch = 1.0;
     u.onend = next; u.onerror = next;
@@ -189,7 +253,148 @@ const TECHNIQUES = [
    options:[
      {key:'minutes', label:'Practice length', def:10, choices:[{v:10,t:'10 min'},{v:15,t:'15 min'},{v:20,t:'20 min'}]},
      {key:'prep', label:'Preparation', def:'yes', choices:[{v:'yes',t:'Even-count prep · 8-8-8'},{v:'no',t:'Skip prep'}]}
-   ]}
+   ]},
+ { id:'longdeep', name:'Long Deep Breathing', section:'kundalini', icon:'wave', difficulty:'Beginner',
+   tag:'The breath beneath all breaths', meta:'3 min', free:true,
+   purpose:'A slow, full inhale filling belly, ribs and chest in one wave, and a complete exhale. The tradition\'s own safe alternative whenever a stronger practice is in doubt. Slow, deliberate breathing settling stress is the part modern research supports.',
+   pattern:'Inhale slowly: belly rises, ribs widen, chest lifts — one continuous wave. Exhale slowly and completely, letting the wave recede. No count to keep; the slowness itself is the teacher.',
+   caution:'Keep the breath comfortable, never forced to maximum. Return to natural breathing if dizzy.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'ratio', phases:[{n:'Breathe in',s:6,from:0,to:1,cue:'Breathe in — <span class="gold-word">belly, ribs, chest</span>',sub:'One slow wave',say:'Breathe in. Belly, ribs, chest.'},{n:'Breathe out',s:8,from:1,to:0,cue:'Breathe out — <span class="gold-word">slowly, completely</span>',sub:'Let the wave recede',say:'Breathe out, slowly and completely.'}]},
+   options:[{key:'minutes',label:'Session length',def:3,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}]},
+ { id:'comeback', name:'Come Back to Yourself', section:'kundalini', icon:'heart', difficulty:'Beginner',
+   tag:'5-5-5 heart-mudra recentering', meta:'3 min',
+   purpose:'An in-the-moment recentering taught for the moments life knocks you off centre: hands resting at the heart, four slow breaths a minute. Start with a few rounds and add more day by day.',
+   pattern:'Sit tall, hands at the heart. Inhale 5 seconds, hold 5, exhale 5. If you are pregnant or have a heart or blood-pressure condition, use the no-hold version: 5 in, 5 out.',
+   caution:'Skip the hold if pregnant, or with a heart or blood-pressure condition. Return to natural breath if dizzy.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'ratio', phases:[{n:'Breathe in',s:5,from:0,to:1,cue:'Breathe in — <span class="gold-word">5</span>',sub:'Hands at the heart',say:'Breathe in, five.'},{n:'Hold',s:5,from:1,to:1,cue:'Hold — <span class="gold-word">5</span>',sub:'Skip the hold if it strains',say:'Hold, five.'},{n:'Breathe out',s:5,from:1,to:0,cue:'Breathe out — <span class="gold-word">5</span>',sub:'Come back to yourself',say:'Breathe out, five.'}]},
+   options:[{key:'minutes',label:'Session length',def:3,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]},{key:'hold',label:'Hold',def:'yes',choices:[{v:'yes',t:'With hold · 5-5-5'},{v:'no',t:'No-hold · 5-5'}]}]},
+ { id:'kirtankriya', name:'Kirtan Kriya', section:'kundalini', icon:'sound', difficulty:'Beginner',
+   tag:'Saa Taa Naa Maa · fingertip mudras', meta:'11 min',
+   purpose:'The five primal sounds with moving fingertip mudras — Yogi Bhajan is quoted in the tradition calling it the most important meditation in Kundalini Yoga. Saa: infinity, Taa: life, Naa: death/change, Maa: rebirth. Research claims about memory are reported as claims, not promises.',
+   pattern:'Sit tall, wrists on knees. On Saa touch thumb to index finger, Taa to middle, Naa to ring, Maa to little finger, cycling. Chant aloud, then whisper, then silently (twice as long), then whisper, then aloud. Imagine energy entering the crown and projecting through the brow point.',
+   caution:'Follow the sequence and ratios rather than improvising. No breath retention is involved. Stop if dizzy or unwell.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'mantra', syllables:['Saa','Taa','Naa','Maa'], sylSec:1, fingerCues:['thumb to index finger','thumb to middle finger','thumb to ring finger','thumb to little finger'], phases:[{n:'Chant aloud',f:1/6,say:'Chant aloud. Saa, Taa, Naa, Maa.'},{n:'Whisper',f:1/6,say:'Now whisper the mantra.'},{n:'Silent',f:2/6,say:'Now vibrate silently, within.'},{n:'Whisper',f:1/6,say:'Whisper again.'},{n:'Chant aloud',f:1/6,say:'Chant aloud to close.'}]},
+   options:[{key:'minutes',label:'Session length',def:11,choices:[{v:11,t:'11 min'},{v:12,t:'12 min'},{v:31,t:'31 min'}]}]},
+ { id:'egoeradicator', name:'Ego Eradicator', section:'kundalini', icon:'flame2', difficulty:'Intermediate',
+   tag:'Arms at 60° · fire breath', meta:'3 min',
+   purpose:'A Kundalini meditation taught to clear the mind and build radiant strength: arms raised at 60 degrees, thumbs touching, with Breath of Fire. Tradition claims it opens the lungs and heart centre; receive that as the tradition\'s claim.',
+   pattern:'Sit tall, raise the arms to 60 degrees, curl the fingertips into the pads at the base of the fingers, thumbs pointing toward each other. Breathe Breath of Fire for the round, then inhale deep, hold briefly, and lower the arms slowly. Rest between rounds.',
+   caution:'All Breath of Fire cautions apply: avoid during pregnancy and menstruation, stop if dizzy, check with a healthcare provider if you have a medical condition. Lower the arms and rest whenever shoulders tire.',
+   cautionGate:{title:'Before you begin Ego Eradicator',text:'This practice uses Breath of Fire with arms raised. Please do not practise during pregnancy or menstruation, and stop at once if dizzy. If you have a medical condition, check with your healthcare provider first. Lower your arms and rest whenever your shoulders tire.'},
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'rapid', pace:1, roundSec:60, restSec:30, cue:'Arms at <span class="gold-word">60 degrees</span> — fire breath', sub:'Thumbs toward each other · navel pumps', say:'Raise the arms to sixty degrees. Breath of Fire.'},
+   options:[{key:'minutes',label:'Session length',def:3,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:7,t:'7 min'}]}]},
+ { id:'layayoga', name:'Laya Yoga Kriya', section:'kundalini', icon:'wave', difficulty:'Intermediate',
+   tag:'Rhythmic chant with the breath', meta:'11 min',
+   purpose:'A Kundalini kriya of rhythmic chanting locked to the breath, taught to dissolve the ego\'s resistance and awaken the dormant energy. The mantra and breath move as one rhythm until the rhythm carries you.',
+   pattern:'Sit tall. Chant the mantra in rhythm with a steady breath — inhale with the first phrase, exhale with the second — keeping an even, unhurried pace. Let the sound ride the breath rather than pushing it.',
+   caution:'Keep the pace comfortable and the voice soft. Rest in silence for a minute afterwards. Stop if dizzy.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'mantra', syllables:['Ek','Ong','Kar','Sat Nam'], sylSec:1.5, phases:[{n:'Chant with breath',f:1,say:'Chant with the breath. Ek Ong Kar, Sat Nam.'}]},
+   options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:31,t:'31 min'}]}]},
+ { id:'chakra-anusandhana', name:'Chakra Anusandhana', section:'satyananda', icon:'spine', difficulty:'Beginner',
+   tag:'Exploring the spinal centres · Bihar School', meta:'9 rounds',
+   purpose:'Kriya No. 2 of the Bihar School series: locating each chakra and its frontal contact point, ascending and descending, to familiarise you with the two psychic passages used throughout the series. Preparatory — and quietly profound.',
+   pattern:'Fix awareness at mooladhara (perineum). Ascend the frontal passage, naming each point: mooladhara, swadhisthana, manipura, anahata, vishuddhi, ajna, bindu. Descend the spinal passage back down. Ascent plus descent is one round; nine rounds. Awareness keeps moving — never force concentration.',
+   caution:'Do not strain physically or mentally. If you feel nothing at a centre, nothing is wrong — maps reward patient travellers.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'awareness', points:['Mooladhara — perineum','Swadhisthana — pubic bone','Manipura — navel','Anahata — sternum','Vishuddhi — throat pit','Ajna — eyebrow centre','Bindu — top-back of head'], pointSec:6, rounds:9, say:'Chakra Anusandhana. Let awareness travel from centre to centre.'},
+   options:[{key:'minutes',label:'Session length',def:5,choices:[{v:5,t:'5 min · 9 rounds'},{v:11,t:'11 min · slower'}]}]},
+ { id:'trataka', name:'Trataka', section:'classical', icon:'eye', difficulty:'Beginner',
+   tag:'Steady gazing · classical shat-kriya', meta:'5 min',
+   purpose:'Steady gazing at a fixed point — traditionally a candle flame — until the eyes water slightly, then closing the eyes and holding the after-image. Taught to steady attention and rest the wandering eyes. Here a soft point of light replaces the flame.',
+   pattern:'Gaze softly at the point of light without blinking, for as long as is comfortable. When the eyes ask, close them and watch the after-image at the brow. Rest, then gaze again. Never stare hard — the gaze is steady, not strained.',
+   caution:'Skip with eye conditions, recent eye surgery, or if gazing brings headache. Blink whenever you need to — comfort over duration, always.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'gaze', gazeSec:45, restSec:30, point:'light', say:'Trataka. Gaze softly at the point of light. Blink whenever you need to.'},
+   options:[{key:'minutes',label:'Session length',def:5,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}]},
+ { id:'shambhavi', name:'Shambhavi Practice', section:'satyananda', icon:'eye', difficulty:'Intermediate',
+   tag:'Brow-point gazing · Bihar School', meta:'7 min',
+   purpose:'Shambhavi, Kriya No. 12 of the Bihar School series, turns the gaze toward the eyebrow centre — the seat of attention — holding awareness at ajna while the breath flows naturally. The gaze is gentle, never crossed or strained.',
+   pattern:'Close the eyes and let the gaze rest upward toward the point between the eyebrows, without crossing the eyes or straining them. Rest attention there while the breath flows naturally. Release the gaze whenever it tires, then return.',
+   caution:'Never strain or cross the eyes. Release at once if there is eye pain or headache. Skip with eye conditions.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'gaze', gazeSec:60, restSec:20, point:'brow', say:'Shambhavi. Let the gaze rest gently toward the brow point. Never strain.'},
+   options:[{key:'minutes',label:'Session length',def:7,choices:[{v:5,t:'5 min'},{v:7,t:'7 min'},{v:11,t:'11 min'}]}]},
+ { id:'sushumna-darshan', name:'Sushumna Darshan', section:'satyananda', icon:'spine', difficulty:'Intermediate',
+   tag:'Drawing the centres — the spine seen from within', meta:'15 min',
+   purpose:'Breath and awareness are unrelated in this kriya: breathe normally while you build each centre as if drawing with a pencil, then see all the centres at one glance.',
+   pattern:'Build mooladhara as a square with triangle and four petals, swadhisthana as a crescent circle of six petals, manipura as a fiery triangle of ten, anahata as two interlaced triangles of twelve, vishuddhi as a nectar drop of sixteen, ajna as an Om of two petals, bindu as a crescent with a tiny circle, and sahasrara as a thousand-petalled circle. Finally, rest with the whole spine in view.',
+   caution:'Do not link the breath to the drawing. If a centre will not form, rest awareness at its place and move on — the drawing is an offering, not a test.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'awareness', points:['Mooladhara — square, triangle, four petals','Swadhisthana — crescent circle, six petals','Manipura — fiery triangle, ten petals','Anahata — two interlaced triangles, twelve petals','Vishuddhi — nectar drop, sixteen petals','Ajna — Om in a circle, two petals','Bindu — crescent with a tiny circle','Sahasrara — a thousand petals','All the centres at one glance'], pointSec:20, rounds:1, say:'Sushumna Darshan. Build each centre as if drawing with a pencil. Breathe normally.'},
+   options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
+ { id:'prana-ahuti', name:'Prana Ahuti', section:'satyananda', icon:'sparkle', difficulty:'Beginner',
+   tag:'The offering — prana received at the crown', meta:'11 min',
+   purpose:'Feel the soft touch of a divine hand resting on your head, infusing subtle prana into body and mind; the prana travels down from sahasrara through the spinal passage to mooladhara. Receive whatever comes — coolness, warmth, light, or quiet — without grasping.',
+   pattern:'Sit with eyes closed, breathing normally. Feel a hand resting on your head. Let the current flow down the spine to mooladhara, then rest. The offering is received once; do not wait to experience it a second time.',
+   caution:'Whatever you feel — or do not feel — is received without grasping. Sensations are the tradition’s description, not a requirement.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'awareness', points:['Feel a hand resting on your head','Let the current flow down the spine','Down to mooladhara — then rest'], pointSec:35, rounds:1, say:'Prana Ahuti. Feel a hand resting on your head. Let the current flow down the spine.'},
+   options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
+ { id:'swaroopa-darshan', name:'Swaroopa Darshan', section:'satyananda', icon:'lotus', difficulty:'Beginner',
+   tag:'Steady as a rock — the body stills, the breath remains', meta:'11 min',
+   purpose:'Become aware of the physical body, completely motionless, steady like a rock. Then watch the natural breath while the body stays steady. Stillness itself becomes the object.',
+   pattern:'Sit so still that stillness itself becomes the object. Adjust once at the start, then let the body be. Watch the breath flow while the body remains steady.',
+   caution:'If discomfort becomes pain, move gently and re-settle — steadiness is never punishment.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'awareness', points:['The body is steady, like a rock','Watch the breath flow'], pointSec:45, rounds:1, say:'Swaroopa Darshan. The body is steady, like a rock. Watch the breath flow.'},
+   options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
+ { id:'golden-egg', name:'Dhyana — The Golden Egg', section:'satyananda', icon:'sparkle', difficulty:'Intermediate',
+   tag:'Light taking form — the closing meditation', meta:'15 min',
+   purpose:'The final kriya of the Satyananda series: your astral body as a single point of light becomes a golden egg, luminous yet giving off no rays, then expands into your own shape made of glowing light. Rest in this meditation.',
+   pattern:'See a point of light. The light becomes a golden egg. The egg expands into light, taking your own shape. Rest in this meditation; the series ends here.',
+   caution:'Let the image arise rather than forcing it — a point of light is enough to begin.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'awareness', points:['See a point of light','The light becomes a golden egg','The egg expands into light'], pointSec:45, rounds:1, say:'See a point of light. The light becomes a golden egg.'},
+   options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
+ { id:'utthan', name:'Utthan', section:'satyananda', icon:'spine', difficulty:'Intermediate',
+   tag:'The rising — the coiled energy stirs at the base', meta:'11 min',
+   purpose:'Awareness rests at mooladhara: visualise a dark shivalingam circled by a red baby snake. The snake tries to uncoil upward through sushumna, tail fixed at the base while head and body rise and fall back. Breathe normally throughout; this is visualisation, not force.',
+   pattern:'See the coiled snake at the base. The snake tries to rise, and falls back. Rest at the base. The tradition teaches that after some time the body may contract, followed by bliss — receive that as the tradition’s description.',
+   caution:'If the imagery feels intense, open the eyes, breathe slowly, and rest — return another day.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'awareness', points:['See the coiled snake at the base','The snake tries to rise'], pointSec:50, rounds:1, say:'Utthan. See the coiled snake at the base. Breathe normally.'},
+   options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
+ { id:'om-japa', name:'Om Japa in the Chakras', section:'lahiri', icon:'sound', difficulty:'Intermediate',
+   tag:'Om at each centre — Lahiri’s published mental practice', meta:'15 min',
+   purpose:'From the published Lahiri-tradition sources: rest awareness at each centre in turn — mooladhara to sahasrara — repeating Om mentally at each, with attention finally steady at the brow centre. The breath is left natural; this is mental japa, not breath control.',
+   pattern:'Repeat Om mentally at mooladhara, swadhisthana, manipura, anahata, vishuddhi, ajna, bindu and sahasrara. Then rest in the stillness after practice — the sources suggest ten to twenty minutes of Paravastha.',
+   caution:'The caution in the sources is about correctness of focus, never force. If you notice yourself controlling the breath, simply return to the Om.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'awareness', points:['Om — Mooladhara','Om — Swadhisthana','Om — Manipura','Om — Anahata','Om — Vishuddhi','Om — Ajna','Om — Bindu','Om — Sahasrara'], pointSec:12, rounds:3, say:'Om Japa in the Chakras. Repeat Om mentally at each centre. Let the breath stay natural.'},
+   options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
+ { id:'vipareeta-karani', name:'Vipareeta Karani', section:'satyananda', icon:'wave', difficulty:'Intermediate',
+   tag:'Legs raised, breath flowing upward — supported', meta:'5 min',
+   purpose:'The first kriya of the Satyananda series, in its supported modern form: lie on your back with legs raised and supported, trunk inclined, chin free of the chest. On the inhalation, feel the current flowing up from manipura to vishuddhi; exhale as comfortably as you wish. No breath hold.',
+   pattern:'Lie back with legs raised and supported by a wall or cushions. Breathe in and feel the current rise to the throat. Breathe out slowly and completely. Come down slowly and rest on your back.',
+   caution:'Avoid inversions with uncontrolled blood pressure, glaucoma, neck problems, or pregnancy. The neck stays free and the chin never presses the chest.',
+   cautionGate:{title:'Before you begin Vipareeta Karani',text:'This supported inversion is not for uncontrolled blood pressure, glaucoma, neck problems, or pregnancy. Keep the chin free of the chest, breathe without holding, and come down slowly. Stop if dizzy.'},
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'ratio', phases:[{n:'Breathe in',s:5,from:0,to:1,cue:'Breathe in — <span class="gold-word">current rises to the throat</span>',sub:'From manipura to vishuddhi · no hold',say:'Breathe in. Feel the current rise to the throat.'},{n:'Breathe out',s:6,from:1,to:0,cue:'Breathe out — <span class="gold-word">slowly, completely</span>',sub:'No fixed passage on the exhale',say:'Breathe out, slowly and completely.'}]},
+   options:[{key:'minutes',label:'Session length',def:5,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}]},
+ { id:'sitkari', name:'Sitkari Pranayama', section:'kundalini', icon:'sitali', difficulty:'Beginner',
+   tag:'The cooling breath through the teeth', meta:'26 breaths',
+   purpose:'Sitkari is Sitali’s companion for those who cannot curl the tongue: sip the air in through gently clenched teeth, feeling its coolness, then close the mouth and breathe out through the nose. Counted breaths — 26 to begin.',
+   pattern:'Teeth gently clenched, lips parted just enough to sip. Sip the air in slowly, close the mouth, and breathe out through the nose. Counted in breaths, exactly as the published Kundalini sources dose the cooling breaths.',
+   caution:'Keep every sip slow; never gasp. Avoid cooling breaths in very cold weather or with respiratory irritation. Stop if dizzy.',
+   art:'neutral', heroPos:'center 20%',
+   options:[
+     {key:'breaths', label:'Breaths', def:26, choices:[{v:13,t:'13 breaths · short'},{v:26,t:'26 breaths'},{v:52,t:'52 breaths · long'}]},
+     {key:'form', label:'Form', def:'sitkari', choices:[{v:'sitkari',t:'Sitkari · through teeth'}]}
+   ]},
+ { id:'meditation-basics', name:'Meditation Basics', section:'yogananda', icon:'lotus', difficulty:'Beginner',
+   tag:'SRF’s public foundation — pray, release tension, watch the breath', meta:'10 min',
+   purpose:'The public beginner sequence of the Yogananda path: settle into the meditation posture, offer a prayer from the heart, cast off tension by tensing and releasing the whole body, then simply watch the natural breath with attention between the eyebrows.',
+   pattern:'Offer a prayer from the heart. Inhale while tensing the whole body and clenching the fists; relax everything at once. Repeat three times. Then watch the natural breath — do not control it — and rest in stillness.',
+   caution:'Tense only as much as is comfortable; with injuries, tense gently or simply breathe and release. Sit on a straight, armless chair with feet flat, or cross-legged on a cushion.',
+   art:'neutral', heroPos:'center 20%',
+   engine:{type:'ratio', phases:[{n:'Tense',s:5,from:0,to:1,cue:'Inhale — <span class="gold-word">tense the whole body</span>',sub:'Tense only as much as is comfortable',say:'Tense the whole body.'},{n:'Relax',s:6,from:1,to:0,cue:'Relax — <span class="gold-word">everything at once</span>',sub:'Let the breath go',say:'Relax everything at once.'},{n:'Watch',s:11,from:0,to:0.35,cue:'Watch the <span class="gold-word">natural breath</span>',sub:'Attention between the eyebrows · do not control it',say:'Watch the natural breath.'}]},
+   options:[{key:'minutes',label:'Session length',def:10,choices:[{v:5,t:'5 min'},{v:10,t:'10 min'},{v:15,t:'15 min'}]}]}
+
 ];
 
 const INFO = [
@@ -220,7 +425,15 @@ function show(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   $('#view-'+view).classList.add('active');
   window.scrollTo(0,0);
-  if(view==='home') renderHomeExtras();
+  document.body.classList.toggle('in-session', view==='session');
+  document.querySelectorAll('#bottom-nav button').forEach(b=>{
+    const map={home:'home',library:'library',learn:'learn',diary:'diary',lesson:'learn',talk:'learn',detail:'home',silence:'home',routines:'library',together:'library',posture:'library',journey:'home',ask:'learn',calendar:'home',paywall:'home',info:'home'};
+    b.classList.toggle('on', b.dataset.bnav===(map[view]||'home'));
+  });
+  if(view==='home'){ renderTodaySitting(); renderSacredStrip(); renderWinback(); renderSunday(); renderHomeExtras(); }
+  if(view==='journey') renderJourneyView();
+  if(view==='ask') renderAsk();
+  if(view==='calendar') renderCalendar();
   if(view==='diary'){ renderDiary(); renderPresenceSettings(); }
   if(view==='routines') renderRoutines();
   if(view==='learn') renderLearn();
@@ -232,14 +445,16 @@ document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()
 
 /* ---------------- Home ---------------- */
 function renderHome(){
-  $('#hero-img').src = ART.hero;
+  const hi=$('#hero-img'); if(hi) hi.src = ART.hero;
   $('#emblem-img').src = ART.emblem;
   $('#complete-emblem').src = ART.emblem;
   $('#moon-banner-img').src = ART.banner;
   const host = $('#home-lists'); host.innerHTML='';
   const sections = [
     {key:'kundalini', title:'Kundalini Kriyas', sub:'3HO · Yogi Bhajan tradition'},
-    {key:'yogananda', title:'The Yogananda Path', sub:'SRF · Ananda lineage'}
+    {key:'yogananda', title:'The Yogananda Path', sub:'SRF · Ananda lineage'},
+    {key:'satyananda', title:'Bihar School Kriyas', sub:'Satyananda · Kundalini Tantra'},
+    {key:'classical', title:'Classical Breaths', sub:'Hatha texts · published openly'}
   ];
   for(const sec of sections){
     const h = document.createElement('div');
@@ -268,6 +483,7 @@ function renderHome(){
   const age = ((Date.now() - Date.UTC(2000,0,6,18,14)) / 864e5) % 29.53059;
   if (age > 13.7 && age < 15.9) $('#moon-banner').classList.remove('hidden');
   renderJourney();
+  renderTodaySitting(); renderSacredStrip(); renderWinback(); renderSunday();
   renderHomeExtras();
 }
 $('#moon-banner').addEventListener('click',()=>openDetail('antarnaad'));
@@ -279,13 +495,18 @@ function renderHomeExtras(){
   // Daily Kriyaba quote (changes at midnight)
   const kb = KB();
   if(kb && Array.isArray(kb.quotes) && kb.quotes.length){
-    const q = kb.quotes[dayOfYear(new Date()) % kb.quotes.length];
+    const qi = dayOfYear(new Date()) % kb.quotes.length;
+    const q = kb.quotes[qi];
     if(q && (q.text || q.quote)){
+      const hiQ = (getLang()==='hi' && Array.isArray(kb.quotesHi) && kb.quotesHi[qi]) ? kb.quotesHi[qi] : null;
       const card = document.createElement('div'); card.className='card quote-card';
       card.innerHTML = `<div class="quote-cat">${esc(q.category||'Daily guidance')}</div>
-        <p class="quote-text">“${esc(q.text||q.quote)}”</p>
-        <p class="quote-by">— Kriyaba</p>`;
+        <p class="quote-text">“${esc(hiQ || q.text || q.quote)}”</p>
+        <p class="quote-by">— Kriyaba</p>
+        <button class="btn-ghost small" id="quote-share" style="margin-top:10px">${icon('share')} Share blessing</button>`;
       host.appendChild(card);
+      const sb = card.querySelector('#quote-share');
+      if(sb) sb.addEventListener('click',()=>shareBlessing({quote: hiQ || q.text || q.quote}));
     }
   }
   const cards = [
@@ -294,7 +515,11 @@ function renderHomeExtras(){
     { icon:'lotus', name:'Sit in Silence', tag:'Silent sitting with Babaji · 5–60 min', go:()=>openSilence() },
     { icon:'spine', name:'Sadhana routines', tag:'Morning & evening sequences, one tap', go:()=>show('routines') },
     { icon:'jyotimudra', name:'Learn', tag:'A gentle path, lesson by lesson', go:()=>show('learn') },
-    { icon:'mahamudra', name:'Your diary', tag:'Reflections from your sittings', go:()=>show('diary') }
+    { icon:'mahamudra', name:'Your diary', tag:'Reflections from your sittings', go:()=>show('diary') },
+    { icon:'search', name:'Ask the Knowledge Base', tag:'Cited answers from the bundled KB', go:()=>show('ask') },
+    { icon:'calendar', name:'Sacred Calendar', tag:'Ekadashi · full moon · guru days', go:()=>show('calendar') },
+    { icon:'heart', name:'Your journey', tag:'Plan, Sankalpa, stats & settings', go:()=>show('journey') },
+    { icon:'sparkle', name:'Premium', tag:'Depth, never dignity · daily sitting stays free', go:()=>openPaywall('home', null) }
   ];
   for(const c of cards){
     const b = document.createElement('button'); b.className='home-card-row';
@@ -356,10 +581,10 @@ function openDetail(id){
   currentOpts = {}; t.options.forEach(o=>currentOpts[o.key]=o.def);
   $('#detail-name').textContent = t.name;
   $('#detail-title').textContent = t.name;
-  $('#detail-eyebrow').textContent = t.section==='kundalini' ? 'KUNDALINI KRIYAS' : 'THE YOGANANDA PATH';
+  $('#detail-eyebrow').textContent = ({kundalini:'KUNDALINI KRIYAS',yogananda:'THE YOGANANDA PATH',satyananda:'BIHAR SCHOOL KRIYAS',classical:'CLASSICAL BREATHS'})[t.section] || 'KRIYA BREATHING';
   const img = $('#detail-img'); img.src = ART[t.art] || ART.neutral; img.style.objectPosition = t.heroPos || 'center 20%';
   $('#detail-chips').innerHTML =
-    `<span class="chip">${t.difficulty}</span><span class="chip">${t.meta}</span><span class="chip plain">${t.section==='kundalini'?'Kundalini Kriyas':'The Yogananda Path'}</span>`;
+    `<span class="chip">${t.difficulty}</span><span class="chip">${t.meta}</span><span class="chip plain">${({kundalini:'Kundalini Kriyas',yogananda:'The Yogananda Path',satyananda:'Bihar School',classical:'Classical'})[t.section]||''}</span>${isPremiumTech(t)? '<span class="chip">Premium</span>' : '<span class="chip plain">Free</span>'}`;
   $('#detail-purpose').textContent = t.purpose;
   $('#detail-pattern').textContent = t.pattern;
   $('#detail-caution').innerHTML = '<strong>Take care —</strong> ' + t.caution;
@@ -398,7 +623,29 @@ function openDetail(id){
     }
     g.appendChild(row); host.appendChild(g);
   }
+  // Guidance fade (guided → fading → silent as the practitioner matures)
+  {
+    const g = document.createElement('div'); g.className='opt-group';
+    g.innerHTML = `<div class="opt-label">Guidance</div>`;
+    const row = document.createElement('div'); row.className='opt-row';
+    const cur = store.get('guidance-'+t.id, 'guided');
+    currentOpts.guidance = cur;
+    for(const c of [{v:'guided',t:'Guided'},{v:'fading',t:'Fading'},{v:'silent',t:'Silent'}]){
+      const b = document.createElement('button'); b.className='opt-btn'+(c.v===cur?' sel':''); b.textContent=c.t;
+      b.addEventListener('click',()=>{ currentOpts.guidance=c.v; store.set('guidance-'+t.id, c.v); row.querySelectorAll('.opt-btn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
+      row.appendChild(b);
+    }
+    const hint = document.createElement('p'); hint.className='scale-hint';
+    hint.textContent = guidanceSuggestion(t.id);
+    g.appendChild(row); g.appendChild(hint); host.appendChild(g);
+  }
   show('detail');
+}
+function guidanceSuggestion(id){
+  const n = store.get('tech-count-'+id, 0);
+  if(n>=8) return 'You have sat with this practice '+n+' times — Silent guidance may suit you now. The choice is always yours.';
+  if(n>=4) return 'You have sat with this practice '+n+' times — Fading guidance lets the voice rest a little.';
+  return 'Guided speaks every phase for eyes-closed practice. As sittings accumulate, Fading and Silent let the voice rest.';
 }
 /* Posture & preparation (panel J3) */
 const POSTURE = {
@@ -409,7 +656,24 @@ const POSTURE = {
   satkriya:'Rock Pose: kneel and sit on your heels, with a cushion under the ankles if the knees complain. Arms overhead hugging the ears, fingers interlaced, index fingers pointing up. Eyes closed, focus at the brow point.',
   oneminute:'Sit very tall and still. The hold must always feel soft — release it early the moment it strains. Stillness matters more than the count.',
   breathoffire:'Sit tall, chest slightly lifted. The navel does the work — practise the gentle rehearsal first and keep the face and shoulders relaxed.',
-  hongsau:'Sit erect with the spine straight, eyes closed, gaze gently lifted to the point between the eyebrows. Hands rest in the lap, palms upturned. Do not control the breath — only watch it.'
+  hongsau:'Sit erect with the spine straight, eyes closed, gaze gently lifted to the point between the eyebrows. Hands rest in the lap, palms upturned. Do not control the breath — only watch it.',
+  longdeep:'Place one hand on the belly and one on the chest at first, so you can feel the wave: belly, ribs, chest. Then rest the hands in the lap and let the wave continue on its own.',
+  comeback:'Hands resting at the heart, palms together or one over the other. Sit tall and let the heart be the anchor of attention for the whole practice.',
+  kirtankriya:'Easy Pose, straight spine, light neck lock. Wrists rest on the knees, arms straight, hands in Gyan Mudra to begin. Eyes closed, attention at the brow point. Touch each fingertip with firm, gentle pressure.',
+  egoeradicator:'Sit tall. Raise the arms to 60 degrees, fingertips curled into the pads at the base of the fingers, thumbs pointing toward each other. Lower the arms and rest whenever the shoulders tire.',
+  layayoga:'Sit tall with the hands in the lap. Let the chant be soft enough that the breath leads and the voice follows.',
+  'chakra-anusandhana':'Sit in a meditative posture, eyes open or softly closed, body relaxed. Awareness keeps moving from centre to centre — concentration is not forced.',
+  trataka:'Sit at a comfortable distance from the point of light, spine tall, eyes level with the point. Blink whenever you need to — comfort over duration.',
+  shambhavi:'Sit tall, eyes closed. Let the gaze rest upward toward the brow point without crossing or straining the eyes. Release the gaze whenever it tires.',
+  'sushumna-darshan':'Sit tall, eyes closed, breathing completely normal. Build each centre as if drawing with a pencil; if a centre will not form, rest awareness at its place and move on.',
+  'prana-ahuti':'Sit tall and soft, eyes closed, breath completely natural. Receive whatever comes — coolness, warmth, light, or quiet — without grasping.',
+  'swaroopa-darshan':'Sit so still that stillness itself becomes the object. Adjust once at the start, then let the body be; move gently if discomfort becomes pain.',
+  'golden-egg':'Sit tall, eyes closed. Let the image arise rather than forcing it — a point of light is enough to begin.',
+  'utthan':'Sit tall, eyes closed, breathing normal and unrelated to the image. If the imagery feels intense, open the eyes, breathe slowly, and rest.',
+  'om-japa':'Sit tall with attention held gently at each centre in turn. The breath stays natural throughout — correctness of focus, never force.',
+  'vipareeta-karani':'Lie on your back with legs supported by a wall or cushions. The neck stays free and the chin never presses the chest. Come down slowly and rest.',
+  sitkari:'Teeth gently clenched, lips parted just enough to sip. Keep the jaw and shoulders soft; the sip should feel cool, never forced.',
+  'meditation-basics':'Sit on a straight, armless chair with feet flat, or cross-legged on a cushion. Spine erect, hands palms-up where thighs meet abdomen. Tense only as much as is comfortable.' 
 };
 function postureHTML(id){
   return `<p>Sit tall, spine straight but not rigid. Hands rest in the lap or in a comfortable mudra, chin slightly tucked, shoulders soft. Take a moment to settle before you begin.</p>
@@ -432,8 +696,8 @@ function effectiveOpts(t, opts){
 }
 $('#detail-start').addEventListener('click',()=>{
   const t = currentTech; if(!t) return;
-  if(t.cautionGate && !store.get('caution-'+t.id, false)){ openCaution(t); return; }
-  startSession(t, effectiveOpts(t, currentOpts));
+  const go = ()=>{ if(t.cautionGate && !store.get('caution-'+t.id, false)){ openCaution(t); return; } startSession(t, effectiveOpts(t, currentOpts)); };
+  premiumGate(t, go);
 });
 
 /* ---------------- Info pages ---------------- */
@@ -505,13 +769,18 @@ const Voice = {
   pick(){
     if(!this.ok || this.voice) return;
     const vs = speechSynthesis.getVoices();
-    this.voice = vs.find(v=>/^en[-_]IN/i.test(v.lang)) || vs.find(v=>/^en[-_]GB/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || vs[0] || null;
+    if(getLang()==='hi'){
+      this.voice = vs.find(v=>/^hi[-_]IN/i.test(v.lang)) || vs.find(v=>/^hi/i.test(v.lang)) || vs.find(v=>/^en[-_]IN/i.test(v.lang)) || vs[0] || null;
+    } else {
+      this.voice = vs.find(v=>/^en[-_]IN/i.test(v.lang)) || vs.find(v=>/^en[-_]GB/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || vs[0] || null;
+    }
   },
   say(text, opts){
     if(!voiceOn || !this.ok || !text) return;
     try{
       this.pick();
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(hiText(text));
+      u.lang = getLang()==='hi' ? 'hi-IN' : 'en-IN';
       if(this.voice) u.voice = this.voice;
       u.rate = (opts && opts.rate) || 0.92; u.pitch = 1.0;
       u.volume = (opts && opts.volume != null) ? opts.volume : 1;
@@ -538,11 +807,12 @@ const SE = {
   lastPhase:'', wakeLock:null, level:0, target:0, dLevel:0, auraBoost:0,
   lastFrame:0, sessionSec:0, autoPaused:false, glowOverride:{}
 };
-function setPill(text, gold){ const p=$('#phase-pill'); if(p.textContent!==text) p.textContent=text; p.classList.toggle('gold', !!gold); }
+function setPill(text, gold){ const p=$('#phase-pill'); const t=hiText(text); if(p.textContent!==t) p.textContent=t; p.classList.toggle('gold', !!gold); }
 function setCue(main, sub){
   const m = $('#cue-main'), s = $('#cue-sub');
-  if(m.innerHTML !== (main||'')) m.innerHTML = main||'';
-  if(s.innerHTML !== (sub||'')) s.innerHTML = sub||'';
+  const mm = hiText(main||''), ss = hiText(sub||'');
+  if(m.innerHTML !== mm) m.innerHTML = mm;
+  if(s.innerHTML !== ss) s.innerHTML = ss;
 }
 function setProgress(f){ const v=(Math.max(0,Math.min(1,f))*100).toFixed(1)+'%';
   $('#hairline-fill').style.width = v; }
@@ -660,7 +930,7 @@ function pokeChrome(){
   const v = $('#view-session'); if(!v) return;
   v.classList.remove('chrome-hidden');
   clearTimeout(chromeTimer);
-  chromeTimer = setTimeout(()=>{ if(SE.active && !SE.paused) v.classList.add('chrome-hidden'); }, 3200);
+  chromeTimer = setTimeout(()=>{ if(SE.active && !SE.paused) v.classList.add('chrome-hidden'); }, 4000);
 }
 $('#view-session').addEventListener('pointerdown', pokeChrome);
 
@@ -680,6 +950,9 @@ function startSession(tech, opts){
   audio(); // unlock on user gesture
   SE.tech = tech; SE.active = true; SE.paused=false; SE.autoPaused=false; SE.pausedTotal=0; SE.lastPhase='';
   SE.sessionSec = 0; SE.glowOverride = {}; SE.clockStarted = false;
+  SE.guidance = (opts && opts.guidance) || store.get('guidance-'+tech.id, 'guided');
+  SE.speakCount = 0;
+  funnel('session_started');
   clearTimeout(SE.darshanTimer); $('#darshan-overlay').classList.add('hidden');
   $('#session-name').textContent = tech.name;
   $('#complete-overlay').classList.add('hidden');
@@ -759,7 +1032,7 @@ function finishSession(){
   const stats = SE.plan.stats ? SE.plan.stats() : '';
   const tech = SE.tech, secs = Math.round(SE.sessionSec);
   stopSession(false);
-  if(tech && tech.id !== 'ldb') logHistory({tech: tech.id, name: tech.name, seconds: secs, at: Date.now()});
+  if(tech && tech.id !== 'ldb'){ logHistory({tech: tech.id, name: tech.name, seconds: secs, at: Date.now()}); store.set('tech-count-'+tech.id, store.get('tech-count-'+tech.id,0)+1); store.set('last-practice-at', Date.now()); funnel('session_completed'); }
   // Routine chain: transition to the next segment instead of completing
   if(ROUTINE.active){
     ROUTINE.elapsedSec += secs;
@@ -790,6 +1063,10 @@ function showComplete(o){
   $('#complete-stats').textContent = o.stats||'';
   pendingReflect = { techName: o.techName||'Practice', seconds: o.seconds||0 };
   $('#reflect-text').value=''; $('#reflect-saved').classList.add('hidden');
+  const mqEl=$('#mirror-q'); if(mqEl){ mqEl.classList.add('hidden'); mqEl.textContent=''; }
+  const armSt=$('#chain-arm-status'); if(armSt) armSt.textContent = store.get('tomorrow-arm',null) ? 'Tomorrow is armed. Rest now.' : '';
+  const shSt=$('#chain-share-status'); if(shSt) shSt.textContent='';
+  checkSankalpaOffering();
   show('session');
   $('#complete-overlay').classList.remove('hidden');
 }
@@ -797,7 +1074,11 @@ $('#reflect-save').addEventListener('click',()=>{
   const note = $('#reflect-text').value.trim();
   if(!note){ $('#reflect-text').focus(); return; }
   saveDiary({ techName: pendingReflect? pendingReflect.techName : 'Practice', seconds: pendingReflect? pendingReflect.seconds : 0, note });
+  funnel('diary_saved');
   $('#reflect-saved').classList.remove('hidden');
+  const mq = mirrorQuestion(note, null);
+  const mqEl = $('#mirror-q');
+  if(mqEl){ mqEl.textContent = mq; mqEl.classList.remove('hidden'); }
 });
 function setPaused(paused){
   if(!SE.active) return;
@@ -809,13 +1090,28 @@ function setPaused(paused){
 $('#pause-btn').addEventListener('click',()=>setPaused(!SE.paused));
 $('#end-btn').addEventListener('click',()=>{ cancelRoutine(); stopSession(true); });
 $('#session-back').addEventListener('click',()=>{ cancelRoutine(); stopSession(true); });
-$('#complete-done').addEventListener('click',()=>{ $('#complete-overlay').classList.add('hidden'); show('home'); });
+$('#complete-done').addEventListener('click',()=>{
+  $('#complete-overlay').classList.add('hidden');
+  const done = store.get('sessions-completed-total',0)+1;
+  store.set('sessions-completed-total', done);
+  if(done===3 && !store.get('paywall-after-3rd-shown', false)){
+    store.set('paywall-after-3rd-shown', true);
+    openPaywall('after3', ()=>show('home'));
+    return;
+  }
+  show('home');
+});
 $('#transition-end').addEventListener('click',()=>{ cancelRoutine(); $('#routine-transition').classList.add('hidden'); show('routines'); });
 
 /* shared helpers for factories */
 const api = {
   setPill, setCue, setRoundLabel, bell, chime,
-  speak(text, opts){ Voice.say(text, opts); },
+  speak(text, opts){
+    const g = SE.guidance || 'guided';
+    if(g==='silent') return;
+    if(g==='fading'){ SE.speakCount = (SE.speakCount||0)+1; if(SE.speakCount > 6) return; }
+    Voice.say(text, opts);
+  },
   setFigure(v){ SE.target = Math.max(0, Math.min(1, v)); },
   setAura(v){ SE.auraBoost = Math.max(SE.auraBoost||0, v); },
   rig: { // null-safe rig controls for factories; a glow point a factory drives
@@ -1037,6 +1333,8 @@ FACTORIES.sitali = function(opts, api){
     }
   };
 };
+
+FACTORIES.sitkari = FACTORIES.sitali;
 
 /* ---------- One-Minute Breath — triple arc AROUND the figure (U2) ---------- */
 FACTORIES.oneminute = function(opts, api){
@@ -1301,7 +1599,7 @@ FACTORIES.antarnaad = function(opts, api){
 
 /* ---------- Hong-Sau ---------- */
 FACTORIES.hongsau = function(opts, api){
-  const PREP = opts.prep==='yes' ? 144 : 0, PRAC = opts.minutes*60, END = 18, STILL = 300;
+  const PREP = opts.prep==='yes' ? 144 : 0, PRAC = opts.minutes*60, END = 18, STILL = (opts.stillSec!=null? opts.stillSec : 300);
   let phase = PREP? 'prep':'calibrate', phaseStart = 0, taps = [], cycleLen = 5.2;
   let wavePath=null, hongEl=null, sauEl=null, host=null, finished=false, lastSeg='', hsCycles=0;
   function setPhase(p, el){ phase=p; phaseStart=el; SE.lastPhase=''; chime(); }
@@ -1417,6 +1715,171 @@ FACTORIES.hongsau = function(opts, api){
   };
 };
 
+
+/* ================= Generic engine for the v0.2.0 technique wave =================
+   One factory drives ratio / mantra / awareness / rapid / gaze
+   practices from each technique's `engine` config, on the same breath
+   clock (api.setFigure) as the hand-built factories. */
+function genericFactory(tech){
+  return function(opts, api){
+    const E = tech.engine || {type:'ratio', phases:[{n:'Breathe in',s:4,from:0,to:1,cue:'Breathe in',say:'Breathe in.'},{n:'Breathe out',s:4,from:1,to:0,cue:'Breathe out',say:'Breathe out.'}]};
+    const total = (opts.minutes||5)*60;
+    const SETTLE = 10, FIN = 8;
+    let lastKey='', cycles=0, counterEl=null, subEl=null, chipsEl=null, pointEl=null;
+    const spoken = new Set();
+    const speakOnce=(k,t)=>{ if(!spoken.has(k)){ spoken.add(k); api.speak(t); } };
+    function phases(){
+      let ph = (E.phases||[]).slice();
+      if(opts.hold==='no') ph = ph.filter(x=>!/^Hold/i.test(x.n));
+      return ph;
+    }
+    function phaseAt(el){
+      const ph = phases();
+      const cyc = ph.reduce((a,x)=>a+x.s,0) || 8;
+      const ct = el % cyc;
+      let acc=0;
+      for(let i=0;i<ph.length;i++){
+        if(ct < acc+ph[i].s) return {p:ph[i], idx:i, f:(ct-acc)/ph[i].s, cyc, ct};
+        acc += ph[i].s;
+      }
+      return {p:ph[0], idx:0, f:0, cyc, ct:0};
+    }
+    function mantraPhaseAt(frac){
+      const ph = E.phases||[{n:'Chant',f:1}];
+      let acc=0;
+      for(let i=0;i<ph.length;i++){ if(frac < acc+ph[i].f) return {p:ph[i], idx:i}; acc+=ph[i].f; }
+      return {p:ph[ph.length-1], idx:ph.length-1};
+    }
+    return {
+      setup(){
+        const z = api.scene(`<div class="sc-mid">
+          <div class="still-dot" id="gen-point" style="display:none"></div>
+          <div class="ring-num" id="gen-counter"></div>
+          <div class="ring-word" id="gen-sub"></div>
+          <div class="chips-words" id="gen-chips" style="margin-top:14px"></div>
+        </div>`);
+        counterEl = z.querySelector('#gen-counter'); subEl = z.querySelector('#gen-sub');
+        chipsEl = z.querySelector('#gen-chips'); pointEl = z.querySelector('#gen-point');
+        if(E.type==='gaze' && E.point==='light' && pointEl) pointEl.style.display='';
+        if(E.type==='mantra' && chipsEl){
+          chipsEl.innerHTML = (E.syllables||[]).map((w,i)=>`<span class="word-chip" data-i="${i}">${esc(w)}</span>`).join('');
+        }
+      },
+      total:()=>total, progress:el=>el/total, isDone:el=>el>=total,
+      stats:()=>`${opts.minutes} minutes · ${cycles} cycles`,
+      tick(el){
+        if(el < SETTLE){
+          const ph=(el%5)/5, lvl=ph<0.5?ph*2:2-ph*2;
+          api.setPill('Settle', false); api.setFigure(lvl*0.85);
+          api.setCue('Breathe <span class="gold-word">smoothly</span> — settle in','Sit tall · spine straight, not rigid');
+          speakOnce('settle','Settle in. Breathe smoothly.');
+          if(counterEl) counterEl.textContent='';
+          return;
+        }
+        if(el > total-FIN){
+          const f=el-(total-FIN);
+          api.setPill('Finish', true); api.setFigure(Math.max(0,1-f/5));
+          api.setCue('Let the breath be <span class="gold-word">natural</span>','Rest in the stillness you have gathered');
+          speakOnce('fin','Let the breath be natural. Rest.');
+          if(counterEl) counterEl.textContent='';
+          return;
+        }
+        const t = el-SETTLE, span = total-SETTLE-FIN;
+        if(E.type==='ratio'){
+          const r = phaseAt(t); cycles = Math.floor(t/r.cyc)+1;
+          const lvl = r.p.from + (r.p.to-r.p.from)*Math.min(1,r.f*1.15);
+          api.setPill(r.p.n, r.p.to>r.p.from); api.setFigure(lvl);
+          api.setCue(r.p.cue||r.p.n, r.p.sub||'');
+          api.setRoundLabel('Cycle '+cycles);
+          const key='r'+r.idx+'-'+cycles;
+          if(lastKey!==key){ lastKey=key; if(cycles<=3 && r.p.say) api.speak(r.p.say); if(r.p.to>r.p.from) chime(); }
+          if(counterEl) counterEl.textContent = String(Math.max(1, Math.ceil(r.p.s*(1-r.f))));
+          if(subEl) subEl.textContent = r.p.n.toUpperCase();
+        } else if(E.type==='mantra'){
+          const frac = t/span, mp = mantraPhaseAt(frac);
+          const syl = E.syllables||['Om'], sylSec = E.sylSec||1;
+          const si = Math.floor(t/sylSec)%syl.length; cycles = Math.floor(t/(sylSec*syl.length))+1;
+          api.setPill(mp.p.n, true); api.setFigure(0.55+0.3*Math.sin(t/ (sylSec*syl.length) * Math.PI*2));
+          const finger = E.fingerCues? ' · '+E.fingerCues[si] : '';
+          api.setCue(`<span class="gold-word">${esc(syl[si])}</span>`, esc(mp.p.n+ (finger? ' — '+E.fingerCues[si]:'')));
+          api.setRoundLabel('Cycle '+cycles);
+          if(chipsEl) chipsEl.querySelectorAll('.word-chip').forEach((c,i)=>c.classList.toggle('on', i===si));
+          const key='m'+mp.idx; if(lastKey!==key){ lastKey=key; if(mp.p.say) api.speak(mp.p.say); }
+          if(counterEl) counterEl.textContent='';
+          if(subEl) subEl.textContent='';
+        } else if(E.type==='awareness'){
+          const pts = E.points||['Awareness'], ps = E.pointSec||15;
+          const totalPts = pts.length*(E.rounds||1);
+          const idx = Math.min(totalPts-1, Math.floor(t/ps));
+          const pi = idx%pts.length; cycles = Math.floor(idx/pts.length)+1;
+          const f = (t-idx*ps)/ps;
+          api.setPill('Awareness', true); api.setFigure(0.35+0.45*(pi/Math.max(1,pts.length-1)));
+          api.setCue(`<span class="gold-word">${esc(pts[pi])}</span>`, 'Let awareness rest here · breathe naturally');
+          api.setRoundLabel('Round '+cycles+' of '+(E.rounds||1));
+          const key='a'+idx; if(lastKey!==key){ lastKey=key; if(idx===0 && E.say) api.speak(E.say); else if(cycles===1) api.speak(pts[pi]); chime(); }
+          if(counterEl) counterEl.textContent = String(Math.max(1, Math.ceil(ps*(1-f))));
+          if(subEl) subEl.textContent = 'POINT '+(pi+1)+' / '+pts.length;
+        } else if(E.type==='rapid'){
+          const rs=E.roundSec||60, rest=E.restSec||30, CYC=rs+rest, ct=t%CYC; cycles=Math.floor(t/CYC)+1;
+          api.setRoundLabel('Round '+cycles);
+          if(ct<rs){
+            const pulse = Math.abs(Math.sin(ct*Math.PI*(E.pace||1)));
+            api.setPill('Breathe', true); api.setFigure(0.35+0.45*pulse);
+            api.setCue(E.cue||'Breathe', E.sub||'');
+            if(lastKey!=='rp'+cycles){ lastKey='rp'+cycles; if(E.say) api.speak(E.say); }
+            if(counterEl) counterEl.textContent=String(Math.ceil(rs-ct));
+            if(subEl) subEl.textContent='ROUND '+cycles;
+          } else {
+            api.setPill('Rest', false); api.setFigure(Math.max(0,0.5-(ct-rs)/rest*0.5));
+            api.setCue('Rest — <span class="gold-word">breathe naturally</span>','Let the body settle before the next round');
+            if(lastKey!=='rr'+cycles){ lastKey='rr'+cycles; api.speak('Rest. Breathe naturally.'); chime(); }
+            if(counterEl) counterEl.textContent=String(Math.ceil(CYC-ct));
+            if(subEl) subEl.textContent='REST';
+          }
+        } else if(E.type==='gaze'){
+          const gs=E.gazeSec||45, rest=E.restSec||30, CYC=gs+rest, ct=t%CYC; cycles=Math.floor(t/CYC)+1;
+          api.setRoundLabel('Cycle '+cycles);
+          if(ct<gs){
+            api.setPill(E.point==='brow'?'Brow gaze':'Gaze', true); api.setFigure(0.5+0.3*(ct/gs));
+            api.setCue(E.point==='brow'?'Gaze rests at the <span class="gold-word">brow point</span>':'Gaze at the <span class="gold-word">point of light</span>', E.point==='brow'?'Eyes closed · never strain or cross the eyes':'Steady, soft gaze · blink whenever you need to');
+            if(lastKey!=='gz'+cycles){ lastKey='gz'+cycles; if(E.say) api.speak(E.say); }
+            if(counterEl) counterEl.textContent=String(Math.ceil(gs-ct));
+          } else {
+            api.setPill('Rest eyes', false); api.setFigure(Math.max(0,0.8-(ct-gs)/rest*0.6));
+            api.setCue('Close the eyes — <span class="gold-word">watch the after-image</span>','Rest at the brow point');
+            if(lastKey!=='gr'+cycles){ lastKey='gr'+cycles; api.speak('Close the eyes. Watch the after-image.'); }
+            if(counterEl) counterEl.textContent=String(Math.ceil(CYC-ct));
+          }
+          if(subEl) subEl.textContent=E.point==='brow'?'SHAMBHAVI':'TRATAKA';
+        }
+      }
+    };
+  };
+}
+for(const t of TECHNIQUES){ if(t.engine && !FACTORIES[t.id]) FACTORIES[t.id] = genericFactory(t); }
+
+/* ================= Premium (soft, honest pre-launch) ================= */
+const FREE_TECHS = new Set(['eightstroke','sitali','hongsau','longdeep']);
+function isPremiumTech(t){ return !!t && !FREE_TECHS.has(t.id) && t.id!=='ldb'; }
+let paywallReturn = null;
+function openPaywall(reason, onContinue){
+  funnel('paywall_viewed');
+  paywallReturn = onContinue || null;
+  renderPaywall(reason);
+  show('paywall');
+}
+function premiumGate(t, proceed){
+  if(!isPremiumTech(t)){ proceed(); return; }
+  if(t.id==='satkriya' && !store.get('satkriya-taste-used', false)){
+    store.set('satkriya-taste-used', true);
+    funnel('satkriya_free_taste');
+    proceed();
+    return;
+  }
+  if(store.get('premium-web-continue', false)){ proceed(); return; }
+  openPaywall('tech', proceed);
+}
+
 /* ================= Sit in Silence ================= */
 const SIL = { active:false, durSec:600, t0:0, paused:false, pauseStart:0, pausedTotal:0, timer:0, wakeLock:null, segmentMode:false, autoPaused:false,
   theme:null, presetMin:null, together:false, endAtMs:0, joinedAtMs:0, sitLabel:'' };
@@ -1434,7 +1897,7 @@ function openSilence(theme){
   } else themeBox.classList.add('hidden');
   const host = $('#silence-chips'); host.innerHTML='';
   const chosen = SIL.presetMin || silenceMinutes();
-  for(const m of [5,10,15,20,30,45,60]){
+  for(const m of [1,2,5,10,15,20,30,45,60]){
     const b = document.createElement('button'); b.className='opt-btn'+(m===chosen?' sel':''); b.textContent = m+' min';
     b.addEventListener('click',()=>{ store.set('silence-min', m); SIL.presetMin = m; host.querySelectorAll('.opt-btn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
     host.appendChild(b);
@@ -1687,6 +2150,7 @@ function startRoutineSegment(){
 
 /* ================= Diary ================= */
 function renderDiary(){
+  renderWeeklySummary();
   const host = $('#diary-list'); if(!host) return;
   const entries = store.get('diary', []);
   host.innerHTML = `<h2 class="card-title" style="margin:6px 2px 10px">Reflections</h2>`;
@@ -1772,6 +2236,7 @@ function presenceCheck(){
 setInterval(presenceCheck, 30000);
 
 /* ================= Learn ================= */
+function lessonIsPremium(l){ if(l && l.closedDoor) return false; const kb=KB(); if(!kb||!l) return false; for(let i=0;i<(kb.stages||[]).length;i++){ if((kb.stages[i].lessons||[]).some(x=>x.id===l.id)) return stageIsPremium(kb.stages[i], i); } return false; }
 function stageIsPremium(stage, idx){ if(stage && stage.free===true) return false; if(stage && stage.premium===true) return true; return idx>0; }
 function lessonReadText(l){ return parasOf(l.read || l.body || l.content || l.text).join('\n\n'); }
 function renderLearn(){
@@ -1788,16 +2253,15 @@ function renderLearn(){
     wrap.innerHTML = `<div class="learn-stage-head"><h2>${esc(stage.title||('Stage '+(si+1)))}</h2></div>${stage.subtitle? `<p style="font-size:13px;line-height:1.6;color:var(--brown-soft);margin-bottom:6px">${esc(stage.subtitle)}</p>`:''}`;
     if(premium){
       const n = document.createElement('p'); n.className='premium-note';
-      n.textContent = 'Premium in the Android app — these lessons open there. Titles are shown here so you can see the path ahead.';
+      n.textContent = 'Premium depth — Stage 1 and your daily sitting stay free. On the web during pre-launch, lessons open with a preview; Premium activates with the Play launch.';
       wrap.appendChild(n);
     }
     for(const l of (stage.lessons||[])){
       const row = document.createElement('button'); row.className='tech-row';
-      row.innerHTML = `<span class="tech-medal${premium?' info':''}">${icon(premium?'lock':'lotus')}</span>
+      row.innerHTML = `<span class="tech-medal${premium && !l.closedDoor?' info':''}">${icon(premium && !l.closedDoor?'lock':'lotus')}</span>
         <span class="tech-main"><span class="tech-name">${esc(l.title||'Lesson')}</span><br><span class="tech-tag">${esc(l.subtitle||l.tag||'Read · Listen · Practise · Reflect')}</span></span>
-        <span class="tech-meta">${premium?'Premium':'Open →'}</span>`;
-      if(!premium) row.addEventListener('click',()=>openLesson(l));
-      else row.addEventListener('click',()=>{ /* locked: titles only on web */ });
+        <span class="tech-meta">${l.closedDoor?'Info →':(premium?'Preview':'Open →')}</span>`;
+      row.addEventListener('click',()=>openLesson(l, premium && !l.closedDoor));
       wrap.appendChild(row);
     }
     host.appendChild(wrap);
@@ -1816,7 +2280,8 @@ function renderLearn(){
     host.appendChild(wrap);
   }
 }
-function openLesson(l){
+function openLesson(l, premium){
+  funnel('lesson_opened');
   stopChunks();
   $('#lesson-topbar').textContent = l.title||'Lesson';
   const host = $('#lesson-body');
@@ -1826,7 +2291,8 @@ function openLesson(l){
     ${l.minutes? `<p style="color:var(--ochre);font-size:12.5px;font-weight:600">About ${l.minutes} minutes · Read · Listen · Practise · Reflect</p>`:''}
     ${l.subtitle? `<p style="color:var(--brown-soft);font-size:13.5px">${esc(l.subtitle)}</p>`:''}
     <h3>Read</h3>
-    <div class="lesson-body">${paras.length? paras.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Reading text is being prepared.</p>'}</div>
+    <div class="lesson-body${premium && !store.get('premium-web-continue',false) ? ' preview-fade':''}">${paras.length? paras.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Reading text is being prepared.</p>'}</div>
+    ${premium && !store.get('premium-web-continue',false) ? '<button class="btn-gold" id="lesson-unlock" style="margin-top:12px">Continue reading</button>' : ''}
     <div class="lesson-actions">
       <button class="btn-gold small" id="lesson-listen">Listen</button>
       <button class="btn-ghost small" id="lesson-stop">Stop</button>
@@ -1876,13 +2342,25 @@ function openLesson(l){
       pz.appendChild(tb);
     }
   }
-  host.querySelector('#lesson-listen').addEventListener('click',()=>{ speakChunks(readText); });
+  const unlockBtn = host.querySelector('#lesson-unlock');
+  if(unlockBtn) unlockBtn.addEventListener('click',()=>openPaywall('stage2', ()=>openLesson(l, false)));
+  host.querySelector('#lesson-listen').addEventListener('click',()=>{
+    if(getLang()==='hi'){
+      const hiT = l.listenHi || (KB() && KB().lessonHi && KB().lessonHi[l.id]) || readText;
+      speakChunks(hiT);
+    } else speakChunks(readText);
+  });
   host.querySelector('#lesson-stop').addEventListener('click',()=>stopChunks());
   host.querySelector('#lesson-reflect-save').addEventListener('click',()=>{
     const note = host.querySelector('#lesson-reflect').value.trim();
     if(!note){ host.querySelector('#lesson-reflect').focus(); return; }
     saveDiary({ techName: l.title||'Lesson', seconds:0, note });
+    funnel('diary_saved');
     host.querySelector('#lesson-reflect-saved').classList.remove('hidden');
+    const mq = mirrorQuestion(note, l);
+    let mqEl = host.querySelector('#lesson-mirror');
+    if(!mqEl){ mqEl=document.createElement('p'); mqEl.id='lesson-mirror'; mqEl.className='mirror-q'; host.appendChild(mqEl); }
+    mqEl.textContent = mq;
   });
   show('lesson');
 }
@@ -2407,11 +2885,698 @@ function togetherReminderCheck(){
 }
 setInterval(togetherReminderCheck, 20000);
 
+
+/* ============================================================
+   v0.2.0 WEB MIRROR — growth, content mirrors, monetization
+   ============================================================ */
+
+/* ---------- Sacred Calendar computation ---------- */
+function lunarAge(date){
+  return ((date.getTime() - Date.UTC(2000,0,6,18,14))/864e5) % 29.53059;
+}
+function sacredEventsForYear(year){
+  if(Array.isArray(window.KB_EVENTS)){
+    return window.KB_EVENTS
+      .filter(e=>String(e.date||'').startsWith(String(year)+'-'))
+      .map(e=>({date:new Date(e.date+'T00:00:00'), days:1, name:e.name, kind:e.kind, line:e.line, tech:e.tech, lesson:e.lesson, approx:!!e.approx}))
+      .sort((a,b)=>a.date-b.date);
+  }
+  const out = [];
+  const cal = window.KB_CALENDAR || [];
+  for(const e of cal){
+    if(e.year && e.year!==year) continue;
+    out.push({date:new Date(year, e.month-1, e.day), days:e.days||1, name:e.name, kind:e.kind, line:e.line, tech:e.tech, lesson:e.lesson, approx:!!e.year});
+  }
+  // Full moons + Ekadashi (approx from lunar age: Ekadashi ≈ tithi 11 → age ~10.8 and ~25.6)
+  const start = new Date(year,0,1), end = new Date(year,11,31);
+  let lastFull=-99, lastEka=-99;
+  for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
+    const age = lunarAge(d);
+    const dayIdx = Math.floor((d-start)/864e5);
+    if(age>14.2 && age<15.4 && dayIdx-lastFull>20){
+      lastFull=dayIdx;
+      out.push({date:new Date(d), days:1, name:'Full Moon', kind:'Moon', line:'Antar Naad — the practice we never skip on a full moon.', tech:'antarnaad', lesson:'spine-1-antar-naad', approx:true});
+    }
+    const isEka = (age>10.3 && age<11.3) || (age>25.1 && age<26.1);
+    if(isEka && dayIdx-lastEka>10){
+      lastEka=dayIdx;
+      out.push({date:new Date(d), days:1, name:'Ekadashi', kind:'Tithi', line:'A day for lightness and remembrance. A gentle sit and a simple offering fit Ekadashi.', tech:'hongsau', lesson:'lineage-6-karma', approx:true});
+    }
+  }
+  out.sort((a,b)=>a.date-b.date);
+  return out;
+}
+function sacredToday(){
+  const now = new Date(); now.setHours(0,0,0,0);
+  const evs = sacredEventsForYear(now.getFullYear()).concat(sacredEventsForYear(now.getFullYear()+1));
+  for(const e of evs){
+    const end = new Date(e.date); end.setDate(end.getDate()+(e.days||1)-1);
+    if(now>=e.date && now<=end) return {ev:e, when:'today'};
+    if(e.date>now) return {ev:e, when:'next', inDays:Math.round((e.date-now)/864e5)};
+  }
+  return null;
+}
+function renderSacredStrip(){
+  const host = $('#sacred-strip'); if(!host) return;
+  const s = sacredToday(); host.innerHTML='';
+  if(!s) return;
+  const b = document.createElement('button'); b.className='sacred-strip';
+  const when = s.when==='today' ? 'Today' : (s.inDays===1 ? 'Tomorrow' : 'In '+s.inDays+' days');
+  b.innerHTML = `${icon('calendar')}<span><strong>${esc(when)} · ${esc(s.ev.name)}</strong><span>${esc(s.ev.line)}</span></span>`;
+  b.addEventListener('click',()=>{
+    funnel('sacred_strip_tap');
+    if(s.when==='today' && s.ev.tech && techById(s.ev.tech)) openDetail(s.ev.tech);
+    else show('calendar');
+  });
+  host.appendChild(b);
+}
+function renderCalendar(){
+  const host = $('#calendar-body'); if(!host) return;
+  const now = new Date(); now.setHours(0,0,0,0);
+  const evs = sacredEventsForYear(now.getFullYear()).concat(sacredEventsForYear(now.getFullYear()+1))
+    .filter(e=>{ const end=new Date(e.date); end.setDate(end.getDate()+(e.days||1)-1); return end>=now; })
+    .slice(0, 40);
+  host.innerHTML = `<div class="card"><h2 class="card-title">Sacred Calendar</h2>
+    <p>Ekadashi, full moons, Navaratri, Mahashivratri and guru days — each mapped to a practice. Lunar dates are computed from the moon's age and marked approximate; please confirm with your local panchanga.</p></div>`;
+  for(const e of evs){
+    const row = document.createElement('div'); row.className='cal-row';
+    const mon = e.date.toLocaleDateString(undefined,{month:'short'});
+    row.innerHTML = `<div class="cal-date"><b>${e.date.getDate()}</b><span>${esc(mon)} ${e.date.getFullYear()}</span></div>
+      <div style="flex:1"><strong style="color:var(--brown)">${esc(e.name)}</strong> <span class="chip plain">${esc(e.kind)}${e.approx?' · approx':''}</span>
+      <p style="font-size:13px;line-height:1.6;margin-top:4px">${esc(e.line)}</p>
+      <div class="chain-row"></div></div>`;
+    const actions = row.querySelector('.chain-row');
+    if(e.tech && techById(e.tech)){
+      const b=document.createElement('button'); b.className='btn-gold small'; b.textContent='Practise: '+techName(e.tech);
+      b.addEventListener('click',()=>openDetail(e.tech)); actions.appendChild(b);
+    }
+    if(e.lesson){
+      const kb=KB(); let lesson=null;
+      if(kb) for(const st of kb.stages||[]) for(const l of st.lessons||[]) if(l.id===e.lesson) lesson=l;
+      if(lesson){ const b=document.createElement('button'); b.className='btn-ghost small'; b.textContent='Read the lesson'; b.addEventListener('click',()=>openLesson(lesson, lessonIsPremium(lesson))); actions.appendChild(b); }
+    }
+    host.appendChild(row);
+  }
+}
+
+/* ---------- Adaptive Sadhana Plan ---------- */
+function onboardData(){ return store.get('onboard', null); }
+function planForWeek(){
+  const ob = onboardData() || {goal:'calm', minutes:10};
+  const base = Math.max(3, Math.min(45, ob.minutes||10));
+  const started = store.get('plan-started-at', null);
+  const weekIdx = started ? Math.floor((Date.now()-started)/(7*864e5)) : 0;
+  const lengthened = Math.min(45, Math.round(base * Math.pow(1.1, Math.min(weekIdx,8))));
+  const rotations = {
+    calm:['hongsau','longdeep','meditation-basics','swaroopa-darshan','segmented','hongsau',null],
+    energy:['eightstroke','satkriya','breathoffire','kirtankriya','eightstroke','segmented',null],
+    devotion:['antarnaad','hongsau','kirtankriya','satkriya','antarnaad','hongsau',null],
+    concentration:['hongsau','trataka','segmented','shambhavi','om-japa','chakra-anusandhana',null]
+  };
+  const rot = rotations[ob.goal] || rotations.calm;
+  const last = store.get('last-practice-at', 0);
+  const missedDays = last ? Math.floor((Date.now()-last)/864e5) : 0;
+  const soften = missedDays>=2;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay()+6)%7));
+  const days = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(monday); d.setDate(monday.getDate()+i);
+    const isToday = d.getTime()===today.getTime();
+    let mins = lengthened;
+    if(isToday && soften) mins = Math.max(3, Math.round(lengthened*0.7));
+    days.push({date:d, techId:rot[i], minutes:mins, isToday, soften:isToday&&soften, past:d<today});
+  }
+  return {days, base, lengthened, weekIdx, goal:ob.goal, soften, missedDays};
+}
+function todaysSitting(){
+  const plan = planForWeek();
+  const today = plan.days.find(d=>d.isToday) || plan.days[0];
+  const s = sacredToday();
+  const hour = new Date().getHours();
+  if(s && s.when==='today' && s.ev.tech) return {techId:s.ev.tech, minutes:today.minutes, why:s.ev.name+' — '+s.ev.line, plan};
+  if(today.techId) return {techId:today.techId, minutes:today.minutes, why: today.soften ? 'A softer sit today — missed days soften the plan, never punish it.' : 'From your weekly plan, built around your goal.', plan};
+  return {techId:null, minutes:today.minutes, why:'Sunday rest: silence is the practice today.', plan};
+}
+function renderTodaySitting(){
+  const host = $('#today-sitting'); if(!host) return;
+  const t = todaysSitting();
+  const name = t.techId ? techName(t.techId) : 'Sit in Silence';
+  host.innerHTML = `<div class="today-card">
+    <div class="eyebrow">TODAY'S SITTING</div>
+    <h2>${esc(name)}</h2>
+    <p>${esc(t.why)} ${t.minutes} minutes, guided gently. One sitting is enough.</p>
+    <button class="btn-gold" id="today-begin">Begin today's sitting</button>
+    <div class="today-alt">
+      <button id="today-silence">Sit in Silence</button>
+      <button id="today-plan">View weekly plan</button>
+    </div>
+  </div>`;
+  host.querySelector('#today-begin').addEventListener('click',()=>{
+    funnel('today_sitting_tap');
+    if(t.techId) openDetail(t.techId); else openSilence();
+  });
+  host.querySelector('#today-silence').addEventListener('click',()=>openSilence());
+  host.querySelector('#today-plan').addEventListener('click',()=>show('journey'));
+}
+
+/* ---------- Lapse win-back (3-day, max 1/week, invitation copy) ---------- */
+function renderWinback(){
+  const host = $('#winback-host'); if(!host) return;
+  host.innerHTML='';
+  const last = store.get('last-practice-at', 0);
+  if(!last) return;
+  const days = Math.floor((Date.now()-last)/864e5);
+  if(days<3) return;
+  const shown = store.get('winback-shown-at', 0);
+  if(Date.now()-shown < 7*864e5) return;
+  store.set('winback-shown-at', Date.now());
+  funnel('winback_shown');
+  const card = document.createElement('div'); card.className='banner-card';
+  card.innerHTML = `<h3>The cushion is waiting</h3>
+    <p>It has been ${days} days — no debt, no broken chain. One short sitting is enough to begin again. Would a gentle 3-minute Hong-Sau suit today?</p>
+    <div class="banner-row"><button class="btn-gold" id="wb-begin">Sit for 3 minutes</button><button class="btn-ghost" id="wb-dismiss">Not today</button></div>`;
+  host.appendChild(card);
+  card.querySelector('#wb-begin').addEventListener('click',()=>{ funnel('winback_accepted'); openDetail('hongsau'); });
+  card.querySelector('#wb-dismiss').addEventListener('click',()=>{ host.innerHTML=''; });
+}
+
+/* ---------- Sunday weekly introspection ---------- */
+function renderSunday(){
+  const host = $('#sunday-host'); if(!host) return;
+  host.innerHTML='';
+  if(new Date().getDay()!==0) return;
+  const key = 'sunday-'+new Date().getFullYear()+'-'+dayOfYear(new Date());
+  if(store.get('sunday-done','')===key) return;
+  const card = document.createElement('div'); card.className='banner-card';
+  card.innerHTML = `<h3>Sunday introspection</h3>
+    <p id="sunday-summary">Looking back at your week with kindness…</p>
+    <textarea id="sunday-text" class="reflect-text" rows="3" placeholder="What did this week teach you? What will you offer next week?"></textarea>
+    <div class="banner-row"><button class="btn-gold" id="sunday-save">Save to diary</button><button class="btn-ghost" id="sunday-skip">Later</button></div>`;
+  host.appendChild(card);
+  weeklySummaryText().then(txt=>{ const el=card.querySelector('#sunday-summary'); if(el) el.textContent=txt; });
+  card.querySelector('#sunday-save').addEventListener('click',()=>{
+    const note = card.querySelector('#sunday-text').value.trim();
+    if(!note){ card.querySelector('#sunday-text').focus(); return; }
+    saveDiary({techName:'Sunday introspection', seconds:0, note});
+    store.set('sunday-done', key); funnel('sunday_introspection');
+    host.innerHTML='';
+  });
+  card.querySelector('#sunday-skip').addEventListener('click',()=>{ store.set('sunday-done', key); host.innerHTML=''; });
+}
+async function weeklySummaryText(){
+  let rows=[]; try{ rows=await idbAll('history'); }catch(e){}
+  const weekAgo = Date.now()-7*864e5;
+  const wk = rows.filter(r=>(r.at||0)>=weekAgo);
+  const mins = Math.round(wk.reduce((a,r)=>a+(r.seconds||0),0)/60);
+  const diary = store.get('diary',[]).filter(e=>(e.at||0)>=weekAgo);
+  if(!wk.length && !diary.length) return 'A quiet week. Whenever you are ready, the cushion is waiting — one sitting is enough to begin again.';
+  const words = {};
+  for(const e of diary) for(const w of String(e.note||'').toLowerCase().replace(/[^a-z\s]/g,'').split(/\s+/)) if(w.length>4) words[w]=(words[w]||0)+1;
+  const top = Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+  return `This week: ${wk.length} sitting${wk.length===1?'':'s'}, ${mins} minutes, ${diary.length} diary note${diary.length===1?'':'s'}.` + (top.length? ` Words that returned: ${top.join(', ')}.` : '');
+}
+async function renderWeeklySummary(){
+  const host = $('#weekly-summary'); if(!host) return;
+  const txt = await weeklySummaryText();
+  host.innerHTML = `<h3 style="font-family:var(--font-display);color:var(--brown);margin-top:14px">Your week, gently</h3><p style="font-size:13.5px;line-height:1.65">${esc(txt)}</p>`;
+}
+
+/* ---------- Reflection companion (local mirror questions) ---------- */
+function mirrorQuestion(note, lesson){
+  const n = String(note||'').toLowerCase();
+  if(lesson && lesson.reflectPrompt) return 'A mirror question from this lesson: '+lesson.reflectPrompt;
+  if(/tired|sleep|exhaust/.test(n)) return 'A mirror question: what would rest — real rest, without guilt — look like tonight?';
+  if(/angry|anger|frustrat|annoy/.test(n)) return 'A mirror question: beneath the anger, what is asking to be protected or heard?';
+  if(/calm|peace|quiet|still/.test(n)) return 'A mirror question: where in your day could this quiet visit next, uninvited?';
+  if(/sad|grief|lonely|heavy/.test(n)) return 'A mirror question: who could sit beside this heaviness with you, even for five minutes?';
+  if(/grateful|thank|bless/.test(n)) return 'A mirror question: to whom will you pass this gratitude on today?';
+  if(/mind|wander|distract|focus/.test(n)) return 'A mirror question: when your mind wandered, what brought it back — and can you thank that moment instead of scolding it?';
+  return 'A mirror question: what did this sitting leave with you that you want to carry into tomorrow?';
+}
+
+/* ---------- 40-Day Sankalpa Offering (offerings counted, never broken) ---------- */
+function sankalpa(){ return store.get('sankalpa', null); }
+function checkSankalpaOffering(){
+  const s = sankalpa(); if(!s) return;
+  const todayKey = new Date().getFullYear()+'-'+new Date().getMonth()+'-'+new Date().getDate();
+  if(!s.offeredDays.includes(todayKey)){
+    s.offeredDays.push(todayKey);
+    store.set('sankalpa', s);
+    funnel('sankalpa_offering');
+  }
+}
+
+/* ---------- Completion chain: rest, tomorrow-arm, share ---------- */
+function tomorrowArmCheck(){
+  const arm = store.get('tomorrow-arm', null); if(!arm) return;
+  const now = new Date();
+  const target = new Date(arm.at);
+  if(now < target) return;
+  if(arm.fired) return;
+  arm.fired = true; store.set('tomorrow-arm', arm);
+  funnel('tomorrow_reminder_fired');
+  chime();
+  if('Notification' in window && Notification.permission==='granted'){
+    try{ new Notification('Kriya Breathing', {body:'Your sitting is waiting — gently, when you are ready.'}); }catch(e){}
+  }
+  toastMode='presence';
+  $('#presence-toast-title').textContent='Your sitting is waiting';
+  $('#presence-toast-sub').textContent='You armed this reminder after yesterday\'s practice. One short sitting is enough.';
+  $('#presence-pause-btn').textContent='Pause 30 seconds';
+  $('#presence-toast').classList.remove('hidden');
+}
+setInterval(tomorrowArmCheck, 30000);
+async function shareBlessing(opts){
+  opts = opts||{};
+  funnel('share_attempted');
+  const status = $('#chain-share-status');
+  try{
+    const blob = await renderDarshanCard(opts);
+    const file = new File([blob], 'kriya-blessing.png', {type:'image/png'});
+    const text = opts.quote ? '“'+opts.quote+'” — Kriyaba · Kriya Breathing' : 'May the fruits of this practice bless all beings. Namaste. — Kriya Breathing';
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], text, title:'A blessing for you'});
+      funnel('share_completed');
+      if(status) status.textContent='Shared with love.';
+      return;
+    }
+    if(navigator.share){
+      await navigator.share({text, title:'A blessing for you'});
+      downloadBlob(blob, 'kriya-blessing.png');
+      if(status) status.textContent='Shared — the darshan card was also saved to your device.';
+      return;
+    }
+    downloadBlob(blob, 'kriya-blessing.png');
+    if(status) status.textContent='Darshan card saved — send it to someone you love.';
+    funnel('share_completed');
+  }catch(e){
+    if(status) status.textContent='Sharing was not completed. The blessing remains yours to carry.';
+  }
+}
+function downloadBlob(blob, name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+function renderDarshanCard(opts){
+  return new Promise((resolve,reject)=>{
+    const cv=document.createElement('canvas'); cv.width=1080; cv.height=1350;
+    const ctx=cv.getContext('2d');
+    const g=ctx.createLinearGradient(0,0,0,1350);
+    g.addColorStop(0,'#2A2118'); g.addColorStop(0.6,'#171208'); g.addColorStop(1,'#0E0A05');
+    ctx.fillStyle=g; ctx.fillRect(0,0,1080,1350);
+    const rg=ctx.createRadialGradient(540,430,60,540,430,420);
+    rg.addColorStop(0,'rgba(240,199,94,0.5)'); rg.addColorStop(1,'rgba(240,199,94,0)');
+    ctx.fillStyle=rg; ctx.fillRect(0,0,1080,1350);
+    const img=new Image();
+    img.onload=()=>{
+      ctx.save();
+      ctx.beginPath(); ctx.arc(540,430,250,0,Math.PI*2); ctx.clip();
+      ctx.drawImage(img,290,180,500,500);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(540,430,258,0,Math.PI*2);
+      ctx.strokeStyle='#E6B439'; ctx.lineWidth=8; ctx.stroke();
+      ctx.fillStyle='#F7E6C8'; ctx.textAlign='center';
+      ctx.font='600 44px Georgia, serif';
+      const quote = opts.quote || 'May the fruits of this practice bless all beings.';
+      wrapCanvasText(ctx, '“'+quote+'”', 540, 800, 880, 58);
+      ctx.font='600 34px Georgia, serif'; ctx.fillStyle='#E6B439';
+      ctx.fillText('Namaste', 540, 1080);
+      ctx.font='28px sans-serif'; ctx.fillStyle='rgba(247,230,200,0.75)';
+      ctx.fillText(opts.stats || 'Kriya Breathing · sit with Babaji', 540, 1140);
+      cv.toBlob(b=>b?resolve(b):reject(new Error('canvas')), 'image/png');
+    };
+    img.onerror=()=>reject(new Error('image'));
+    img.src = ART.emblem;
+  });
+}
+function wrapCanvasText(ctx, text, x, y, maxW, lh){
+  const words=String(text).split(/\s+/); let line='', yy=y;
+  for(const w of words){
+    const test=line?line+' '+w:w;
+    if(ctx.measureText(test).width>maxW && line){ ctx.fillText(line,x,yy); line=w; yy+=lh; }
+    else line=test;
+  }
+  if(line) ctx.fillText(line,x,yy);
+}
+
+/* ---------- Onboarding: goal → sit time → 3-min Hong-Sau taster ---------- */
+const OB = {step:0, goal:'calm', minutes:10};
+function maybeOnboard(){
+  if(store.get('onboarded', false)) return;
+  funnel('onboarding_started');
+  $('#onboard-emblem').src = ART.emblem;
+  renderOnboard();
+  $('#onboard-overlay').classList.remove('hidden');
+}
+function renderOnboard(){
+  const host = $('#onboard-body'); if(!host) return;
+  const dots = [0,1,2].map(i=>`<i class="${i===OB.step?'on':''}"></i>`).join('');
+  if(OB.step===0){
+    host.innerHTML = `<h2>Welcome, seeker</h2>
+      <p>Three gentle questions, then a short taste of practice. What brings you to the cushion?</p>
+      <div class="onboard-opts">
+        ${[['calm','Calm — a quieter mind'],['energy','Energy — fire and steadiness'],['devotion','Devotion — sit with Babaji'],['concentration','Concentration — a gathered mind']].map(([v,t])=>`<button class="onboard-opt${OB.goal===v?' sel':''}" data-goal="${v}">${t}</button>`).join('')}
+      </div>
+      <div class="onboard-dots">${dots}</div>
+      <button class="btn-gold" id="ob-next">Continue</button>
+      <button class="btn-ghost" id="ob-skip">Skip for now</button>`;
+    host.querySelectorAll('[data-goal]').forEach(b=>b.addEventListener('click',()=>{ OB.goal=b.dataset.goal; renderOnboard(); }));
+    host.querySelector('#ob-next').addEventListener('click',()=>{ OB.step=1; renderOnboard(); });
+  } else if(OB.step===1){
+    host.innerHTML = `<h2>How long can you sit?</h2>
+      <p>Honestly, on an ordinary day. Your weekly plan grows gently from here — missed days soften it, never punish it.</p>
+      <div class="onboard-opts">
+        ${[[5,'5 minutes — a gentle start'],[10,'10 minutes — a steady sit'],[20,'20 minutes — a deep practice']].map(([v,t])=>`<button class="onboard-opt${OB.minutes===v?' sel':''}" data-min="${v}">${t}</button>`).join('')}
+      </div>
+      <div class="onboard-dots">${dots}</div>
+      <button class="btn-gold" id="ob-next">Continue</button>
+      <button class="btn-ghost" id="ob-back">Back</button>`;
+    host.querySelectorAll('[data-min]').forEach(b=>b.addEventListener('click',()=>{ OB.minutes=+b.dataset.min; renderOnboard(); }));
+    host.querySelector('#ob-next').addEventListener('click',()=>{ OB.step=2; renderOnboard(); });
+    host.querySelector('#ob-back').addEventListener('click',()=>{ OB.step=0; renderOnboard(); });
+  } else {
+    host.innerHTML = `<h2>A taste of Hong-Sau</h2>
+      <p>Three minutes of the gentlest practice: do not control the breath — simply watch it, Hong as it flows in, Sau as it flows out. The app first learns your own rhythm, then follows you.</p>
+      <div class="onboard-dots">${dots}</div>
+      <button class="btn-gold" id="ob-taste">Begin the 3-minute taster</button>
+      <button class="btn-ghost" id="ob-finish">Finish without the taster</button>`;
+    host.querySelector('#ob-taste').addEventListener('click',()=>{
+      finishOnboard();
+      funnel('onboarding_taster_started');
+      const t = techById('hongsau');
+      startSession(t, {minutes:3, prep:'no', guidance:'guided', stillSec:30});
+    });
+    host.querySelector('#ob-finish').addEventListener('click',()=>finishOnboard());
+  }
+  const skip = host.querySelector('#ob-skip');
+  if(skip) skip.addEventListener('click',()=>finishOnboard(true));
+}
+function finishOnboard(skipped){
+  store.set('onboard', {goal:OB.goal, minutes:OB.minutes, at:Date.now()});
+  store.set('plan-started-at', Date.now());
+  store.set('onboarded', true);
+  funnel(skipped?'onboarding_skipped':'onboarding_completed');
+  $('#onboard-overlay').classList.add('hidden');
+  renderTodaySitting(); renderHomeExtras();
+}
+
+/* ---------- Paywall (annual-first, honest pre-launch) ---------- */
+function renderPaywall(reason){
+  const host = $('#paywall-body'); if(!host) return;
+  const reasonLine = reason==='stage2' ? 'This lesson is part of Premium depth.'
+    : reason==='after3' ? 'Three sittings in — your practice is taking root.'
+    : reason==='tech' ? 'This practice is part of Premium depth.'
+    : 'Premium charges for depth, never for dignity.';
+  host.innerHTML = `
+    <div class="pay-hero">
+      <div class="eyebrow" style="color:var(--gold-1)">KRIYA BREATHING PREMIUM</div>
+      <h2>Go deeper, gently</h2>
+      <p>${esc(reasonLine)} Your daily sitting stays free — always.</p>
+    </div>
+    <div class="pay-card hero">
+      <span class="badge">Most loved · 7-day free trial</span>
+      <h3>Annual</h3>
+      <div class="amt">₹1,999 <small style="font-size:13px">/ year</small></div>
+      <p>About ₹167 a month. All Premium practices, Learn Stages 2–4, talks, the adaptive plan and the Sacred Calendar.</p>
+    </div>
+    <div class="pay-card">
+      <h3>Monthly</h3>
+      <div class="amt">₹299 <small style="font-size:13px">/ month</small></div>
+      <p>The same depth, month by month. Cancel any time.</p>
+    </div>
+    <div class="pay-card">
+      <span class="badge">Founding · first 500</span>
+      <h3>Founding Lifetime</h3>
+      <div class="amt">₹4,999 <small style="font-size:13px">once</small></div>
+      <p>Premium for life, for the first five hundred who build this with us.</p>
+    </div>
+    <div class="card">
+      <h2 class="card-title">What stays free, forever</h2>
+      <p>Hong-Sau, Eight Stroke Breath, Sitali, Long Deep Breathing, Come Back to Yourself, Alternate Nostril, Bhramari and Ujjayi · Sit in Silence · Sit Together · Learn Stage 1 · your diary · the daily quote. The daily sitting is never behind a trial countdown.</p>
+    </div>
+    <div class="card">
+      <h2 class="card-title">Premium activates with the Play launch</h2>
+      <p>The Android app is being prepared for Google Play. Until then there is no checkout here and nothing to pay — leave your email and we will tell you the day Premium opens. Your email stays on this device until launch systems are ready; we will not pretend otherwise.</p>
+      <div class="notify-row">
+        <input type="email" id="notify-email" placeholder="you@example.com" aria-label="Email for Premium launch notification">
+        <button class="btn-gold small" id="notify-btn" style="flex:0 0 auto">Notify me</button>
+      </div>
+      <p class="presence-status" id="notify-status"></p>
+    </div>
+    <button class="btn-ghost" id="paywall-continue">Continue free on the web for now</button>
+    <p class="stop-line">Initiation-only techniques are never sold. Premium or not, they remain info-only — learned from a teacher.</p>`;
+  host.querySelector('#notify-btn').addEventListener('click',()=>{
+    const email = host.querySelector('#notify-email').value.trim();
+    const st = host.querySelector('#notify-status');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ st.textContent='Please enter a valid email address.'; return; }
+    store.set('premium-notify-email', email);
+    funnel('notify_me');
+    st.textContent='Thank you. We will write to '+email+' when Premium opens on Play.';
+  });
+  host.querySelector('#paywall-continue').addEventListener('click',()=>{
+    store.set('premium-web-continue', true);
+    funnel('paywall_continue_free');
+    const cb = paywallReturn; paywallReturn=null;
+    if(cb) cb(); else show('home');
+  });
+}
+$('#paywall-back').addEventListener('click',()=>{ paywallReturn=null; show('home'); });
+
+/* ---------- Your Journey: stats, plan, Sankalpa, settings ---------- */
+async function renderJourneyView(){
+  const host = $('#journey-body'); if(!host) return;
+  let rows=[]; try{ rows=await idbAll('history'); }catch(e){}
+  const mins = Math.round(rows.reduce((a,r)=>a+(r.seconds||0),0)/60);
+  const weekAgo = Date.now()-7*864e5;
+  const wkMins = Math.round(rows.filter(r=>(r.at||0)>=weekAgo).reduce((a,r)=>a+(r.seconds||0),0)/60);
+  const diary = store.get('diary',[]);
+  const plan = planForWeek();
+  const sk = sankalpa();
+  const funnelData = store.get('funnel', {});
+  const funnelRows = Object.entries(funnelData).filter(([k])=>!k.startsWith('_')).sort((a,b)=>b[1]-a[1]);
+  const dayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  host.innerHTML = `
+    <div class="card"><h2 class="card-title">Your journey</h2>
+      <p>Everything here lives only on this device. No account, no tracking servers — your practice is yours.</p>
+      <div class="stat-grid">
+        <div class="stat-box"><b>${rows.length}</b><span>Sittings</span></div>
+        <div class="stat-box"><b>${mins}</b><span>Minutes</span></div>
+        <div class="stat-box"><b>${(wkMins/7).toFixed(1)}</b><span>Min/day · 7-day avg</span></div>
+        <div class="stat-box"><b>${diary.length}</b><span>Diary notes</span></div>
+      </div>
+    </div>
+    <div class="card"><h2 class="card-title">Your weekly plan</h2>
+      <p>Built from your goal (${esc(plan.goal)}) and sit time. Week ${plan.weekIdx+1}: sittings lengthen gently to ${plan.lengthened} minutes. ${plan.soften? 'Missed days have softened today\'s sit — begin again kindly.':''} Guidance fades as your sittings accumulate; change it per practice any time.</p>
+      <div class="plan-grid">${plan.days.map((d,i)=>`<div class="plan-day${d.isToday?' today':''}${d.past?' done':''}"><b>${dayNames[i]}</b>${d.techId? esc(techName(d.techId).split(' ')[0]) : 'Silence'}<br>${d.minutes} min</div>`).join('')}</div>
+      <button class="btn-gold" id="journey-today" style="margin-top:14px">Begin today's sitting</button>
+    </div>
+    <div class="card"><h2 class="card-title">40-Day Sankalpa Offering</h2>
+      ${sk ? `<p>“${esc(sk.intention)}”</p><div class="sankalpa-bar"><div class="sankalpa-fill" style="width:${Math.min(100, sk.offeredDays.length/40*100)}%"></div></div>
+      <p><strong>${sk.offeredDays.length} of 40 offerings given.</strong> Offerings are counted, never broken — a missed day takes nothing away.</p>
+      <button class="btn-ghost" id="sk-end">Complete / release this Sankalpa</button>`
+      : `<p>Forty days of offering your sitting to an intention — counted as offerings given, never as a chain that can break.</p>
+      <div class="notify-row"><input type="text" id="sk-intention" placeholder="My intention…" aria-label="Sankalpa intention"><button class="btn-gold small" id="sk-begin" style="flex:0 0 auto">Begin</button></div>`}
+    </div>
+    <div class="card"><h2 class="card-title">Settings</h2>
+      <div class="chain-row"><button class="btn-ghost small" id="set-theme">${icon(isDarkNow()?'sun':'moon')} Theme: ${isDarkNow()?'Dark':'Light'}</button>
+      <button class="btn-ghost small" id="set-lang">Language: ${getLang()==='hi'?'हिन्दी':'English'}</button></div>
+      <div class="chain-row"><button class="btn-ghost small" id="set-onboard">Redo welcome questions</button>
+      <button class="btn-ghost small" id="set-premium">Premium</button></div>
+      <p class="stop-line" style="text-align:left"><a href="privacy.html">Privacy</a> · Diary and stats never leave this device.</p>
+    </div>
+    <div class="card"><h2 class="card-title">Your local counters</h2>
+      <p>Counted only on this device, so you can see your own path — never sent anywhere.</p>
+      ${funnelRows.length? funnelRows.map(([k,v])=>`<div class="funnel-row"><span>${esc(k.replace(/_/g,' '))}</span><strong>${v}</strong></div>`).join('') : '<p class="empty-note">Your counters will appear as you practise.</p>'}
+    </div>`;
+  host.querySelector('#journey-today').addEventListener('click',()=>{ const t=todaysSitting(); if(t.techId) openDetail(t.techId); else openSilence(); });
+  const skBegin = host.querySelector('#sk-begin');
+  if(skBegin) skBegin.addEventListener('click',()=>{
+    const intention = host.querySelector('#sk-intention').value.trim() || 'For the blessing of all beings';
+    store.set('sankalpa', {intention, startedAt:Date.now(), offeredDays:[]});
+    funnel('sankalpa_started');
+    renderJourneyView();
+  });
+  const skEnd = host.querySelector('#sk-end');
+  if(skEnd) skEnd.addEventListener('click',()=>{ store.set('sankalpa', null); renderJourneyView(); });
+  host.querySelector('#set-theme').addEventListener('click',()=>{
+    store.set('theme', isDarkNow()?'light':'dark'); applyTheme(); renderJourneyView();
+  });
+  host.querySelector('#set-lang').addEventListener('click',()=>setLang(getLang()==='hi'?'en':'hi'));
+  host.querySelector('#set-onboard').addEventListener('click',()=>{ store.set('onboarded', false); OB.step=0; maybeOnboard(); });
+  host.querySelector('#set-premium').addEventListener('click',()=>openPaywall('journey', null));
+}
+
+/* ---------- Ask the KB (local search over bundled excerpts) ---------- */
+function renderAsk(){
+  const chips = $('#ask-chips'); if(!chips) return;
+  if(!chips.children.length){
+    for(const q of ['What is Kriya?','Hong-Sau','Chakras','Householder practice','Kriya Pranayama','Breath of Fire safety']){
+      const b=document.createElement('button'); b.className='opt-btn small'; b.textContent=q;
+      b.addEventListener('click',()=>{ $('#ask-input').value=q; runAsk(q); });
+      chips.appendChild(b);
+    }
+    $('#ask-input').addEventListener('input', e=>runAsk(e.target.value));
+    runAsk('');
+  }
+}
+function runAsk(q){
+  const host = $('#ask-results'); if(!host) return;
+  const data = window.KB_ASK || [];
+  const query = String(q||'').toLowerCase().trim();
+  if(!query){
+    host.innerHTML = `<div class="card"><p class="empty-note">Ask about a technique, a concept, or the lineage.<br>Answers come only from the bundled excerpts, with citations.</p></div>`;
+    return;
+  }
+  funnel('ask_search');
+  const initiationTerms = ['kriya pranayama','aum technique','om technique','mahamudra','maha mudra','navi kriya','nabhi kriya','jyoti mudra','yoni mudra','thokar','tribhangamurari','khechari','initiation technique','initiated kriya','higher kriya','second kriya','third kriya','fourth kriya'];
+  const proceduralTerms = ['how','step','steps','count','counts','sequence','procedure','instructions','teach me','do it','perform','practice it','practise it','breath count','how many','exact','technique for'];
+  if(initiationTerms.some(t=>query.includes(t)) && proceduralTerms.some(t=>query.includes(t))){
+    host.innerHTML = `<div class="ask-result closed-door"><span class="lock-badge">${icon('lock')} Taught by a teacher</span>
+      <h3>Learned from a teacher</h3>
+      <p style="font-size:14px;line-height:1.7">This is learned from a teacher, in person — the lineage does not publish its steps, and this app will not invent them. The info entries in Practice explain what it is and how it is properly learned.</p>
+      <div class="chain-row"></div></div>`;
+    const actions = host.querySelector('.chain-row');
+    for(const info of INFO){
+      const b=document.createElement('button'); b.className='btn-ghost small'; b.textContent='About: '+info.name;
+      b.addEventListener('click',()=>openInfo(info.id)); actions.appendChild(b);
+    }
+    return;
+  }
+  const words = query.replace(/[^a-z0-9\s-]/g,'').split(/\s+/).filter(w=>w.length>2);
+  const scored = data.map(e=>{
+    let score=0;
+    const hay = (e.title+' '+e.keywords.join(' ')+' '+e.excerpt).toLowerCase();
+    for(const w of words){ if(e.title.toLowerCase().includes(w)) score+=3; if(e.keywords.some(k=>k.includes(w))) score+=2; if(hay.includes(w)) score+=1; }
+    if(hay.includes(query)) score+=4;
+    return {e, score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
+  if(!scored.length){
+    host.innerHTML = `<div class="card"><h2 class="card-title">No coverage in the bundled excerpts</h2>
+      <p>The Knowledge Base excerpts on this device do not cover “${esc(q)}” yet. We would rather say so honestly than invent an answer. Try a technique name, or browse Learn.</p>
+      <button class="btn-gold" id="ask-to-learn" style="margin-top:12px">Browse Learn</button></div>`;
+    host.querySelector('#ask-to-learn').addEventListener('click',()=>show('learn'));
+    return;
+  }
+  host.innerHTML='';
+  for(const {e} of scored){
+    const card=document.createElement('div'); card.className='ask-result'+(e.tag==='initiation'?' closed-door':'');
+    if(e.tag==='initiation'){
+      card.innerHTML = `<span class="lock-badge">${icon('lock')} Taught by a teacher</span>
+        <h3>${esc(e.title)}</h3><p style="font-size:14px;line-height:1.7">${esc(e.excerpt)}</p>
+        <p class="cite">Source: ${esc(e.cite)}</p>
+        <p style="font-size:13px;margin-top:8px">This door is closed in the app by the tradition's own rule — premium or not. Learn it from a teacher through the SRF/YSS Lessons or Ananda's Kriya preparation.</p>
+        <div class="chain-row"></div>`;
+    } else {
+      card.innerHTML = `<h3>${esc(e.title)}</h3><p style="font-size:14px;line-height:1.7">${esc(e.excerpt)}</p>
+        <p class="cite">Source: ${esc(e.cite)}</p><div class="chain-row"></div>`;
+    }
+    const actions = card.querySelector('.chain-row');
+    if(e.tech && techById(e.tech)){
+      const b=document.createElement('button'); b.className='btn-gold small'; b.textContent='Practise: '+techName(e.tech);
+      b.addEventListener('click',()=>openDetail(e.tech)); actions.appendChild(b);
+    }
+    if(e.info){
+      const b=document.createElement('button'); b.className='btn-ghost small'; b.textContent='About: '+techName(e.info);
+      b.addEventListener('click',()=>openInfo(e.info)); actions.appendChild(b);
+    }
+    if(e.lesson){
+      const kb=KB(); let lesson=null;
+      if(kb) for(const st of kb.stages||[]) for(const l of st.lessons||[]) if(l.id===e.lesson) lesson=l;
+      if(lesson){ const b=document.createElement('button'); b.className='btn-ghost small'; b.textContent='Read the lesson'; b.addEventListener('click',()=>openLesson(lesson, lessonIsPremium(lesson))); actions.appendChild(b); }
+    }
+    host.appendChild(card);
+  }
+}
+
+/* ---------- Diary tools: export / delete (local-only) ---------- */
+function diaryExport(){
+  const entries = store.get('diary', []);
+  const st = $('#diary-tools-status');
+  if(!entries.length){ if(st) st.textContent='Your diary is empty — nothing to export yet.'; return; }
+  const text = entries.map(e=>{
+    const d=new Date(e.at||Date.now());
+    return d.toLocaleString()+' · '+(e.techName||'Practice')+(e.seconds?' · '+Math.max(1,Math.round(e.seconds/60))+' min':'')+'\n'+(e.note||'')+'\n';
+  }).join('\n---\n\n');
+  downloadBlob(new Blob(['Kriya Breathing — Diary export\nExported '+new Date().toLocaleString()+'\n\n'+text], {type:'text/plain'}), 'kriya-diary.txt');
+  funnel('diary_exported');
+  if(st) st.textContent='Diary exported as a text file.';
+}
+function diaryDelete(){
+  const st = $('#diary-tools-status');
+  if(!store.get('diary-delete-arm', false)){
+    store.set('diary-delete-arm', true);
+    if(st) st.textContent='Tap Delete again to permanently remove every diary entry from this device.';
+    setTimeout(()=>store.set('diary-delete-arm', false), 6000);
+    return;
+  }
+  store.set('diary-delete-arm', false);
+  store.set('diary', []);
+  funnel('diary_deleted');
+  renderDiary();
+  const st2 = $('#diary-tools-status');
+  if(st2) st2.textContent='Diary deleted from this device.';
+}
+
+/* ---------- Bottom nav + toggles + completion chain wiring ---------- */
+document.querySelectorAll('#bottom-nav button').forEach(b=>b.addEventListener('click',()=>{
+  stopSession(false); stopSilence(false); cancelRoutine(); cancelGathering(); stopChunks();
+  show(b.dataset.bnav);
+}));
+$('#theme-toggle').addEventListener('click',()=>{ store.set('theme', isDarkNow()?'light':'dark'); applyTheme(); });
+$('#lang-toggle').addEventListener('click',()=>setLang(getLang()==='hi'?'en':'hi'));
+$('#foot-journey').addEventListener('click',()=>show('journey'));
+$('#foot-premium').addEventListener('click',()=>openPaywall('footer', null));
+$('#chain-rest').addEventListener('click',()=>{
+  $('#complete-overlay').classList.add('hidden');
+  startSilence(1, false);
+});
+$('#chain-arm').addEventListener('click',()=>{
+  const v = $('#chain-time').value || '06:30';
+  const [h,m] = v.split(':').map(Number);
+  const at = new Date(); at.setDate(at.getDate()+1); at.setHours(h||6, m||30, 0, 0);
+  store.set('tomorrow-arm', {at:at.getTime(), fired:false});
+  funnel('tomorrow_armed');
+  const st = $('#chain-arm-status');
+  const done = ()=>{ if(st) st.textContent='Armed for tomorrow at '+v+'. Best effort: keep the app installed and notifications allowed.'; };
+  if('Notification' in window && Notification.permission==='default'){
+    Notification.requestPermission().then(done).catch(done);
+  } else done();
+});
+$('#chain-share').addEventListener('click',()=>{
+  const kb=KB(); let quote=null;
+  if(kb && kb.quotes && kb.quotes.length){
+    const qi=dayOfYear(new Date())%kb.quotes.length;
+    quote = (getLang()==='hi' && kb.quotesHi && kb.quotesHi[qi]) ? kb.quotesHi[qi] : kb.quotes[qi].text;
+  }
+  shareBlessing({quote, stats: pendingReflect? pendingReflect.techName+' · '+Math.max(1,Math.round((pendingReflect.seconds||0)/60))+' minutes' : null});
+});
+$('#diary-export').addEventListener('click', diaryExport);
+$('#diary-delete').addEventListener('click', diaryDelete);
+
+/* Manifest shortcut deep links: ?go=hongsau | silence | together */
+function handleShortcut(){
+  try{
+    const go = new URLSearchParams(location.search).get('go');
+    if(!go) return;
+    if(go==='hongsau') openDetail('hongsau');
+    else if(go==='silence') openSilence();
+    else if(go==='together') show('together');
+  }catch(e){}
+}
+
+
 /* ---------------- Init ---------------- */
 FX.init();
 paintSoundToggle(); paintVoiceToggle();
+applyTheme(); paintLangToggle();
 renderHome();
 restoreFromIDB();
+handleShortcut();
+tomorrowArmCheck();
+setTimeout(maybeOnboard, 600);
 /* Deep links: #/practice/<id> opens a technique, #/go/<id> starts it */
 (function(){
   const m = location.hash.match(/^#\/(go|practice)\/(\w+)/);
