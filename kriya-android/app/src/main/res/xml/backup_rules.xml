@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Legacy Auto Backup rules (API < 31): same diary exclusion as
+  data_extraction_rules.xml. The diary file lives in noBackupFilesDir,
+  which Auto Backup never includes; this makes the exclusion explicit
+  for every path a diary could ever occupy.
+-->
+<full-backup-content>
+    <exclude domain="file" path="diary.enc" />
+    <exclude domain="file" path="no_backup/" />
+    <exclude domain="root" path="no_backup/" />
+</full-backup-content>

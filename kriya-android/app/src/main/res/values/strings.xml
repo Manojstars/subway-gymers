@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kriya Breathing</string>
+
+    <!-- v0.2.0 platform surfaces -->
+    <string name="widget_label">Kriya Breathing</string>
+    <string name="widget_description">Today\'s guidance, one-tap sitting, and the next shared sit.</string>
+    <string name="shortcut_hongsau_short">Hong-Sau 3 min</string>
+    <string name="shortcut_hongsau_long">Begin a 3-minute Hong-Sau sitting</string>
+    <string name="shortcut_silence_short">Sit in Silence</string>
+    <string name="shortcut_silence_long">Sit in Silence with the bowl</string>
+    <string name="shortcut_together_short">Sit Together</string>
+    <string name="shortcut_together_long">See the next shared sitting</string>
 </resources>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  App shortcuts (v0.2.0). Each intent targets MainActivity with the
+  DeepLinks extras contract (platform/DeepLinks.kt):
+    open_action = open_hongsau_3min | open_silence | open_sit_together
+    technique_id, minutes as applicable.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="hong_sau_3min"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_hongsau_short"
+        android:shortcutLongLabel="@string/shortcut_hongsau_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.kriyabreathing.app"
+            android:targetClass="com.kriyabreathing.app.MainActivity">
+            <extra android:name="open_action" android:value="open_hongsau_3min" />
+            <extra android:name="technique_id" android:value="hong_sau" />
+            <extra android:name="minutes" android:value="3" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sit_in_silence"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_silence_short"
+        android:shortcutLongLabel="@string/shortcut_silence_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.kriyabreathing.app"
+            android:targetClass="com.kriyabreathing.app.MainActivity">
+            <extra android:name="open_action" android:value="open_silence" />
+            <extra android:name="technique_id" android:value="silence" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sit_together"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_together_short"
+        android:shortcutLongLabel="@string/shortcut_together_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.kriyabreathing.app"
+            android:targetClass="com.kriyabreathing.app.MainActivity">
+            <extra android:name="open_action" android:value="open_sit_together" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

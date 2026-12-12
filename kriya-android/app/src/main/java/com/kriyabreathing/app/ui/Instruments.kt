@@ -35,6 +35,15 @@ private fun goldBrush() = Brush.verticalGradient(
     listOf(KriyaColors.GoldStart, KriyaColors.GoldEnd)
 )
 
+/** Dark Temple recolouring (v0.2.0): instruments read on near-black too. */
+private fun trackColor(onDark: Boolean) = if (onDark) DarkTemple.Outline else KriyaColors.Taupe
+private fun inkColor(onDark: Boolean) = if (onDark) DarkTemple.Text else KriyaColors.HeadingBrown
+private fun bodyColor(onDark: Boolean) = if (onDark) DarkTemple.Muted else KriyaColors.BodyBrown
+private fun accentColor(onDark: Boolean) = if (onDark) DarkTemple.Gold else KriyaColors.Ochre
+private fun mutedColor(onDark: Boolean) = if (onDark) DarkTemple.Muted else KriyaColors.SecondaryBrown
+private fun chipColor(onDark: Boolean) = if (onDark) DarkTemple.BgCard else KriyaColors.GoldTint
+
+
 // ------------------------------------------------------------- 8 Stroke bars
 /**
  * The staircase from the reel: 8 ascending bars, a glowing orb playhead on
@@ -42,7 +51,7 @@ private fun goldBrush() = Brush.verticalGradient(
  * exhale all bars drain together.
  */
 @Composable
-fun Staircase(state: SessionState, modifier: Modifier = Modifier) {
+fun Staircase(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean = false) {
     Canvas(modifier.fillMaxWidth().height(120.dp)) {
         val n = 8
         val gap = 10f
@@ -74,7 +83,7 @@ fun Staircase(state: SessionState, modifier: Modifier = Modifier) {
             val x = i * (barW + gap)
             // taupe bar
             drawRoundRect(
-                color = KriyaColors.Taupe, topLeft = Offset(x, baseY - h),
+                color = trackColor(onDark), topLeft = Offset(x, baseY - h),
                 size = Size(barW, h), cornerRadius = CornerRadius(barW / 2, barW / 2)
             )
             // gold fill
@@ -94,7 +103,7 @@ fun Staircase(state: SessionState, modifier: Modifier = Modifier) {
         if (state.segmentInhale && state.segmentIndex >= 0) {
             // hairline from the orb upward, toward the crown
             drawLine(
-                color = KriyaColors.Ochre.copy(alpha = 0.5f),
+                color = accentColor(onDark).copy(alpha = 0.5f),
                 start = Offset(orbX, orbY - 8f), end = Offset(orbX, 0f), strokeWidth = 1.2f
             )
             drawCircle(color = KriyaColors.GoldStart, radius = 9f, center = Offset(orbX, orbY))
@@ -105,7 +114,7 @@ fun Staircase(state: SessionState, modifier: Modifier = Modifier) {
 
 // ---------------------------------------------------------- Segmented tracks
 @Composable
-fun SegmentTracks(state: SessionState, modifier: Modifier = Modifier) {
+fun SegmentTracks(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean = false) {
     Canvas(modifier.fillMaxWidth().height(96.dp)) {
         val rows = listOf(true, false)   // IN row, OUT row
         val rowH = 26f
@@ -119,7 +128,7 @@ fun SegmentTracks(state: SessionState, modifier: Modifier = Modifier) {
             for (i in 0 until n) {
                 val x = i * (segW + segGap)
                 drawRoundRect(
-                    color = KriyaColors.Taupe, topLeft = Offset(x, y),
+                    color = trackColor(onDark), topLeft = Offset(x, y),
                     size = Size(segW, rowH), cornerRadius = CornerRadius(rowH / 2, rowH / 2)
                 )
                 if (active) {
@@ -138,7 +147,7 @@ fun SegmentTracks(state: SessionState, modifier: Modifier = Modifier) {
                     // suspension dot between segments
                     if (i == state.segmentIndex && i < n - 1) {
                         drawCircle(
-                            color = KriyaColors.Ochre, radius = 3.5f,
+                            color = accentColor(onDark), radius = 3.5f,
                             center = Offset(x + segW + segGap / 2, y + rowH / 2)
                         )
                     }
@@ -150,7 +159,7 @@ fun SegmentTracks(state: SessionState, modifier: Modifier = Modifier) {
 
 // --------------------------------------------------------------- Count ring
 @Composable
-fun CountRing(state: SessionState, modifier: Modifier = Modifier) {
+fun CountRing(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean = false) {
     val total = state.cycleLabel.substringAfter("/ ").toIntOrNull() ?: 26
     val done = (state.cycleCount - 1).coerceAtLeast(0)
     val frac = ((done + if (state.inhalePhase) state.phaseProgress else 1f) / total)
@@ -160,7 +169,7 @@ fun CountRing(state: SessionState, modifier: Modifier = Modifier) {
             val stroke = 9f
             val inset = stroke / 2 + 2f
             drawArc(
-                color = KriyaColors.Taupe, startAngle = -90f, sweepAngle = 360f,
+                color = trackColor(onDark), startAngle = -90f, sweepAngle = 360f,
                 useCenter = false,
                 topLeft = Offset(inset, inset),
                 size = Size(size.width - inset * 2, size.height - inset * 2),
@@ -177,14 +186,14 @@ fun CountRing(state: SessionState, modifier: Modifier = Modifier) {
         Text(
             text = "${state.cycleCount} / $total",
             fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-            color = KriyaColors.HeadingBrown
+            color = inkColor(onDark)
         )
     }
 }
 
 // -------------------------------------------------------------- Triple arc
 @Composable
-fun TripleArc(state: SessionState, modifier: Modifier = Modifier) {
+fun TripleArc(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean = false) {
     Box(modifier.size(210.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 10f
@@ -193,10 +202,10 @@ fun TripleArc(state: SessionState, modifier: Modifier = Modifier) {
             val topLeft = Offset(inset, inset)
             // (start, sweep) per phase: inhale over the top, hold right, exhale bottom
             val arcs = listOf(-160f to 120f, -30f to 120f, 100f to 120f)
-            val colors = listOf(KriyaColors.GoldEnd, KriyaColors.Ochre, KriyaColors.GoldStart)
+            val colors = listOf(KriyaColors.GoldEnd, accentColor(onDark), KriyaColors.GoldStart)
             arcs.forEachIndexed { i, (start, sweep) ->
                 drawArc(
-                    color = KriyaColors.Taupe.copy(alpha = 0.55f),
+                    color = trackColor(onDark).copy(alpha = 0.55f),
                     startAngle = start, sweepAngle = sweep, useCenter = false,
                     topLeft = topLeft, size = arcSize, style = Stroke(width = stroke)
                 )
@@ -234,14 +243,14 @@ fun TripleArc(state: SessionState, modifier: Modifier = Modifier) {
             Text(
                 text = state.phaseElapsedSec.toInt().toString(),
                 fontSize = 38.sp, fontWeight = FontWeight.SemiBold,
-                color = KriyaColors.HeadingBrown
+                color = inkColor(onDark)
             )
             Text(
                 text = when (state.ombPhase) {
                     0 -> "INHALE"; 1 -> "HOLD"; 2 -> "EXHALE"; else -> ""
                 },
                 fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                color = KriyaColors.Ochre
+                color = accentColor(onDark)
             )
         }
     }
@@ -250,7 +259,7 @@ fun TripleArc(state: SessionState, modifier: Modifier = Modifier) {
 // ------------------------------------------------------- Breath of Fire set
 /** Concentric ripples radiating from the navel with every cycle. */
 @Composable
-fun NavelRipples(anchors: Anchors, pulse: Float, modifier: Modifier = Modifier) {
+fun NavelRipples(anchors: Anchors, pulse: Float, modifier: Modifier = Modifier, onDark: Boolean = false) {
     Canvas(modifier.fillMaxSize()) {
         val cx = size.width * anchors.navel.first
         val cy = size.height * anchors.navel.second
@@ -267,7 +276,7 @@ fun NavelRipples(anchors: Anchors, pulse: Float, modifier: Modifier = Modifier) 
 }
 
 @Composable
-fun PulseCounter(state: SessionState, pace: Float, modifier: Modifier = Modifier) {
+fun PulseCounter(state: SessionState, pace: Float, modifier: Modifier = Modifier, onDark: Boolean = false) {
     androidx.compose.foundation.layout.Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -275,10 +284,10 @@ fun PulseCounter(state: SessionState, pace: Float, modifier: Modifier = Modifier
         Text(
             text = state.cycleCount.toString(),
             fontSize = 44.sp, fontWeight = FontWeight.SemiBold,
-            color = KriyaColors.HeadingBrown
+            color = inkColor(onDark)
         )
         Text(
-            text = "breath cycles", fontSize = 12.sp, color = KriyaColors.SecondaryBrown
+            text = "breath cycles", fontSize = 12.sp, color = mutedColor(onDark)
         )
         Row(
             Modifier.padding(top = 8.dp),
@@ -298,7 +307,7 @@ fun PulseCounter(state: SessionState, pace: Float, modifier: Modifier = Modifier
             }
             Text(
                 text = "${pace.toInt()} per sec", fontSize = 12.sp,
-                color = KriyaColors.SecondaryBrown
+                color = mutedColor(onDark)
             )
         }
     }
@@ -306,7 +315,7 @@ fun PulseCounter(state: SessionState, pace: Float, modifier: Modifier = Modifier
 
 // ------------------------------------------------------------- Sat Kriya set
 @Composable
-fun SatChips(state: SessionState, modifier: Modifier = Modifier) {
+fun SatChips(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean = false) {
     val satActive = state.breathPulse < 0.48f
     androidx.compose.foundation.layout.Column(
         modifier = modifier,
@@ -319,7 +328,7 @@ fun SatChips(state: SessionState, modifier: Modifier = Modifier) {
                         .size(width = 96.dp, height = 46.dp)
                         .background(
                             if (active) goldBrush() else Brush.linearGradient(
-                                listOf(KriyaColors.Taupe, KriyaColors.Taupe)
+                                listOf(trackColor(onDark), trackColor(onDark))
                             ),
                             RoundedCornerShape(23.dp)
                         ),
@@ -327,7 +336,7 @@ fun SatChips(state: SessionState, modifier: Modifier = Modifier) {
                 ) {
                     Text(
                         text = word, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (active) KriyaColors.White else KriyaColors.BodyBrown
+                        color = if (active) KriyaColors.OnGold else bodyColor(onDark)
                     )
                 }
             }
@@ -340,7 +349,7 @@ fun SatChips(state: SessionState, modifier: Modifier = Modifier) {
             val ang = sin(state.breathPulse * Math.PI * 2).toFloat() * 0.42f
             val end = Offset(cx + len * sin(ang), topY + len * cos(ang))
             drawLine(
-                color = KriyaColors.Ochre.copy(alpha = 0.6f),
+                color = accentColor(onDark).copy(alpha = 0.6f),
                 start = Offset(cx, topY), end = end, strokeWidth = 1.6f
             )
             drawCircle(color = KriyaColors.GoldEnd, radius = 6f, center = end)
@@ -350,7 +359,7 @@ fun SatChips(state: SessionState, modifier: Modifier = Modifier) {
 
 // --------------------------------------------------------------- Hong-Sau
 @Composable
-fun TideLine(state: SessionState, modifier: Modifier = Modifier) {
+fun TideLine(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean = false) {
     Box(modifier.fillMaxWidth().height(96.dp)) {
         Canvas(Modifier.fillMaxSize()) {
             val midY = size.height * (0.62f - state.fill * 0.28f)
@@ -390,7 +399,7 @@ fun TideLine(state: SessionState, modifier: Modifier = Modifier) {
  * brow as the mantra rises; at SA RANG they open into a lotus bloom.
  */
 @Composable
-fun MantraHands(state: SessionState, anchors: Anchors, modifier: Modifier = Modifier) {
+fun MantraHands(state: SessionState, anchors: Anchors, modifier: Modifier = Modifier, onDark: Boolean = false) {
     Canvas(modifier.fillMaxSize()) {
         val j = state.handJourney
         val navelY = size.height * anchors.navel.second
@@ -422,7 +431,7 @@ fun MantraHands(state: SessionState, anchors: Anchors, modifier: Modifier = Modi
             for (k in 0..7) {
                 rotate(degrees = k * 45f, pivot = Offset(cx, y)) {
                     drawOval(
-                        color = KriyaColors.GoldTint.copy(alpha = 0.85f),
+                        color = chipColor(onDark).copy(alpha = 0.85f),
                         topLeft = Offset(cx - 6f, y - glowR * 1.5f),
                         size = Size(12f, glowR * 0.9f)
                     )

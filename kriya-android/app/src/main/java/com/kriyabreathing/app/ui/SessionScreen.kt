@@ -2,8 +2,15 @@ package com.kriyabreathing.app.ui
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +25,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,14 +42,23 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -43,15 +66,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kriyabreathing.app.data.Artwork
 import com.kriyabreathing.app.data.Instrument
 import com.kriyabreathing.app.data.Technique
 import com.kriyabreathing.app.data.anchorsFor
 import com.kriyabreathing.app.session.SessionEngine
 import com.kriyabreathing.app.session.SessionOptions
 import com.kriyabreathing.app.session.SessionState
+import kotlinx.coroutines.delay
 
 private fun fmt(sec: Int): String = "%d:%02d".format(sec / 60, sec % 60)
 
+/**
+ * Dark Temple session scene (J1#1/#5/#6): near-black warm scene by
+ * default, medallion radial bloom, chrome auto-fades after 4s (tap to
+ * reveal), darshan opening ceremony, breath haptics, ambient beds with
+ * voice ducking, Voice/Ambience sliders, TalkBack live regions.
+ * Cream scene remains one tap away (remembered).
+ */
 @Composable
 fun SessionScreen(
     technique: Technique,
@@ -60,317 +92,443 @@ fun SessionScreen(
     voiceOn: Boolean,
     onToggleVoice: () -> Unit,
     onExit: () -> Unit,
-    onFinished: (seconds: Int) -> Unit
+    onFinished: (seconds: Int) -> Unit,
+    onVoiceVolume: (Float) -> Unit = {},
+    // Prefs-backed settings (platform slice owns storage; UI falls back to UiPrefs)
+    initialHaptics: Boolean? = null,
+    onHapticsChange: (Boolean) -> Unit = {},
+    initialAmbienceType: String? = null,
+    onAmbienceChange: (Ambience) -> Unit = {},
+    initialAmbienceVolume: Float? = null,
+    onAmbienceVolumeChange: (Float) -> Unit = {},
+    initialVoiceVolume: Float? = null,
+    onPauseToggle: (paused: Boolean) -> Unit = {}
 ) {
     val state by engine.state.collectAsState()
     val context = LocalContext.current
+    val reducedMotion = rememberReducedMotion()
 
-    // Keep the screen awake for the whole practice.
+    var dark by remember { mutableStateOf(UiPrefs.sessionDark(context)) }
+    var chromeVisible by remember { mutableStateOf(true) }
+    var interactionTick by remember { mutableIntStateOf(0) }
+    var showSoundPanel by remember { mutableStateOf(false) }
+    var hapticsOn by remember { mutableStateOf(initialHaptics ?: UiPrefs.hapticsOn(context)) }
+    var ambience by remember { mutableStateOf(Ambience.fromKey(initialAmbienceType ?: UiPrefs.ambience(context))) }
+    var ambienceVolume by remember { mutableStateOf(initialAmbienceVolume ?: UiPrefs.ambienceVolume(context)) }
+    var voiceVolume by remember { mutableStateOf(initialVoiceVolume ?: UiPrefs.voiceVolume(context)) }
+    var darshanDone by remember { mutableStateOf(false) }
+
+    val ambiencePlayer = remember { AmbiencePlayer(context) }
+    DisposableEffect(Unit) { onDispose { ambiencePlayer.stop() } }
+
     DisposableEffect(Unit) {
         val window = (context as? Activity)?.window
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
-    LaunchedEffect(state.finished) {
-        if (state.finished) onFinished(state.elapsedSeconds)
+    LaunchedEffect(state.finished) { if (state.finished) onFinished(state.elapsedSeconds) }
+
+    // Darshan opening ceremony: ~2s bloom, then the scene settles.
+    LaunchedEffect(Unit) { delay(if (reducedMotion) 400 else 2200); darshanDone = true }
+
+    // Chrome auto-fade after 4s of stillness; any tap brings it back.
+    LaunchedEffect(interactionTick, showSoundPanel) {
+        chromeVisible = true
+        delay(Tokens.ChromeFadeDelayMs)
+        if (!showSoundPanel) chromeVisible = false
     }
 
-    val bg = if (technique.paleBackground) KriyaColors.PaleCream else KriyaColors.Cream
+    // Ambience follows the session; ducks under voice cues.
+    LaunchedEffect(ambience, state.running, state.paused) {
+        if (state.running && !state.paused) ambiencePlayer.play(ambience, ambienceVolume)
+        else if (state.paused) ambiencePlayer.pause()
+    }
+    LaunchedEffect(ambienceVolume) { ambiencePlayer.setVolume(ambienceVolume) }
+    LaunchedEffect(state.cue) {
+        if (state.cue != null) {
+            ambiencePlayer.duck(true)
+            delay(1600)
+            ambiencePlayer.duck(false)
+        }
+    }
 
-    Column(
+    // Breath haptics: phase transitions + count beats (eyes-closed practice).
+    LaunchedEffect(state.phaseLabel, state.segmentInhale, state.ombPhase) {
+        if (hapticsOn && state.running && !state.paused) BreathHaptics.phasePulse(context)
+    }
+    LaunchedEffect(state.cycleCount) {
+        if (hapticsOn && state.running && !state.paused && state.cycleCount > 0) BreathHaptics.countBeat(context)
+    }
+
+    val bg = if (dark) DarkTemple.Bg else if (technique.paleBackground) KriyaColors.PaleCream else KriyaColors.Cream
+    val ink = if (dark) DarkTemple.Text else KriyaColors.HeadingBrown
+    val muted = if (dark) DarkTemple.Muted else KriyaColors.SecondaryBrown
+    val accent = if (dark) DarkTemple.Gold else KriyaColors.Ochre
+
+    val darshanScale by animateFloatAsState(
+        targetValue = if (darshanDone) 1f else 0.92f,
+        animationSpec = tween(if (reducedMotion) 1 else Tokens.MotionCeremonyMs),
+        label = "darshanScale"
+    )
+
+    Box(
         Modifier
             .fillMaxSize()
-            .background(bg)
-            .padding(horizontal = 20.dp)
+            .background(
+                if (dark) Brush.radialGradient(
+                    colors = listOf(DarkTemple.BgRaised, DarkTemple.Bg),
+                    radius = 1400f
+                ) else Brush.verticalGradient(listOf(bg, bg))
+            )
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                interactionTick++
+                if (!chromeVisible) chromeVisible = true
+            }
     ) {
-        // ---- Top bar ----
-        Row(
-            Modifier.fillMaxWidth().padding(top = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 20.dp)
+                .semantics { contentDescription = "${technique.name} session. ${state.phaseLabel}. ${state.cue ?: ""}" }
         ) {
-            IconButton(onClick = { engine.stop(); onExit() }) {
-                Text("‹", fontSize = 30.sp, color = KriyaColors.BodyBrown)
-            }
-            Text(
-                technique.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
-                color = KriyaColors.HeadingBrown,
-                modifier = Modifier.weight(1f), textAlign = TextAlign.Center
-            )
-            Text(
-                fmt((state.totalSeconds - state.elapsedSeconds).coerceAtLeast(0)),
-                fontSize = 15.sp, color = KriyaColors.SecondaryBrown
-            )
-        }
-
-        // ---- Phase pill ----
-        Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        if (state.phaseLabel.isEmpty()) KriyaColors.Taupe
-                        else KriyaColors.GoldTint
-                    )
-                    .padding(horizontal = 16.dp, vertical = 5.dp)
+            AnimatedVisibility(
+                visible = chromeVisible,
+                enter = fadeIn(tween(Tokens.MotionStandardMs)),
+                exit = fadeOut(tween(Tokens.MotionStandardMs))
             ) {
-                Text(
-                    state.phaseLabel.ifEmpty { "Begin" },
-                    fontSize = 13.sp, color = KriyaColors.BodyBrown
-                )
-            }
-        }
-
-        // ---- Figure zone with in-scene overlays ----
-        val figureWidth = when (technique.artwork) {
-            com.kriyabreathing.app.data.Artwork.FRONT -> 0.92f
-            else -> 0.56f
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(Modifier.fillMaxWidth(figureWidth)) {
-                FillFigure(
-                    artwork = technique.artwork,
-                    fill = state.fill,
-                    pulse = state.breathPulse,
-                    pulseActive = state.pulseActive,
-                    running = state.running && !state.paused,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (technique.instrument == Instrument.PULSE_COUNTER && state.pulseActive) {
-                    NavelRipples(
-                        anchors = anchorsFor(technique.artwork),
-                        pulse = state.breathPulse,
-                        modifier = Modifier.matchParentSize()
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { engine.stop(); onExit() }) {
+                        Icon(KriyaIcons.Back, contentDescription = "Leave session", tint = ink)
+                    }
+                    Text(
+                        technique.name, fontFamily = KriyaFonts.Display, fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold, color = ink,
+                        modifier = Modifier.weight(1f), textAlign = TextAlign.Center
                     )
-                }
-                if (technique.instrument == Instrument.MANTRA_HANDS) {
-                    MantraHands(
-                        state = state,
-                        anchors = anchorsFor(technique.artwork),
-                        modifier = Modifier.matchParentSize()
+                    Text(
+                        fmt((state.totalSeconds - state.elapsedSeconds).coerceAtLeast(0)),
+                        fontSize = 15.sp, color = muted,
+                        modifier = Modifier.semantics { contentDescription = "Time remaining ${fmt((state.totalSeconds - state.elapsedSeconds).coerceAtLeast(0))}" }
                     )
                 }
             }
-        }
 
-        // ---- Instrument zone ----
-        Box(
-            Modifier.fillMaxWidth().height(128.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            when {
-                technique.id == "silence" -> Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(14.dp))
+                        .background(if (dark) DarkTemple.BgCard else KriyaColors.GoldTint)
+                        .padding(horizontal = 16.dp, vertical = 5.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
                 ) {
                     Text(
-                        fmt(
-                            if (state.phaseLabel == "Silence") state.phaseSecondsLeft
-                            else (state.totalSeconds - state.elapsedSeconds)
-                                .coerceAtLeast(0)
-                        ),
-                        fontSize = 44.sp, fontWeight = FontWeight.SemiBold,
-                        color = KriyaColors.HeadingBrown
-                    )
-                    Text(
-                        "of shared stillness remaining",
-                        fontSize = 12.sp, color = KriyaColors.SecondaryBrown
+                        state.phaseLabel.ifEmpty { "Begin" },
+                        fontSize = 13.sp, color = if (dark) DarkTemple.Text else KriyaColors.BodyBrown
                     )
                 }
-                state.calibrating -> CalibrationPad(state, engine)
-                technique.instrument == Instrument.STAIRCASE -> Staircase(state)
-                technique.instrument == Instrument.TRACKS -> SegmentTracks(state)
-                technique.instrument == Instrument.COUNT_RING -> CountRing(state)
-                technique.instrument == Instrument.TRIPLE_ARC -> TripleArc(state)
-                technique.instrument == Instrument.PULSE_COUNTER ->
-                    PulseCounter(state, options.bofPace)
-                technique.instrument == Instrument.SAT_CHIPS -> SatChips(state)
-                technique.instrument == Instrument.TIDE -> TideLine(state)
-                technique.instrument == Instrument.MANTRA_HANDS -> MantraLine(state)
-                else -> Spacer(Modifier.height(1.dp))
             }
-        }
 
-        // ---- Cue zone ----
-        Column(
-            Modifier.fillMaxWidth().height(86.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = state.cue ?: technique.tagline,
-                fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-                color = KriyaColors.HeadingBrown, textAlign = TextAlign.Center
-            )
-            if (!state.subCue.isNullOrBlank()) {
-                Text(
-                    text = state.subCue!!,
-                    fontSize = 14.sp, color = KriyaColors.SecondaryBrown,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
-
-        // ---- Controls ----
-        LinearProgressIndicator(
-            progress = { state.sessionProgress },
-            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-            color = KriyaColors.GoldEnd, trackColor = KriyaColors.Taupe
-        )
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = onToggleVoice) {
-                Text(
-                    if (voiceOn) "Voice on" else "Voice off",
-                    color = KriyaColors.Ochre, fontSize = 13.sp
-                )
-            }
-            Button(
-                onClick = { engine.togglePause() },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = KriyaColors.GoldEnd
-                ),
-                modifier = Modifier.size(58.dp)
-            ) {
-                Text(
-                    if (state.paused) "▶" else "❚❚",
-                    color = KriyaColors.White, fontSize = 17.sp
-                )
-            }
-            TextButton(onClick = { engine.stop(); onExit() }) {
-                Text("End", color = KriyaColors.Ochre, fontSize = 13.sp)
-            }
-        }
-        if (state.restSkippable) {
-            TextButton(
-                onClick = {
-                    if (technique.id == "hong_sau" && state.phaseLabel == "Preparation") {
-                        engine.skipSection()
-                    } else {
-                        engine.skipStep()
+            val figureWidth = if (technique.artwork == Artwork.FRONT) 0.92f else 0.56f
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxWidth(figureWidth).graphicsLayer {
+                        scaleX = darshanScale; scaleY = darshanScale
                     }
-                },
-                modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    FillFigure(
+                        artwork = technique.artwork,
+                        fill = state.fill,
+                        pulse = state.breathPulse,
+                        pulseActive = state.pulseActive,
+                        running = state.running && !state.paused,
+                        modifier = Modifier.fillMaxWidth(),
+                        onDark = dark
+                    )
+                    if (technique.instrument == Instrument.PULSE_COUNTER && state.pulseActive) {
+                        NavelRipples(anchorsFor(technique.artwork), state.breathPulse, Modifier.matchParentSize(), dark)
+                    }
+                    if (technique.instrument == Instrument.MANTRA_HANDS) {
+                        MantraHands(state, anchorsFor(technique.artwork), Modifier.matchParentSize(), dark)
+                    }
+                }
+                if (!darshanDone) {
+                    Column(
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "Babaji, be with me in this practice.",
+                            fontFamily = KriyaFonts.Display, fontSize = 17.sp,
+                            color = if (dark) DarkTemple.Gold else KriyaColors.Ochre,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
+                when {
+                    technique.id == "silence" -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            fmt(if (state.phaseLabel == "Silence") state.phaseSecondsLeft else (state.totalSeconds - state.elapsedSeconds).coerceAtLeast(0)),
+                            fontSize = 44.sp, fontWeight = FontWeight.SemiBold, color = ink,
+                            modifier = Modifier.semantics { contentDescription = "Silence time remaining" }
+                        )
+                        Text("of shared stillness remaining", fontSize = 12.sp, color = muted)
+                    }
+                    state.calibrating -> CalibrationPad(state, engine, dark)
+                    technique.instrument == Instrument.STAIRCASE -> Staircase(state, onDark = dark)
+                    technique.instrument == Instrument.TRACKS -> SegmentTracks(state, onDark = dark)
+                    technique.instrument == Instrument.COUNT_RING -> CountRing(state, onDark = dark)
+                    technique.instrument == Instrument.TRIPLE_ARC -> TripleArc(state, onDark = dark)
+                    technique.instrument == Instrument.PULSE_COUNTER -> PulseCounter(state, options.bofPace, onDark = dark)
+                    technique.instrument == Instrument.SAT_CHIPS -> SatChips(state, onDark = dark)
+                    technique.instrument == Instrument.TIDE -> TideLine(state, onDark = dark)
+                    technique.instrument == Instrument.MANTRA_HANDS -> MantraLine(state, dark)
+                    else -> Spacer(Modifier.height(1.dp))
+                }
+            }
+
+            Column(
+                Modifier.fillMaxWidth().height(82.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    when {
-                        state.inRest -> "End rest"
-                        state.phaseLabel == "Preparation" -> "Skip preparation"
-                        else -> "Skip"
-                    },
-                    color = KriyaColors.SecondaryBrown, fontSize = 13.sp
+                    text = state.cue ?: technique.tagline,
+                    fontFamily = KriyaFonts.Display, fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center
                 )
+                if (!state.subCue.isNullOrBlank()) {
+                    Text(
+                        text = state.subCue!!, fontSize = 14.sp, color = muted,
+                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = chromeVisible,
+                enter = fadeIn(tween(Tokens.MotionStandardMs)),
+                exit = fadeOut(tween(Tokens.MotionStandardMs))
+            ) {
+                Column {
+                    if (showSoundPanel) {
+                        SoundPanel(
+                            dark = dark,
+                            voiceOn = voiceOn,
+                            onToggleVoice = onToggleVoice,
+                            voiceVolume = voiceVolume,
+                            onVoiceVolume = { v ->
+                                voiceVolume = v; UiPrefs.setVoiceVolume(context, v); onVoiceVolume(v); interactionTick++
+                            },
+                            ambience = ambience,
+                            onAmbience = { a -> ambience = a; UiPrefs.setAmbience(context, a.key); onAmbienceChange(a); interactionTick++ },
+                            ambienceVolume = ambienceVolume,
+                            onAmbienceVolume = { v -> ambienceVolume = v; UiPrefs.setAmbienceVolume(context, v); onAmbienceVolumeChange(v); interactionTick++ },
+                            hapticsOn = hapticsOn,
+                            onHaptics = { on -> hapticsOn = on; UiPrefs.setHapticsOn(context, on); onHapticsChange(on); interactionTick++ }
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { state.sessionProgress },
+                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                        color = if (dark) DarkTemple.Gold else KriyaColors.GoldEnd,
+                        trackColor = if (dark) DarkTemple.Outline else KriyaColors.Taupe
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { showSoundPanel = !showSoundPanel; interactionTick++ }) {
+                            Icon(
+                                KriyaIcons.Music,
+                                contentDescription = if (showSoundPanel) "Hide sound controls" else "Sound, ambience and haptics",
+                                tint = accent
+                            )
+                        }
+                        IconButton(onClick = {
+                            dark = !dark; UiPrefs.setSessionDark(context, dark); interactionTick++
+                        }) {
+                            Icon(
+                                if (dark) KriyaIcons.Sun else KriyaIcons.Moon,
+                                contentDescription = if (dark) "Use the cream scene" else "Use the dark temple scene",
+                                tint = accent
+                            )
+                        }
+                        Button(
+                            onClick = { engine.togglePause(); onPauseToggle(!state.paused); interactionTick++ },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (dark) DarkTemple.Gold else KriyaColors.GoldEnd,
+                                contentColor = KriyaColors.OnGold
+                            ),
+                            modifier = Modifier.size(58.dp).semantics {
+                                contentDescription = if (state.paused) "Resume" else "Pause"
+                            }
+                        ) {
+                            Icon(if (state.paused) KriyaIcons.Play else KriyaIcons.Pause, contentDescription = null)
+                        }
+                        TextButton(onClick = { engine.stop(); onExit() }) {
+                            Text("End", color = accent, fontSize = 13.sp)
+                        }
+                    }
+                    if (state.restSkippable) {
+                        TextButton(
+                            onClick = {
+                                if (technique.id == "hong_sau" && state.phaseLabel == "Preparation") engine.skipSection() else engine.skipStep()
+                                interactionTick++
+                            },
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text(
+                                when {
+                                    state.inRest -> "End rest"
+                                    state.phaseLabel == "Preparation" -> "Skip preparation"
+                                    else -> "Skip"
+                                },
+                                color = muted, fontSize = 13.sp
+                            )
+                        }
+                    }
+                    Text(
+                        "Stop any time if you feel dizzy or unwell. Tap the scene to show controls.",
+                        fontSize = 11.sp, color = muted,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
-        Text(
-            "Stop any time if you feel dizzy or unwell.",
-            fontSize = 11.sp, color = KriyaColors.SecondaryBrown,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-            textAlign = TextAlign.Center
-        )
     }
 }
 
-/** Hong-Sau calibration: one big soft target, tapped as each breath begins. */
 @Composable
-private fun CalibrationPad(state: SessionState, engine: SessionEngine) {
+private fun SoundPanel(
+    dark: Boolean,
+    voiceOn: Boolean,
+    onToggleVoice: () -> Unit,
+    voiceVolume: Float,
+    onVoiceVolume: (Float) -> Unit,
+    ambience: Ambience,
+    onAmbience: (Ambience) -> Unit,
+    ambienceVolume: Float,
+    onAmbienceVolume: (Float) -> Unit,
+    hapticsOn: Boolean,
+    onHaptics: (Boolean) -> Unit
+) {
+    val ink = if (dark) DarkTemple.Text else KriyaColors.HeadingBrown
+    val muted = if (dark) DarkTemple.Muted else KriyaColors.SecondaryBrown
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp)
+            .clip(RoundedCornerShape(Tokens.RadiusCard))
+            .background(if (dark) DarkTemple.BgRaised else KriyaColors.PaleCream)
+            .padding(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (voiceOn) KriyaIcons.Voice else KriyaIcons.VoiceOff, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+            Text(" Voice", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ink)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onToggleVoice) { Text(if (voiceOn) "On" else "Off", color = if (dark) DarkTemple.Gold else KriyaColors.Ochre) }
+        }
+        Slider(
+            value = voiceVolume, onValueChange = onVoiceVolume,
+            modifier = Modifier.semantics { contentDescription = "Voice volume" },
+            colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldEnd, activeTrackColor = KriyaColors.GoldEnd)
+        )
+        Text("Ambience", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ink, modifier = Modifier.padding(top = 6.dp))
+        Ambience.entries.chunked(2).forEach { rowItems ->
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            rowItems.forEach { a ->
+                FilterChip(
+                    selected = ambience == a, onClick = { onAmbience(a) },
+                    label = { Text(a.label, fontSize = 12.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = KriyaColors.GoldTint,
+                        selectedLabelColor = KriyaColors.HeadingBrown,
+                        containerColor = if (dark) DarkTemple.BgCard else KriyaColors.PaleCream,
+                        labelColor = ink
+                    )
+                )
+            }
+        }
+        }
+        Slider(
+            value = ambienceVolume, onValueChange = onAmbienceVolume,
+            modifier = Modifier.semantics { contentDescription = "Ambience volume" },
+            colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldEnd, activeTrackColor = KriyaColors.GoldEnd)
+        )
+        Text("The bed softens under the voice, and your balance is remembered.", fontSize = 11.sp, color = muted)
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Breath haptics", fontSize = 14.sp, color = ink, modifier = Modifier.weight(1f))
+            Switch(
+                checked = hapticsOn, onCheckedChange = onHaptics,
+                colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldEnd)
+            )
+        }
+        Text("A soft pulse at each phase and count — for eyes-closed practice.", fontSize = 11.sp, color = muted)
+    }
+}
+
+@Composable
+private fun CalibrationPad(state: SessionState, engine: SessionEngine, dark: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Button(
             onClick = { engine.onCalibrateTap() },
             shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldTint),
-            modifier = Modifier.size(104.dp)
+            colors = ButtonDefaults.buttonColors(containerColor = if (dark) DarkTemple.BgCard else KriyaColors.GoldTint),
+            modifier = Modifier.size(104.dp).semantics { contentDescription = "Tap when a breath begins" }
         ) {
             Text(
                 "Tap when a\nbreath begins",
-                color = KriyaColors.HeadingBrown, fontSize = 13.sp,
-                textAlign = TextAlign.Center
+                color = if (dark) DarkTemple.Text else KriyaColors.HeadingBrown,
+                fontSize = 13.sp, textAlign = TextAlign.Center
             )
         }
-        Row(
-            Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(3) { i ->
                 Box(
-                    Modifier
-                        .size(9.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (i < state.calibTaps) KriyaColors.GoldEnd
-                            else KriyaColors.Taupe
-                        )
+                    Modifier.size(9.dp).clip(CircleShape).background(
+                        if (i < state.calibTaps) KriyaColors.GoldEnd else if (dark) DarkTemple.Outline else KriyaColors.Taupe
+                    )
                 )
             }
         }
     }
 }
 
-/** Antar Naad's mantra line: the active syllable burns gold. */
 @Composable
-private fun MantraLine(state: SessionState) {
+private fun MantraLine(state: SessionState, dark: Boolean) {
+    val muted = if (dark) DarkTemple.Muted else KriyaColors.SecondaryBrown
+    val ink = if (dark) DarkTemple.Text else KriyaColors.HeadingBrown
     if (state.mantraText.isBlank()) {
-        Text(
-            "SA RE SA SA · SA RANG · HAR RE HAR HAR · HAR RANG",
-            fontSize = 15.sp, color = KriyaColors.SecondaryBrown,
-            textAlign = TextAlign.Center
-        )
+        Text("SA RE SA SA · SA RANG · HAR RE HAR HAR · HAR RANG", fontSize = 15.sp, color = muted, textAlign = TextAlign.Center)
         return
     }
     val words = state.mantraText.split(" ")
-    val active = if (words.size == 4) {
-        if (state.mantraSyllable >= 0) state.mantraSyllable % 4 else -1
-    } else state.mantraSyllable
+    val active = if (words.size == 4) { if (state.mantraSyllable >= 0) state.mantraSyllable % 4 else -1 } else state.mantraSyllable
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = buildAnnotatedString {
                 words.forEachIndexed { i, w ->
                     if (i > 0) append("  ")
-                    if (i == active) {
-                        withStyle(SpanStyle(color = KriyaColors.GoldEnd)) { append(w) }
-                    } else {
-                        append(w)
-                    }
+                    if (i == active) withStyle(SpanStyle(color = KriyaColors.GoldEnd)) { append(w) } else append(w)
                 }
             },
-            fontSize = 23.sp, fontWeight = FontWeight.SemiBold,
-            color = KriyaColors.HeadingBrown
+            fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = ink
         )
         if (words.size == 4 && state.mantraSyllable >= 0) {
             val rep = (state.mantraSyllable / 4).coerceIn(0, 2)
-            Row(
-                Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 repeat(3) { i ->
-                    Box(
-                        Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (i <= rep) KriyaColors.GoldEnd else KriyaColors.Taupe
-                            )
-                    )
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (i <= rep) KriyaColors.GoldEnd else if (dark) DarkTemple.Outline else KriyaColors.Taupe))
                 }
             }
         }
     }
 }
 
-/**
- * The one-time caution gate (research §2): Breath of Fire, Sat Kriya and
- * Come Back to Yourself (the hold). For Sat Kriya it also carries the
- * posture check. Never shown again once acknowledged (unless the app
- * data is reset).
- */
 @Composable
 fun CautionScreen(
     technique: Technique,
@@ -380,30 +538,20 @@ fun CautionScreen(
     onNoHoldInstead: (() -> Unit)? = null
 ) {
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(KriyaColors.Cream)
-            .padding(24.dp)
+        Modifier.fillMaxSize().background(KriyaColors.Cream).padding(24.dp)
     ) {
         IconButton(onClick = onBack) {
-            Text("‹", fontSize = 30.sp, color = KriyaColors.BodyBrown)
+            Icon(KriyaIcons.Back, contentDescription = "Back", tint = KriyaColors.BodyBrown)
         }
-        Text(
-            "Before you begin", fontSize = 24.sp,
-            fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown
-        )
+        Text("Before you begin", fontFamily = KriyaFonts.Display, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown)
         Spacer(Modifier.height(10.dp))
         Image(
             painter = painterResource(technique.artwork.artRes),
             contentDescription = technique.name,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .clip(RoundedCornerShape(16.dp)),
+            modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(Tokens.RadiusCard)),
             contentScale = ContentScale.Crop
         )
         Spacer(Modifier.height(16.dp))
-
         val lines = when (technique.id) {
             "come_back" -> listOf(
                 "This meditation holds the breath in for 5 seconds each round.",
@@ -429,37 +577,25 @@ fun CautionScreen(
         }
         lines.forEach { line ->
             Row(Modifier.padding(vertical = 5.dp)) {
-                Text("✦  ", color = KriyaColors.Ochre, fontSize = 14.sp)
-                Text(line, fontSize = 15.sp, color = KriyaColors.BodyBrown)
+                Icon(KriyaIcons.Spark, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(14.dp).padding(top = 2.dp))
+                Text(line, fontSize = 15.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(start = 8.dp))
             }
         }
-
         Spacer(Modifier.weight(1f))
-        Button(
-            onClick = onUnderstand,
-            colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(26.dp)
-        ) {
-            Text("I understand", color = KriyaColors.White, fontSize = 16.sp)
-        }
+        GoldPrimaryButton("I understand") { onUnderstand() }
         if (onLongDeepInstead != null) {
             OutlinedButton(
                 onClick = onLongDeepInstead,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(52.dp),
-                shape = RoundedCornerShape(26.dp)
-            ) {
-                Text("Choose Long Deep Breathing instead", color = KriyaColors.Ochre)
-            }
+                shape = RoundedCornerShape(Tokens.RadiusPill)
+            ) { Text("Choose Long Deep Breathing instead", color = KriyaColors.Ochre) }
         }
         if (onNoHoldInstead != null) {
             OutlinedButton(
                 onClick = onNoHoldInstead,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(52.dp),
-                shape = RoundedCornerShape(26.dp)
-            ) {
-                Text("Practise without the hold instead", color = KriyaColors.Ochre)
-            }
+                shape = RoundedCornerShape(Tokens.RadiusPill)
+            ) { Text("Practise without the hold instead", color = KriyaColors.Ochre) }
         }
     }
 }

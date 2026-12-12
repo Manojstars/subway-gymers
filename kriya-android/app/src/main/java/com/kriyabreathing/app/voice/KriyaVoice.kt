@@ -4,8 +4,10 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import com.kriyabreathing.app.R
+import com.kriyabreathing.app.data.ContentLanguage
 import java.util.Locale
 
 /**
@@ -21,6 +23,25 @@ class KriyaVoice(context: Context) {
 
     var voiceEnabled: Boolean = true
     var soundEnabled: Boolean = true
+
+    /**
+     * Content language for spoken cues and long-form listening
+     * (v0.2.0). Hindi uses bundled Hindi Calming Shawl clips first,
+     * then Hindi TTS, then the English bundled clip. Set from the
+     * language preference by the UI layer; defaults to English.
+     */
+    var language: ContentLanguage = ContentLanguage.EN
+
+    /** Voice gain for bundled clips and TTS, 0f..1f (Voice slider). */
+    var volume: Float = 1f
+        set(value) {
+            field = value.coerceIn(0f, 1f)
+            cuePlayer?.runCatching { setVolume(field, field) }
+        }
+
+    private fun ttsParams(): Bundle = Bundle().apply {
+        putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume)
+    }
 
     private val appContext: Context = context.applicationContext
     private var cuePlayer: MediaPlayer? = null
@@ -73,11 +94,36 @@ class KriyaVoice(context: Context) {
      */
     fun speak(text: String) {
         if (!voiceEnabled || text.isBlank()) return
+        if (language == ContentLanguage.HI) {
+            // Bundled Hindi Calming Shawl clip first (v0.2.0 Hindi pack).
+            val hindiRes = CueAudio.hindiResFor(text)
+            if (hindiRes != null && playCue(hindiRes)) return
+            val hindi = CueAudio.hindiFor(text)
+            if (hindi != null && ttsReady) {
+                speakHindi(hindi)
+                return
+            }
+            // No Hindi text: fall through to the English bundled clip.
+        }
         val res = CueAudio.resFor(text)
         if (res != null && playCue(res)) return
         if (ttsReady) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kriya-cue")
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, ttsParams(), "kriya-cue")
         }
+    }
+
+    /** Speaks Hindi text with a Hindi TTS voice when available. */
+    private fun speakHindi(text: String) {
+        stopCue()
+        val hindiVoice = tts.voices?.filter { it.locale.language == "hi" }
+            ?.maxByOrNull { it.quality }
+        if (hindiVoice != null) {
+            tts.voice = hindiVoice
+            tts.language = hindiVoice.locale
+        } else {
+            tts.language = Locale("hi", "IN")
+        }
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, ttsParams(), "kriya-cue-hi")
     }
 
     private fun playCue(res: Int): Boolean {
@@ -91,6 +137,7 @@ class KriyaVoice(context: Context) {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
+                setVolume(volume, volume)
                 setOnCompletionListener { stopCue() }
                 start()
             }
@@ -112,9 +159,44 @@ class KriyaVoice(context: Context) {
      * device TTS, sentence-chunked and queued. Bundled cue audio is for
      * session cues; long-form listening is TTS by design.
      */
-    fun speakLong(text: String) {
+    fun speakLong(text: String) = speakLong(text, language)
+
+    /**
+     * Plays a talk's bundled Calming Shawl narration (talk_<id> raw
+     * resource) when present; otherwise falls back to TTS reading of
+     * the transcript. Hindi listening stays on Hindi TTS (talk
+     * narrations are English renders).
+     */
+    fun playTalk(talkId: String, transcript: String) {
+        if (!voiceEnabled) return
+        if (language == ContentLanguage.EN) {
+            val resName = "talk_" + talkId.replace('-', '_')
+            val res = appContext.resources.getIdentifier(resName, "raw", appContext.packageName)
+            if (res != 0 && playCue(res)) return
+        }
+        speakLong(transcript)
+    }
+
+    /**
+     * Long-form listening in an explicit [language]: Hindi uses a
+     * Hindi TTS voice (for lesson Listen scripts in Hindi), English
+     * uses the configured calm English voice.
+     */
+    fun speakLong(text: String, language: ContentLanguage) {
         if (!voiceEnabled || !ttsReady || text.isBlank()) return
         stopCue()
+        if (language == ContentLanguage.HI) {
+            val hindiVoice = tts.voices?.filter { it.locale.language == "hi" }
+                ?.maxByOrNull { it.quality }
+            if (hindiVoice != null) {
+                tts.voice = hindiVoice
+                tts.language = hindiVoice.locale
+            } else {
+                tts.language = Locale("hi", "IN")
+            }
+        } else {
+            configureVoice()
+        }
         val chunks = text.replace("\n", " ")
             .split(Regex("(?<=[.!?])\\s+"))
             .map { it.trim() }
@@ -123,7 +205,7 @@ class KriyaVoice(context: Context) {
             tts.speak(
                 chunk,
                 if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
-                null, "kriya-long-$i"
+                ttsParams(), "kriya-long-$i"
             )
         }
     }

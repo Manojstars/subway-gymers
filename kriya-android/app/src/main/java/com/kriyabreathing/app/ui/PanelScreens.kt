@@ -52,6 +52,9 @@ import com.kriyabreathing.app.data.DayStat
 import com.kriyabreathing.app.data.DiaryEntry
 import com.kriyabreathing.app.data.LearnContent
 import com.kriyabreathing.app.data.Lesson
+import com.kriyabreathing.app.data.PremiumGate
+import com.kriyabreathing.app.data.ReflectionCompanion
+import com.kriyabreathing.app.data.ReflectionEntry
 import com.kriyabreathing.app.data.Quote
 import com.kriyabreathing.app.data.RoutineSegment
 import com.kriyabreathing.app.data.Routines
@@ -78,7 +81,7 @@ private fun BackTopBar(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Text("‹", fontSize = 30.sp, color = KriyaColors.BodyBrown)
+            androidx.compose.material3.Icon(KriyaIcons.Back, contentDescription = "Back", tint = KriyaColors.BodyBrown)
         }
         Text(
             title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
@@ -95,7 +98,7 @@ private fun GoldButton(text: String, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().height(52.dp),
         shape = RoundedCornerShape(26.dp)
     ) {
-        Text(text, color = KriyaColors.White, fontSize = 16.sp)
+        Text(text, color = KriyaColors.OnGold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -114,7 +117,7 @@ fun QuoteCard(quote: Quote) {
                 color = KriyaColors.Ochre
             )
             Text(
-                quote.text, fontSize = 15.sp, color = KriyaColors.BodyBrown,
+                quote.text, fontFamily = KriyaFonts.Display, fontSize = 16.sp, color = KriyaColors.BodyBrown,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
@@ -202,6 +205,8 @@ fun SilenceScreen(
     onBack: () -> Unit
 ) {
     var minutes by remember { mutableStateOf(lastMinutes) }
+    val silenceContext = androidx.compose.ui.platform.LocalContext.current
+    var ambience by remember { mutableStateOf(Ambience.fromKey(UiPrefs.ambience(silenceContext))) }
     Column(
         Modifier
             .fillMaxSize()
@@ -214,12 +219,7 @@ fun SilenceScreen(
             Modifier.fillMaxWidth().padding(top = 10.dp),
             contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(R.drawable.art_front),
-                contentDescription = "Kriyaba, the golden teacher",
-                modifier = Modifier.size(190.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
+            Medallion(sizeDp = 190)
         }
         Text(
             "Silent Dhyana — sit with Babaji",
@@ -246,7 +246,7 @@ fun SilenceScreen(
                     "A bowl will mark the threshold of silence, and another will bring you back."
                 ).forEach { line ->
                     Row(Modifier.padding(top = 8.dp)) {
-                        Text("✦  ", color = KriyaColors.Ochre, fontSize = 13.sp)
+                        androidx.compose.material3.Icon(KriyaIcons.Spark, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(13.dp).padding(top = 2.dp))
                         Text(line, fontSize = 14.sp, color = KriyaColors.BodyBrown)
                     }
                 }
@@ -270,6 +270,28 @@ fun SilenceScreen(
         Text(
             "minutes", fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
             modifier = Modifier.padding(top = 4.dp)
+        )
+        Text(
+            "Sound bed (optional)", fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre,
+            modifier = Modifier.padding(top = 18.dp, bottom = 8.dp)
+        )
+        Ambience.entries.chunked(2).forEach { rowItems ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                rowItems.forEach { a ->
+                    FilterChip(
+                        selected = ambience == a,
+                        onClick = { ambience = a; UiPrefs.setAmbience(silenceContext, a.key) },
+                        label = { Text(a.label, fontSize = 12.sp) },
+                        colors = panelChipColors()
+                    )
+                }
+            }
+        }
+        Text(
+            "A tanpura drone, sparse bells, or rain under your silence. The Dark Temple scene opens when you begin.",
+            fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+            modifier = Modifier.padding(top = 6.dp)
         )
         Spacer(Modifier.height(22.dp))
         GoldButton("Begin sitting") { onBegin(minutes) }
@@ -343,7 +365,7 @@ fun RoutinesScreen(
                                 ),
                                 shape = RoundedCornerShape(20.dp)
                             ) {
-                                Text("Begin", color = KriyaColors.White)
+                                Text("Begin", color = KriyaColors.OnGold)
                             }
                             TextButton(onClick = { onDeleteRoutine(routine.name) }) {
                                 Text("Remove", color = KriyaColors.Ochre)
@@ -516,8 +538,34 @@ private fun RoutineBuilder(onSaveRoutine: (SavedRoutine) -> Unit) {
 fun DiaryScreen(
     entries: List<DiaryEntry>,
     onDelete: (Long) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    weekDays: List<DayStat> = emptyList(),
+    completedLessons: Set<String> = emptySet()
 ) {
+    val reflectionEntries = remember(entries) {
+        entries.map { entry ->
+            ReflectionEntry(
+                date = Instant.ofEpochMilli(entry.atMillis).atZone(ZoneId.systemDefault()).toLocalDate(),
+                note = entry.note,
+                practiceName = entry.practiceName,
+                minutes = entry.seconds / 60
+            )
+        }
+    }
+    val weekly = remember(reflectionEntries, weekDays, completedLessons) {
+        ReflectionCompanion.weeklyIntrospection(reflectionEntries, weekDays, completedLessons)
+    }
+    val latestLesson = remember(entries) {
+        entries.firstOrNull()?.practiceName?.removePrefix("Learn · ")?.let { title ->
+            LearnContent.allLessons().firstOrNull { it.title == title }
+        }
+    }
+    val mirror = remember(entries, latestLesson) {
+        ReflectionCompanion.mirrorQuestion(latestLesson, entries.firstOrNull()?.note ?: "")
+    }
+    val suggestedLesson = remember(weekly.suggestedLessonId) {
+        weekly.suggestedLessonId?.let { LearnContent.allLessons().firstOrNull { lesson -> lesson.id == it } }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -532,16 +580,49 @@ fun DiaryScreen(
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
         )
         if (entries.isEmpty()) {
+            EmptyState(
+                "Your first reflection will live here",
+                "Sit, then write one line. The diary is private, on this phone only — a word is enough."
+            )
+        } else {
+            // Reflection companion: one mirror question drawn from your own words.
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                 colors = CardDefaults.cardColors(containerColor = KriyaColors.GoldTint),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text(
-                    "Nothing here yet. After a sitting, take a moment to note what it left with you — a word is enough.",
-                    fontSize = 14.sp, color = KriyaColors.BodyBrown,
-                    modifier = Modifier.padding(16.dp)
-                )
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Icon(KriyaIcons.Lotus, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(18.dp))
+                        Text(
+                            "  A mirror for today", fontFamily = KriyaFonts.Display,
+                            fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                            color = KriyaColors.HeadingBrown
+                        )
+                    }
+                    Text(
+                        mirror,
+                        fontSize = 14.sp, color = KriyaColors.BodyBrown,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                    Text(
+                        weekly.summary,
+                        fontSize = 13.sp, color = KriyaColors.BodyBrown,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    if (suggestedLesson != null) {
+                        Text(
+                            "Next on the path: ${suggestedLesson.title}",
+                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            color = KriyaColors.Ochre, modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
+                    Text(
+                        "Sit with the question. Answer it in your next reflection, if it wishes to be answered.",
+                        fontSize = 11.sp, color = KriyaColors.SecondaryBrown,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
             }
         }
         val fmt = remember {
@@ -708,94 +789,97 @@ fun LearnHomeScreen(
     onLesson: (Lesson) -> Unit,
     onTalk: (Talk) -> Unit,
     onPaywall: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onAskKb: () -> Unit = {}
 ) {
+    val reducedMotion = rememberReducedMotion()
+    var pulse by remember { mutableStateOf(1f) }
+    androidx.compose.runtime.LaunchedEffect(reducedMotion) {
+        if (!reducedMotion) {
+            while (true) {
+                pulse = 0.55f
+                kotlinx.coroutines.delay(900)
+                pulse = 1f
+                kotlinx.coroutines.delay(900)
+            }
+        }
+    }
+    val nextLessonId = LearnContent.allLessons()
+        .firstOrNull { it.id !in completed && !LearnContent.isLocked(it) }?.id
+
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(KriyaColors.Cream)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
+        Modifier.fillMaxSize().background(KriyaColors.Cream)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
         BackTopBar("Learn", onBack)
         Text(
-            "Study the path in order — read, listen, practise, reflect. Foundations are free, always.",
+            "Walk the path in order — read, listen, practise, reflect. Foundations are free, always.",
             fontSize = 14.sp, color = KriyaColors.BodyBrown,
             modifier = Modifier.padding(top = 4.dp)
         )
+        TextButton(onClick = onAskKb, modifier = Modifier.padding(top = 6.dp)) {
+            androidx.compose.material3.Icon(KriyaIcons.Question, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(17.dp))
+            Text("  Ask the library", color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold)
+        }
 
         LearnContent.stages.forEach { stage ->
             Text(
-                stage.title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
-                color = KriyaColors.HeadingBrown,
+                stage.title, fontFamily = KriyaFonts.Display, fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
                 modifier = Modifier.padding(top = 22.dp)
             )
             Text(
-                stage.subtitle, fontSize = 13.sp,
-                color = KriyaColors.SecondaryBrown,
-                modifier = Modifier.padding(bottom = 6.dp)
+                stage.subtitle, fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
+                modifier = Modifier.padding(bottom = 8.dp)
             )
-            if (stage.premium) {
-                stage.lockedTitles.forEach { title ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                            .clickable { onPaywall() },
-                        colors = CardDefaults.cardColors(
-                            containerColor = KriyaColors.PaleCream
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(
-                            Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                title, fontSize = 15.sp,
-                                color = KriyaColors.BodyBrown,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text("🔒 Premium", fontSize = 12.sp, color = KriyaColors.Ochre)
-                        }
+            if (stage.premium && !PremiumGate.premiumUnlocked) {
+                if (stage.lessons.isEmpty() && stage.lockedTitles.isEmpty()) {
+                    EmptyState(
+                        "This stage is being prepared",
+                        "Lessons for ${stage.title} are being written from the Knowledge Base. Foundations carry you well meanwhile."
+                    )
+                }
+                stage.lessons.forEach { lesson ->
+                    val done = lesson.id in completed
+                    PathNode(
+                        title = lesson.title,
+                        subtitle = if (lesson.closedDoor) "Closed door · learned from a teacher" else "${lesson.minutes} min read · Premium",
+                        state = when {
+                            done -> NodeState.DONE
+                            lesson.closedDoor -> NodeState.OPEN
+                            else -> NodeState.LOCKED
+                        },
+                        pulse = pulse
+                    ) { if (lesson.closedDoor || done) onLesson(lesson) else onPaywall() }
+                }
+                if (stage.lessons.isEmpty()) {
+                    stage.lockedTitles.forEach { title ->
+                        PathNode(
+                            title = title, subtitle = "Premium stage",
+                            state = NodeState.LOCKED, pulse = pulse
+                        ) { onPaywall() }
                     }
                 }
             } else {
                 stage.lessons.forEach { lesson ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                            .clickable { onLesson(lesson) },
-                        colors = CardDefaults.cardColors(
-                            containerColor = KriyaColors.PaleCream
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(
-                            Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    lesson.title, fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = KriyaColors.HeadingBrown
-                                )
-                                Text(
-                                    "${lesson.minutes} min read · Read · Listen · Practise · Reflect",
-                                    fontSize = 12.sp, color = KriyaColors.SecondaryBrown
-                                )
-                            }
-                            Text(
-                                if (lesson.id in completed) "✓" else "›",
-                                fontSize = 20.sp, color = KriyaColors.GoldEnd
-                            )
-                        }
-                    }
+                    val done = lesson.id in completed
+                    PathNode(
+                        title = lesson.title,
+                        subtitle = "${lesson.minutes} min · Read · Listen · Practise · Reflect",
+                        state = when {
+                            done -> NodeState.DONE
+                            lesson.id == nextLessonId -> NodeState.NEXT
+                            else -> NodeState.OPEN
+                        },
+                        pulse = pulse
+                    ) { onLesson(lesson) }
                 }
             }
         }
 
         Text(
-            "Talks", fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
-            color = KriyaColors.HeadingBrown,
+            "Talks", fontFamily = KriyaFonts.Display, fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
             modifier = Modifier.padding(top = 24.dp)
         )
         Text(
@@ -803,6 +887,9 @@ fun LearnHomeScreen(
             fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
             modifier = Modifier.padding(bottom = 6.dp)
         )
+        if (Talks.all.isEmpty()) {
+            EmptyState("Talks are on their way", "New talks with transcripts join the path as they are prepared.")
+        }
         Talks.all.forEach { talk ->
             Card(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
@@ -810,20 +897,87 @@ fun LearnHomeScreen(
                 colors = CardDefaults.cardColors(containerColor = KriyaColors.GoldTint),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(
-                        talk.title, fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = KriyaColors.HeadingBrown
-                    )
-                    Text(
-                        "${talk.series} · about ${talk.minutes} minutes",
-                        fontSize = 12.sp, color = KriyaColors.SecondaryBrown
-                    )
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(KriyaIcons.Voice, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(22.dp))
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(
+                            talk.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                            color = KriyaColors.HeadingBrown
+                        )
+                        Text(
+                            "${talk.series} · about ${talk.minutes} minutes",
+                            fontSize = 12.sp, color = KriyaColors.SecondaryBrown
+                        )
+                    }
+                    androidx.compose.material3.Icon(KriyaIcons.Forward, contentDescription = "Open talk", tint = KriyaColors.Ochre)
                 }
             }
         }
         Spacer(Modifier.height(26.dp))
+    }
+}
+
+private enum class NodeState { DONE, NEXT, OPEN, LOCKED }
+
+/** One node on the golden thread of the Learn path (J1#7). */
+@Composable
+private fun PathNode(
+    title: String,
+    subtitle: String,
+    state: NodeState,
+    pulse: Float,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 3.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.size(38.dp).clip(CircleShape).background(
+                    when (state) {
+                        NodeState.DONE -> KriyaColors.GoldEnd
+                        NodeState.NEXT -> KriyaColors.GoldTint
+                        NodeState.LOCKED -> KriyaColors.Taupe
+                        NodeState.OPEN -> KriyaColors.PaleCream
+                    }
+                ),
+                contentAlignment = Alignment.Center
+            ) {
+                when (state) {
+                    NodeState.DONE -> androidx.compose.material3.Icon(
+                        KriyaIcons.Check, contentDescription = "Completed",
+                        tint = KriyaColors.OnGold, modifier = Modifier.size(18.dp)
+                    )
+                    NodeState.LOCKED -> androidx.compose.material3.Icon(
+                        KriyaIcons.Lock, contentDescription = "Premium",
+                        tint = KriyaColors.BodyBrown, modifier = Modifier.size(16.dp)
+                    )
+                    NodeState.NEXT -> Box(
+                        Modifier.size(14.dp).clip(CircleShape)
+                            .background(KriyaColors.GoldEnd.copy(alpha = pulse))
+                    )
+                    NodeState.OPEN -> Box(
+                        Modifier.size(10.dp).clip(CircleShape).background(KriyaColors.Taupe)
+                    )
+                }
+            }
+            Box(
+                Modifier.width(2.dp).height(34.dp)
+                    .background(if (state == NodeState.DONE) KriyaColors.GoldEnd else KriyaColors.Taupe)
+            )
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp, top = 6.dp)) {
+            Text(
+                title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                color = if (state == NodeState.LOCKED) KriyaColors.BodyBrown else KriyaColors.HeadingBrown
+            )
+            Text(subtitle, fontSize = 12.sp, color = KriyaColors.SecondaryBrown)
+            if (state == NodeState.NEXT) {
+                Text("Your next step", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre)
+            }
+        }
+        if (state == NodeState.LOCKED) PremiumBadge()
     }
 }
 
@@ -837,109 +991,165 @@ fun LessonScreen(
     onTalk: (Talk) -> Unit,
     onReflect: (String) -> Unit,
     onToggleComplete: (Boolean) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onPosture: ((com.kriyabreathing.app.data.Technique) -> Unit)? = null,
+    onAskKb: (() -> Unit)? = null
 ) {
     var note by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(0) }
+    val tabs = listOf("Read", "Listen", "Practise", "Reflect")
+    val practiseTechnique = lesson.practiseTechniqueId?.let {
+        runCatching { Techniques.byIdOrSilence(it) }.getOrNull()
+    }
+
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(KriyaColors.PaleCream)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp)
+        Modifier.fillMaxSize().background(KriyaColors.PaleCream)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)
     ) {
         BackTopBar("Learn", onBack)
         Text(
-            lesson.title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-            color = KriyaColors.HeadingBrown, modifier = Modifier.padding(top = 8.dp)
+            lesson.title, fontFamily = KriyaFonts.Display, fontSize = 25.sp,
+            fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
+            modifier = Modifier.padding(top = 8.dp)
         )
         Text(
-            "About ${lesson.minutes} minutes", fontSize = 13.sp,
-            color = KriyaColors.SecondaryBrown, modifier = Modifier.padding(top = 2.dp)
+            "About ${lesson.minutes} minutes · Read · Listen · Practise · Reflect",
+            fontSize = 13.sp, color = KriyaColors.SecondaryBrown, modifier = Modifier.padding(top = 2.dp)
         )
 
-        LessonSectionTitle("Read")
-        lesson.read.split("\n\n").forEach { para ->
-            Text(
-                para.trim(), fontSize = 15.sp, color = KriyaColors.BodyBrown,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        LessonSectionTitle("Listen")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { onListen(lesson.read) },
-                colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Text("Listen to this lesson", color = KriyaColors.White)
-            }
-            OutlinedButton(
-                onClick = onStopListening, shape = RoundedCornerShape(20.dp)
-            ) {
-                Text("Stop", color = KriyaColors.Ochre)
-            }
-        }
-        val talk = lesson.talkId?.let { Talks.byId(it) }
-        if (talk != null) {
-            TextButton(
-                onClick = { onTalk(talk) },
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                Text(
-                    "Hear the talk: ${talk.title} →", color = KriyaColors.Ochre,
-                    fontSize = 14.sp
-                )
-            }
-        }
-
-        LessonSectionTitle("Practise")
-        Text(
-            lesson.practiseNote, fontSize = 14.sp, color = KriyaColors.BodyBrown
-        )
-        if (lesson.practiseTechniqueId != null) {
-            Spacer(Modifier.height(10.dp))
-            GoldButton(
-                "Practise: " + runCatching {
-                    Techniques.byIdOrSilence(lesson.practiseTechniqueId).name
-                }.getOrDefault("Begin")
-            ) {
-                onPractise(lesson.practiseTechniqueId)
-            }
-        }
-
-        LessonSectionTitle("Reflect")
-        Text(
-            lesson.reflectPrompt, fontSize = 14.sp, color = KriyaColors.BodyBrown
-        )
-        OutlinedTextField(
-            value = note, onValueChange = { note = it; saved = false },
-            label = { Text("Your reflection (private)") },
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-                .height(110.dp)
-        )
-        Row(
-            Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        androidx.compose.material3.TabRow(
+            selectedTabIndex = tab,
+            containerColor = KriyaColors.PaleCream,
+            contentColor = KriyaColors.Ochre,
+            modifier = Modifier.padding(top = 12.dp)
         ) {
-            Button(
-                onClick = {
-                    if (note.isNotBlank()) {
-                        onReflect(note.trim())
-                        saved = true
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Text("Save to diary", color = KriyaColors.White)
-            }
-            if (saved) {
-                Text(
-                    "Saved ✓", fontSize = 13.sp, color = KriyaColors.Ochre
+            tabs.forEachIndexed { i, label ->
+                androidx.compose.material3.Tab(
+                    selected = tab == i,
+                    onClick = { tab = i },
+                    text = { Text(label, fontSize = 13.sp, fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal) }
                 )
+            }
+        }
+
+        when (tab) {
+            0 -> {
+                if (lesson.read.isBlank()) {
+                    ErrorState(
+                        "This lesson's text is missing",
+                        "The reading for this lesson did not arrive with the app. Listen to the talk instead, or return to the path — the next lesson is ready."
+                    )
+                } else {
+                    lesson.read.split("\n\n").forEach { para ->
+                        Text(
+                            para.trim(), fontSize = 15.sp, color = KriyaColors.BodyBrown,
+                            modifier = Modifier.padding(top = 10.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                GoldButton("Continue to Listen") { tab = 1 }
+            }
+            1 -> {
+                Text(
+                    "Hear the lesson read aloud. Follow with your eyes, or close them and simply listen.",
+                    fontSize = 14.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(top = 12.dp)
+                )
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onListen(lesson.read) },
+                        colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd, contentColor = KriyaColors.OnGold),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        androidx.compose.material3.Icon(KriyaIcons.Play, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text(" Listen to this lesson")
+                    }
+                    OutlinedButton(onClick = onStopListening, shape = RoundedCornerShape(20.dp)) {
+                        Text("Stop", color = KriyaColors.Ochre)
+                    }
+                }
+                val talk = lesson.talkId?.let { Talks.byId(it) }
+                if (talk != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp).clickable { onTalk(talk) },
+                        colors = CardDefaults.cardColors(containerColor = KriyaColors.GoldTint),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(KriyaIcons.Voice, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(22.dp))
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text("Hear the talk", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre)
+                                Text(talk.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown)
+                            }
+                            androidx.compose.material3.Icon(KriyaIcons.Forward, contentDescription = "Open talk", tint = KriyaColors.Ochre)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                GoldButton("Continue to Practise") { tab = 2 }
+            }
+            2 -> {
+                Text(lesson.practiseNote, fontSize = 14.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(top = 12.dp))
+                if (practiseTechnique != null && onPosture != null) {
+                    OutlinedButton(
+                        onClick = { onPosture(practiseTechnique) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp),
+                        shape = RoundedCornerShape(Tokens.RadiusPill)
+                    ) {
+                        androidx.compose.material3.Icon(KriyaIcons.Lotus, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(17.dp))
+                        Text("  Posture & preparation first", color = KriyaColors.Ochre)
+                    }
+                }
+                if (lesson.practiseTechniqueId != null) {
+                    Spacer(Modifier.height(12.dp))
+                    GoldButton(
+                        "Practise: " + (practiseTechnique?.name ?: "Begin")
+                    ) { onPractise(lesson.practiseTechniqueId) }
+                } else {
+                    EmptyState(
+                        "No guided practise for this lesson",
+                        "This lesson is for study and reflection. Sit in silence with what you have read."
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                GoldButton("Continue to Reflect") { tab = 3 }
+            }
+            else -> {
+                Text(lesson.reflectPrompt, fontSize = 14.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(top = 12.dp))
+                OutlinedTextField(
+                    value = note, onValueChange = { note = it; saved = false },
+                    label = { Text("Your reflection (private)") },
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(110.dp)
+                )
+                Row(
+                    Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(
+                        onClick = { if (note.isNotBlank()) { onReflect(note.trim()); saved = true } },
+                        colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd, contentColor = KriyaColors.OnGold),
+                        shape = RoundedCornerShape(20.dp)
+                    ) { Text("Save to diary") }
+                    if (saved) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(KriyaIcons.Check, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(15.dp))
+                            Text(" Saved", fontSize = 13.sp, color = KriyaColors.Ochre)
+                        }
+                    }
+                }
+                if (onAskKb != null) {
+                    TextButton(onClick = onAskKb, modifier = Modifier.padding(top = 8.dp)) {
+                        androidx.compose.material3.Icon(KriyaIcons.Question, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(16.dp))
+                        Text("  Ask the library about this lesson", color = KriyaColors.Ochre)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                GoldButton(if (completed) "Lesson complete — return to the path" else "Mark complete & return") {
+                    if (!completed) onToggleComplete(true)
+                    onBack()
+                }
             }
         }
 
@@ -1003,7 +1213,7 @@ fun TalkScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd),
                 shape = RoundedCornerShape(20.dp)
             ) {
-                Text("Listen", color = KriyaColors.White)
+                Text("Listen", color = KriyaColors.OnGold)
             }
             OutlinedButton(
                 onClick = onStopListening, shape = RoundedCornerShape(20.dp)

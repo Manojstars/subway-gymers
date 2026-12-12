@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,7 +78,7 @@ private fun LibraryTopBar(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Text("‹", fontSize = 30.sp, color = KriyaColors.BodyBrown)
+            androidx.compose.material3.Icon(KriyaIcons.Back, contentDescription = "Back", tint = KriyaColors.BodyBrown)
         }
         Text(
             title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
@@ -85,6 +88,15 @@ private fun LibraryTopBar(title: String, onBack: () -> Unit) {
 }
 
 // --------------------------------------------------------- Satsang Library
+/** Artwork for a library tile: technique art, moon for silent sits, calm for talks. */
+private fun entryArtRes(entry: LibraryEntry): Int = when (val a = entry.action) {
+    is LibraryAction.Session -> runCatching { Techniques.byIdOrSilence(a.techniqueId).artwork.artRes }.getOrDefault(R.drawable.art_front)
+    is LibraryAction.PostureClass -> runCatching { Techniques.guidedById(a.techniqueId).artwork.artRes }.getOrDefault(R.drawable.art_front)
+    is LibraryAction.TalkAction -> R.drawable.art_calm
+    is LibraryAction.SilenceSit -> R.drawable.art_front
+    is LibraryAction.RoutineAction -> R.drawable.art_front
+}
+
 @Composable
 fun LibraryScreen(
     onEntry: (LibraryEntry) -> Unit,
@@ -96,42 +108,37 @@ fun LibraryScreen(
 
     val results = Library.filter(
         category = category,
-        maxMinutes = when (duration) {
-            "short" -> 5
-            "mid" -> 20
-            else -> null
-        },
-        minMinutes = when (duration) {
-            "mid" -> 10
-            "long" -> 30
-            else -> null
-        },
+        maxMinutes = when (duration) { "short" -> 5; "mid" -> 20; else -> null },
+        minMinutes = when (duration) { "mid" -> 10; "long" -> 30; else -> null },
         query = query
     )
+    val searching = query.isNotBlank() || category != null || duration != null
 
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(KriyaColors.Cream)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
+        Modifier.fillMaxSize().background(KriyaColors.Cream)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
         LibraryTopBar("Satsang Library", onBack)
         Text(
-            "Every sitting, talk and class in one place — browse by kind, length, or name.",
+            "Browse the shelves — every sitting, talk and class, led by its artwork.",
             fontSize = 14.sp, color = KriyaColors.BodyBrown,
             modifier = Modifier.padding(top = 4.dp)
         )
         OutlinedTextField(
             value = query, onValueChange = { query = it },
             label = { Text("Search the library") },
+            leadingIcon = { androidx.compose.material3.Icon(KriyaIcons.Search, contentDescription = null, tint = KriyaColors.Ochre) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { query = "" }) {
+                        androidx.compose.material3.Icon(KriyaIcons.Close, contentDescription = "Clear search", tint = KriyaColors.Ochre)
+                    }
+                }
+            },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             singleLine = true
         )
-        Row(
-            Modifier.padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(
                 selected = category == null, onClick = { category = null },
                 label = { Text("All") }, colors = libraryChipColors()
@@ -151,10 +158,7 @@ fun LibraryScreen(
                 )
             }
         }
-        Row(
-            Modifier.padding(top = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
                 null to "Any length", "short" to "≤ 5 min",
                 "mid" to "10–20 min", "long" to "30+ min"
@@ -166,45 +170,87 @@ fun LibraryScreen(
             }
         }
 
-        if (results.isEmpty()) {
-            Text(
-                "Nothing matches that search yet — try a shorter word, or clear the filters.",
-                fontSize = 14.sp, color = KriyaColors.SecondaryBrown,
-                modifier = Modifier.padding(top = 20.dp)
-            )
-        }
-        results.forEach { entry ->
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                    .clickable { onEntry(entry) },
-                colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (!searching) {
+            // Artwork shelves, one per category (J1#7).
+            LibraryCategory.entries.forEach { cat ->
+                val shelf = Library.entries.filter { it.category == cat }
+                if (shelf.isEmpty()) return@forEach
+                Text(
+                    cat.title, fontFamily = KriyaFonts.Display, fontSize = 19.sp,
+                    fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
+                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            entry.title, fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = KriyaColors.HeadingBrown
-                        )
-                        Text(
-                            entry.description, fontSize = 12.sp,
-                            color = KriyaColors.BodyBrown,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                        Text(
-                            "${entry.category.title} · ${entry.minutes} min",
-                            fontSize = 11.sp, color = KriyaColors.Ochre,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
+                    items(shelf) { entry ->
+                        Card(
+                            modifier = Modifier.width(168.dp).clickable { onEntry(entry) },
+                            colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
+                            shape = RoundedCornerShape(Tokens.RadiusCard)
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Image(
+                                    painter = painterResource(entryArtRes(entry)),
+                                    contentDescription = entry.title,
+                                    modifier = Modifier.size(72.dp).clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Text(
+                                    entry.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                    color = KriyaColors.HeadingBrown,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
+                                Text(entry.description, fontSize = 11.sp, color = KriyaColors.BodyBrown, maxLines = 2)
+                                Text("${entry.minutes} min", fontSize = 11.sp, color = KriyaColors.Ochre, modifier = Modifier.padding(top = 4.dp))
+                                if (entry.premium) {
+                                    Spacer(Modifier.height(6.dp))
+                                    PremiumBadge()
+                                }
+                            }
+                        }
                     }
-                    Text(
-                        if (entry.premium) "🔒" else "›",
-                        fontSize = 18.sp, color = KriyaColors.GoldEnd
-                    )
+                }
+            }
+        } else {
+            if (results.isEmpty()) {
+                EmptyState(
+                    "Nothing on this shelf yet",
+                    "No sitting matches that search. Try a shorter word, or clear the filters to browse every shelf.",
+                    "Clear search & filters"
+                ) { query = ""; category = null; duration = null }
+            }
+            results.forEach { entry ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        .clickable { onEntry(entry) },
+                    colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(entryArtRes(entry)),
+                            contentDescription = null,
+                            modifier = Modifier.size(52.dp).clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(
+                                entry.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                                color = KriyaColors.HeadingBrown
+                            )
+                            Text(
+                                entry.description, fontSize = 12.sp, color = KriyaColors.BodyBrown,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                            Text(
+                                "${entry.category.title} · ${entry.minutes} min",
+                                fontSize = 11.sp, color = KriyaColors.Ochre,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                        if (entry.premium) PremiumBadge() else androidx.compose.material3.Icon(KriyaIcons.Forward, contentDescription = "Open", tint = KriyaColors.Ochre)
+                    }
                 }
             }
         }
@@ -261,7 +307,7 @@ fun PostureClassScreen(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(26.dp)
         ) {
-            Text("Practise ${technique.name}", color = KriyaColors.White, fontSize = 16.sp)
+            Text("Practise ${technique.name}", color = KriyaColors.OnGold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(26.dp))
     }
@@ -410,7 +456,7 @@ fun SitTogetherScreen(
                         canGather -> "Sit together now"
                         else -> "Gathering opens 5 minutes before"
                     },
-                    color = KriyaColors.White, fontSize = 16.sp
+                    color = KriyaColors.OnGold, fontSize = 16.sp
                 )
             }
         }
