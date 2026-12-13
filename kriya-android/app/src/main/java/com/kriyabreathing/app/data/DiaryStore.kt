@@ -49,6 +49,14 @@ class DiaryStore(
         _entries.value = updated
     }
 
+    /** Erases every diary entry (Settings / Diary "Delete all"). */
+    @Synchronized
+    fun deleteAll() {
+        load()
+        writeToDisk(emptyList())
+        _entries.value = emptyList()
+    }
+
     /**
      * One-time import of the legacy plaintext diary JSON. Returns true
      * when the legacy value was consumed (imported or already migrated)

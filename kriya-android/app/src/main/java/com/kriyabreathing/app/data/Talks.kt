@@ -30,6 +30,15 @@ data class Talk(
 ) {
     /** Full transcript as one speakable text. */
     val transcript: String get() = paragraphs.joinToString("\n\n")
+
+    /**
+     * The three original Teachings talks (device-TTS by design) are
+     * the free shelf, matching the monetization split (Learn Stage 1
+     * free). The eight narrated v0.2.0 talks are Premium — the
+     * paywall sells the full Talks library, so the gate must match
+     * the claim (audit H2).
+     */
+    val isFreeShelf: Boolean get() = audioStatus == "tts"
 }
 
 object Talks {

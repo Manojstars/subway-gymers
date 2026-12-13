@@ -12,23 +12,21 @@ import java.time.ZonedDateTime
  * Sit Together — weekly live group sits (Manu's override of the panel's
  * parked item).
  *
- * What works today, with no host: at the scheduled hour, everyone who
- * taps "Sit together now" enters the same silence at the same
- * wall-clock moment — one shared sit, bowl at the threshold and at the
- * return.
+ * How it works: at the scheduled hour, everyone who taps "Sit
+ * together now" enters the same silence at the same wall-clock
+ * moment — one shared sit, bowl at the threshold and at the return.
+ * There is no chat, no video and no live room: the togetherness is
+ * the shared hour itself. (A hosted live room would be a different
+ * feature with moderation duties; it is not promised here.)
  *
- * What Manu supplies later for true live rooms: a meeting/room link
- * (paste it into [ROOM_URL]) and a host for the first hosted sit.
- * Until then the app says so honestly and never invents a link.
+ * UGC GATE (Go-Live R14/A10): synchronized silence exchanges no user
+ * content, so no moderation surface exists today. Any future live
+ * room, chat or shared-content feature MUST ship with content
+ * filtering, in-app report, user blocking and a published contact
+ * BEFORE it is enabled — enabling it without those is a release
+ * blocker, not a fast-follow.
  */
 object SitTogether {
-
-    /**
-     * MANU: paste the live room link here when the first hosted sit is
-     * ready (e.g. a meeting URL). While null, Join explains that the
-     * room opens with our first hosted sit.
-     */
-    val ROOM_URL: String? = null
 
     val ZONE: ZoneId = ZoneId.of("Asia/Kolkata")
 

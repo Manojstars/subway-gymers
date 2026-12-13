@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.semantics
  *  - breath phase changes are polite live regions, so a blind
  *    practitioner hears "Breathe in… Breathe out…" without touching,
  *  - session controls carry explicit button roles + labels,
- *  - purely decorative art (gold fill, particles) is hidden from
+ *  - purely decorative art (breath glow, air particles) is hidden from
  *    accessibility services instead of announced as noise.
  */
 object A11yLabels {
@@ -29,7 +29,7 @@ object A11yLabels {
     const val BREATH_HOLD = "Hold, soft and without strain"
     const val BREATH_REST = "Rest. Let the breath flow naturally."
     const val SESSION_COMPLETE = "Session complete. Namaste."
-    const val FIGURE_DECORATIVE = "Golden figure filling with light as you breathe"
+    const val FIGURE_DECORATIVE = "Babaji breathing with you — follow his breath"
     const val WIDGET_SIT_NOW = "Sit now — begin a three-minute Hong-Sau"
     const val WIDGET_OPEN = "Open Kriya Breathing"
 

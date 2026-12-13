@@ -22,24 +22,29 @@ data class Anchors(
     val navel: Pair<Float, Float>,
     val heart: Pair<Float, Float>,
     val crown: Pair<Float, Float>,
-    val fillBase: Float,   // y fraction where the gold fill starts (figure base)
-    val fillTop: Float     // y fraction the fill can rise to (upper chest)
+    /** Where the breath enters/leaves — air motes stream to and from here (v0.3.0). */
+    val nose: Pair<Float, Float>,
+    val fillBase: Float,   // legacy gold-fill anchors (v0.2.0); the breathing figure no longer fills
+    val fillTop: Float
 )
 
 fun anchorsFor(art: Artwork): Anchors = when (art) {
     // Measured on Manu's square medallion artwork (2026-12-11):
-    // crown of the head ~0.055, heart centre ~0.48, navel ~0.635,
-    // lotus-cloth base ~0.93; fill rises to the upper chest ~0.38.
+    // crown of the head ~0.10, face/nose ~0.22, heart centre ~0.48,
+    // navel ~0.635, lotus-cloth base ~0.93.
     Artwork.FRONT -> Anchors(
         navel = 0.50f to 0.635f, heart = 0.50f to 0.480f, crown = 0.50f to 0.100f,
+        nose = 0.50f to 0.220f,
         fillBase = 0.930f, fillTop = 0.380f
     )
     Artwork.SATKRIYA -> Anchors(
         navel = 0.50f to 0.628f, heart = 0.50f to 0.508f, crown = 0.50f to 0.045f,
+        nose = 0.50f to 0.160f,
         fillBase = 0.955f, fillTop = 0.455f
     )
     Artwork.ANTARNAAD -> Anchors(
         navel = 0.50f to 0.685f, heart = 0.50f to 0.543f, crown = 0.50f to 0.255f,
+        nose = 0.50f to 0.340f,
         fillBase = 0.925f, fillTop = 0.495f
     )
 }

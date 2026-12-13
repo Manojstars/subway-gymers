@@ -1,13 +1,15 @@
 package com.kriyabreathing.app.data
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 
 /** Content language for Listen scripts, quotes and session cues. */
@@ -26,13 +28,6 @@ data class PackFile(val name: String, val sha256: String, val bytes: Long)
 /** Versioned content-pack manifest (assets/content/manifest.json). */
 data class PackManifest(val packVersion: String, val generatedAt: String, val files: List<PackFile>)
 
-/** Outcome of a content refresh attempt. */
-sealed interface RefreshResult {
-    data class Updated(val packVersion: String) : RefreshResult
-    data object AlreadyCurrent : RefreshResult
-    data class Failed(val reason: String) : RefreshResult
-}
-
 /**
  * Versioned content packs (v0.2.0 Curriculum Engine).
  *
@@ -43,31 +38,25 @@ sealed interface RefreshResult {
  * or parse failure falls back to the bundled Kotlin content, so the
  * app is fully functional offline with no pack at all.
  *
- * Updates: [refresh] fetches a newer manifest from
- * [COTAX_CONTENT_BASE_URL], downloads changed files into
- * filesDir/content-cache/<version>/, validates hashes, and only then
- * makes the new version active. Failures leave the current content
- * untouched.
- *
- * Transport note: the cotax channel must terminate TLS at Caddy so
- * TLS 1.3 negotiates the post-quantum hybrid X25519MLKEM768 by
- * default (standing PQC rule); never serve content over plain HTTP.
+ * There is deliberately NO network refresh: a hash check against an
+ * unsigned manifest proves consistency, not authenticity. Content
+ * updates ship with app updates until a signed-manifest channel
+ * (Ed25519-verified, Caddy-terminated PQC TLS) is built and reviewed.
+ * The app therefore needs no INTERNET permission for content.
  */
 object ContentPack {
-
-    /**
-     * PLACEHOLDER — replace with the real cotax content URL before
-     * enabling refresh in production (https, Caddy-terminated for
-     * PQC hybrid TLS). Until then refresh fails gracefully and the
-     * bundled pack is used.
-     */
-    const val COTAX_CONTENT_BASE_URL = "https://cotax-content.example.com/kriya"
 
     const val BUNDLED_PACK_VERSION = "2.0.0"
 
     private const val ASSET_DIR = "content"
-    private const val CACHE_DIR = "content-cache"
-    private const val ACTIVE_FILE = "active-version.txt"
+
+    /**
+     * Bumped when an async load finishes so Compose readers of the
+     * pack getters recompose with pack content. Until then getters
+     * serve the bundled Kotlin content (identical at this version).
+     */
+    private val _loadGeneration = MutableStateFlow(0)
+    val loadGeneration: StateFlow<Int> = _loadGeneration.asStateFlow()
 
     @Volatile private var loadedManifest: PackManifest? = null
     @Volatile private var cachedStages: List<LearnStage>? = null
@@ -111,29 +100,28 @@ object ContentPack {
 
     // ------------------------------------------------------------ loading
 
-    private fun activeVersion(context: Context): String {
-        val f = File(File(context.filesDir, CACHE_DIR), ACTIVE_FILE)
-        return runCatching { f.readText().trim() }.getOrNull()
-            ?.takeIf { it.isNotBlank() } ?: BUNDLED_PACK_VERSION
-    }
-
-    private fun readPackFile(context: Context, name: String): String? {
-        // Cached (downloaded) version first, bundled assets as fallback.
-        val version = activeVersion(context)
-        if (version != BUNDLED_PACK_VERSION) {
-            val cached = File(File(File(context.filesDir, CACHE_DIR), version), name)
-            runCatching { cached.readText() }.getOrNull()?.let { return it }
-        }
-        return runCatching {
+    private fun readPackFile(context: Context, name: String): String? =
+        runCatching {
             context.assets.open("$ASSET_DIR/$name").bufferedReader().use { it.readText() }
         }.getOrNull()
+
+    /**
+     * Loads and validates the bundled pack on [Dispatchers.IO] and
+     * bumps [loadGeneration] when done. Call once at startup; safe to
+     * call repeatedly. UI reads before completion serve the bundled
+     * Kotlin fallback, so first frame never waits on disk.
+     */
+    fun loadAsync(context: Context, scope: CoroutineScope) {
+        scope.launch {
+            withContext(Dispatchers.IO) { load(context.applicationContext) }
+            _loadGeneration.value += 1
+        }
     }
 
     /**
-     * Loads and validates the active pack. Call once at startup (off
-     * the main thread is fine; it only reads small files). Safe to
-     * call repeatedly. Returns the active manifest, or null when the
-     * pack is unusable — every getter then serves bundled Kotlin
+     * Synchronous load (IO dispatcher or tests only — never call on
+     * the main thread). Returns the active manifest, or null when the
+     * pack is unusable; every getter then serves bundled Kotlin
      * content.
      */
     fun load(context: Context): PackManifest? {
@@ -181,65 +169,6 @@ object ContentPack {
         quotes().let { it[date.dayOfYear % it.size] }
 
     fun kbExcerpts(): List<KbExcerpt> = cachedKb ?: emptyList()
-
-    // ------------------------------------------------------------ refresh
-
-    /**
-     * Downloads a newer pack from [COTAX_CONTENT_BASE_URL] when one
-     * exists. All-or-nothing: files are hash-validated in a staging
-     * directory and the active version flips only on full success.
-     * Network or validation failure leaves current content untouched.
-     */
-    suspend fun refresh(context: Context): RefreshResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val remoteManifestJson = fetch("$COTAX_CONTENT_BASE_URL/manifest.json")
-                ?: return@withContext RefreshResult.Failed("manifest unreachable")
-            val remote = parseManifest(remoteManifestJson)
-                ?: return@withContext RefreshResult.Failed("manifest malformed")
-            if (compareVersions(remote.packVersion, activePackVersion()) <= 0) {
-                return@withContext RefreshResult.AlreadyCurrent
-            }
-            val cacheRoot = File(context.filesDir, CACHE_DIR)
-            val staging = File(cacheRoot, "staging-${remote.packVersion}")
-            staging.deleteRecursively()
-            staging.mkdirs()
-            for (file in remote.files) {
-                val bytes = fetchBytes("$COTAX_CONTENT_BASE_URL/${file.name}")
-                    ?: return@withContext RefreshResult.Failed("download failed: ${file.name}")
-                if (!validate(file, bytes)) {
-                    return@withContext RefreshResult.Failed("hash mismatch: ${file.name}")
-                }
-                File(staging, file.name).writeBytes(bytes)
-            }
-            File(staging, "manifest.json").writeText(remoteManifestJson)
-            val target = File(cacheRoot, remote.packVersion)
-            target.deleteRecursively()
-            if (!staging.renameTo(target)) {
-                return@withContext RefreshResult.Failed("cache activation failed")
-            }
-            File(cacheRoot, ACTIVE_FILE).writeText(remote.packVersion)
-            load(context)
-            RefreshResult.Updated(remote.packVersion)
-        }.getOrElse { RefreshResult.Failed(it.message ?: "refresh failed") }
-    }
-
-    private fun fetch(url: String): String? = fetchBytes(url)?.toString(Charsets.UTF_8)
-
-    private fun fetchBytes(url: String): ByteArray? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 20_000
-            requestMethod = "GET"
-        }
-        return try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) null
-            else conn.inputStream.use { it.readBytes() }
-        } catch (e: Exception) {
-            null
-        } finally {
-            conn.disconnect()
-        }
-    }
 
     // ------------------------------------------------------------ parsing
 

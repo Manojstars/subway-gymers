@@ -107,6 +107,8 @@ object Library {
             )
         }
         // Talks & Satsang — the Teachings, listen + transcript.
+        // The 3 original Teachings talks are the free shelf; the
+        // narrated library is Premium (audit H2: gate matches claim).
         Talks.all.forEach { talk ->
             add(
                 LibraryEntry(
@@ -115,7 +117,8 @@ object Library {
                     category = LibraryCategory.TALKS,
                     minutes = talk.minutes,
                     description = "${talk.series} · listen or read the transcript",
-                    action = LibraryAction.TalkAction(talk.id)
+                    action = LibraryAction.TalkAction(talk.id),
+                    premium = !talk.isFreeShelf
                 )
             )
         }

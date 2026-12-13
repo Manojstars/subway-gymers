@@ -55,4 +55,38 @@ object DeepLinks {
 
     fun session(context: Context, techniqueId: String?): Intent =
         intent(context, ACTION_SESSION, techniqueId = techniqueId)
+
+    // ------------------------------------------------------- validation
+    // Intent extras can be supplied by any app on the device, so the
+    // UI must never trust them blindly: technique ids are checked
+    // against the catalogue the app itself ships, and minutes are
+    // clamped to the range the session UI supports.
+
+    /**
+     * Every technique id a deep link may legitimately name — derived
+     * from the shipped catalogue itself, so it can never drift from
+     * the techniques the app actually contains.
+     */
+    val KNOWN_TECHNIQUE_IDS: Set<String> by lazy {
+        com.kriyabreathing.app.data.Techniques.guided.map { it.id }.toSet() +
+            setOf(
+                com.kriyabreathing.app.data.Techniques.silence.id,
+                com.kriyabreathing.app.data.Techniques.longDeep.id
+            )
+    }
+
+    const val MIN_MINUTES = 1
+    const val MAX_MINUTES = 120
+
+    /**
+     * Returns [raw] only when it names a technique this build ships;
+     * null otherwise (callers route home). Pure and unit-tested.
+     */
+    fun sanitizedTechniqueId(raw: String?): String? =
+        raw?.trim()?.lowercase()?.takeIf { it in KNOWN_TECHNIQUE_IDS }
+
+    /** Clamps a requested session length into the supported range. */
+    fun sanitizedMinutes(raw: Int, default: Int): Int =
+        if (raw <= 0) default.coerceIn(MIN_MINUTES, MAX_MINUTES)
+        else raw.coerceIn(MIN_MINUTES, MAX_MINUTES)
 }

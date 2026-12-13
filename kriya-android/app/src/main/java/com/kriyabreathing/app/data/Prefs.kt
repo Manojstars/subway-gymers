@@ -160,6 +160,46 @@ class Prefs(private val context: Context) {
         withContext(Dispatchers.IO) { diaryStore.delete(atMillis) }
     }
 
+    /** Erases the whole diary (encrypted store + any legacy value). */
+    suspend fun deleteAllDiary() {
+        withContext(Dispatchers.IO) { diaryStore.deleteAll() }
+        context.dataStore.edit { it.remove(DIARY) }
+    }
+
+    /**
+     * "Delete all my data" (Settings): diary, practice history,
+     * routines, Learn progress and every preference on this device.
+     * Premium is unaffected — it belongs to the Google Play account
+     * and returns via Restore Purchases.
+     */
+    suspend fun clearAllData() {
+        withContext(Dispatchers.IO) { diaryStore.deleteAll() }
+        context.dataStore.edit { it.clear() }
+        // UI preferences and the reminder mirror are user data too.
+        // The entitlement cache is deliberately kept: it is a derived
+        // record of the Play purchase, and Settings copy promises
+        // Premium is unaffected by delete-all.
+        context.getSharedPreferences("kriya_ui_v020", Context.MODE_PRIVATE)
+            .edit().clear().apply()
+        context.getSharedPreferences("presence_mirror", Context.MODE_PRIVATE)
+            .edit().clear().apply()
+    }
+
+    // ------------------------------------------------------ Voice source
+    /**
+     * Guide-voice source: "recorded" (bundled Calming Shawl clips) or
+     * "device" (on-device text-to-speech). The device option is the
+     * licence-safe fallback and a user choice in Settings.
+     */
+    val voiceSource: Flow<String> =
+        context.dataStore.data.map { it[VOICE_SOURCE] ?: VOICE_RECORDED }
+
+    suspend fun setVoiceSource(source: String) {
+        context.dataStore.edit {
+            it[VOICE_SOURCE] = if (source == VOICE_DEVICE) VOICE_DEVICE else VOICE_RECORDED
+        }
+    }
+
     // ----------------------------------------------------------- Routines
     val routines: Flow<List<SavedRoutine>> =
         context.dataStore.data.map { prefs -> parseRoutines(prefs[ROUTINES] ?: "") }
@@ -487,7 +527,11 @@ class Prefs(private val context: Context) {
         const val DEFAULT_INTROSPECTION_BODY =
             "Look back over the week with kind eyes. What did your sittings teach you?"
 
+        const val VOICE_RECORDED = "recorded"
+        const val VOICE_DEVICE = "device"
+
         private val VOICE_ON = booleanPreferencesKey("voice_on")
+        private val VOICE_SOURCE = stringPreferencesKey("voice_source")
         private val SOUND_ON = booleanPreferencesKey("sound_on")
         private val TOTAL_SESSIONS = intPreferencesKey("total_sessions")
         private val TOTAL_MINUTES = intPreferencesKey("total_minutes")
