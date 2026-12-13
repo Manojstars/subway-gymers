@@ -273,6 +273,15 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 #silence-setup .card{text-align:left}
 .silence-stage{text-align:center;padding-top:18px}
 .silence-stage-img{width:190px;height:190px;border-radius:50%;object-fit:cover;border:3px solid var(--gold-2);box-shadow:0 14px 40px rgba(184,134,11,.45),0 0 0 8px rgba(247,230,200,.6);background:var(--cream)}
+/* v0.3.0 — Babaji breathes with you: natural 5.5s in / 5.5s out in silence,
+   barely-there idle breathing on emblems. Transform origin at the base so
+   the chest and head rise like a breath. */
+@keyframes babaji-breathe{0%,100%{transform:scale(1,1) translateY(0)}50%{transform:scale(1.022,1.034) translateY(-4px)}}
+@keyframes babaji-idle{0%,100%{transform:scale(1,1) translateY(0)}50%{transform:scale(1.010,1.015) translateY(-2px)}}
+.silence-stage-img.breathing{animation:babaji-breathe 11s ease-in-out infinite;transform-origin:50% 82%}
+.silence-stage-img.breathing.paused{animation-play-state:paused}
+.hero-emblem,.silence-emblem{animation:babaji-idle 12s ease-in-out infinite;transform-origin:50% 82%}
+@media (prefers-reduced-motion: reduce){.silence-stage-img.breathing,.hero-emblem,.silence-emblem{animation:none}}
 .silence-clock{font-size:44px;font-weight:700;color:var(--brown);font-variant-numeric:tabular-nums;margin-top:22px;line-height:1}
 .silence-cue{font-size:14px;color:var(--brown-soft);margin-top:10px}
 .silence-controls{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:26px}

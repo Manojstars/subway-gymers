@@ -2,8 +2,11 @@
  * Rigged, animated VECTOR Kriyaba (golden Babaji) for session scenes.
  * Plain browser JS, no modules. Exposes window.Rig.
  *
- * The torso of the visible figure FILLS with bright liquid gold on
- * Rig.setFill(v) and drains on exhale. Glow points are registered on
+ * v0.3.0 — Babaji breathes with you: Rig.setBreath(fullness, airflow)
+ * makes the figure itself breathe (chest rises, head lifts a breath,
+ * heart glow widens as the chest fills). The old liquid-gold fill is
+ * demoted to a whisper of spine light near a completely full breath
+ * (Rig.setFill kept for compatibility). Glow points are registered on
  * the body (navel / heart / crown / fingertip), the lotus figure has
  * travelling Antar Naad hands and a tiltable head, and the rock
  * (Sat Kriya, side profile) figure has a pulseable belly.
@@ -20,9 +23,10 @@
       navel: { x: 200, y: 300 },
       heart: { x: 200, y: 206 },
       crown: { x: 200, y: 26 },
+      nose: { x: 200, y: 96 },
       fingertip: null
     },
-    auraCx: 200, auraCy: 226
+    auraCx: 200, auraCy: 226, groundY: 408
   };
   var ROCK = {
     fillBottom: 356, fillTop: 174, fillCx: 240,
@@ -30,9 +34,10 @@
       navel: { x: 214, y: 300 },
       heart: { x: 238, y: 208 },
       crown: { x: 230, y: 70 },
+      nose: { x: 242, y: 106 },
       fingertip: { x: 224, y: 12 }
     },
-    auraCx: 232, auraCy: 216
+    auraCx: 232, auraCy: 216, groundY: 408
   };
 
   /* ------------------------------------------------------------------ *
@@ -299,6 +304,7 @@
   var state = {
     pose: 'lotus',
     fill: 0,
+    breath: { fullness: 0, airflow: 0 },
     glows: { navel: 0, heart: 0, crown: 0, fingertip: 0 },
     handsT: null,
     handsOpen: 0,
@@ -350,8 +356,28 @@
     applyFill();
     applyGlows();
     applyAura();
+    applyBreath();
   }
 
+  /* v0.3.0: Babaji breathes — the whole figure rises with the breath.
+   * Scale about the ground line (base stays rooted, chest and head
+   * lift), plus a breath of upward drift. Reduced motion: still. */
+  function applyBreath() {
+    var group = poseGroup();
+    if (!group) return;
+    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var f = reduced ? 0 : clamp01(state.breath.fullness);
+    var cfg = state.pose === 'rock' ? ROCK : LOTUS;
+    var sx = 1 + 0.028 * f, sy = 1 + 0.045 * f;
+    group.setAttribute('transform',
+      'translate(' + cfg.auraCx + ' ' + cfg.groundY + ') scale(' + sx.toFixed(4) + ' ' + sy.toFixed(4) +
+      ') translate(' + (-cfg.auraCx) + ' ' + (-cfg.groundY) + ') translate(0 ' + (-5 * f).toFixed(2) + ')');
+    applyTilt();
+    applyGlows();
+  }
+
+  /* Demoted (v0.3.0): no liquid fill — only a whisper of spine light
+   * near a completely full breath. */
   function applyFill() {
     if (!nodes) return;
     var v = state.fill;
@@ -364,28 +390,15 @@
     if (!rect || !surf) return;
     var span = cfg.fillBottom - cfg.fillTop;
     var y = cfg.fillBottom - v * span;
-    /* Liquid Gold 2.0: sine-wave meniscus + travelling shimmer (still under reduced motion) */
-    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    var t = reduced ? 0 : (performance.now() / 1000);
-    var x0 = cfg.fillCx - 62, x1 = cfg.fillCx + 62, amp = reduced ? 0 : Math.min(5, 1.5 + v * 4);
-    var d = 'M' + x0 + ',' + cfg.fillBottom + ' L' + x0 + ',' + y.toFixed(1);
-    for (var x = x0; x <= x1; x += 8) {
-      var wy = y + Math.sin((x - x0) / 18 + t * 2.2) * amp + Math.sin((x - x0) / 7 - t * 3.1) * amp * 0.35;
-      d += ' L' + x + ',' + wy.toFixed(1);
-    }
-    d += ' L' + x1 + ',' + cfg.fillBottom + ' Z';
-    rect.setAttribute('d', v > 0.004 ? d : '');
+    var peak = Math.max(0, (v - 0.75) / 0.25);
+    var x0 = cfg.fillCx - 6, x1 = cfg.fillCx + 6;
+    var d = 'M' + x0 + ',' + cfg.fillBottom + ' L' + x0 + ',' + y.toFixed(1) +
+      ' L' + x1 + ',' + y.toFixed(1) + ' L' + x1 + ',' + cfg.fillBottom + ' Z';
+    rect.setAttribute('d', peak > 0.02 ? d : '');
+    rect.setAttribute('opacity', (0.22 * peak).toFixed(3));
     var shim = state.pose === 'rock' ? nodes.shimRock : nodes.shimLotus;
-    if (shim) {
-      var sy = y + 7, sd = 'M' + x0 + ',' + sy.toFixed(1);
-      for (var sx = x0; sx <= x1; sx += 8) sd += ' L' + sx + ',' + (sy + Math.sin((sx - x0) / 16 - t * 2.6) * amp * 0.7).toFixed(1);
-      sd += ' L' + x1 + ',' + (sy + 5).toFixed(1) + ' L' + x0 + ',' + (sy + 5).toFixed(1) + ' Z';
-      shim.setAttribute('d', v > 0.03 ? sd : '');
-      shim.setAttribute('opacity', reduced ? '0.25' : (0.35 + 0.2 * Math.sin(t * 1.7)).toFixed(2));
-    }
-    surf.setAttribute('cy', y.toFixed(2));
-    surf.setAttribute('rx', (14 + 22 * Math.min(1, v * 1.6)).toFixed(2));
-    surf.setAttribute('opacity', v > 0.015 ? '0.9' : '0');
+    if (shim) { shim.setAttribute('d', ''); shim.setAttribute('opacity', '0'); }
+    surf.setAttribute('opacity', '0');
   }
 
   function applyGlows() {
@@ -396,6 +409,12 @@
       var name = circles[i].getAttribute('data-point');
       var v = clamp01(state.glows[name] || 0);
       circles[i].setAttribute('opacity', v.toFixed(3));
+      /* The heart glow widens as the chest fills with breath. */
+      if (name === 'heart') {
+        var base = parseFloat(circles[i].getAttribute('data-base-r') || circles[i].getAttribute('r'));
+        if (!circles[i].getAttribute('data-base-r')) circles[i].setAttribute('data-base-r', base);
+        circles[i].setAttribute('r', (base * (0.8 + 0.5 * clamp01(state.breath.fullness))).toFixed(2));
+      }
     }
   }
 
@@ -419,7 +438,10 @@
   function applyTilt() {
     if (!nodes || !nodes.head) return;
     var deg = Number(state.tilt) || 0;
-    nodes.head.setAttribute('transform', 'rotate(' + deg.toFixed(2) + ' 200 132)');
+    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var lift = reduced ? 0 : -3 * clamp01(state.breath.fullness);
+    nodes.head.setAttribute('transform',
+      'translate(0 ' + lift.toFixed(2) + ') rotate(' + deg.toFixed(2) + ' 200 132)');
   }
 
   function applyPulse() {
@@ -434,7 +456,7 @@
     if (!group) return;
     var cfg = state.pose === 'rock' ? ROCK : LOTUS;
     var rings = group.querySelectorAll('.rig-aura');
-    var s = 1 + state.aura * 0.05; /* slight scale */
+    var s = 1 + state.aura * 0.05 + clamp01(state.breath.fullness) * 0.04; /* aura breathes too */
     for (var i = 0; i < rings.length; i++) {
       rings[i].setAttribute('opacity', (state.aura * 0.55).toFixed(3));
       rings[i].setAttribute('transform',
@@ -448,6 +470,7 @@
     applyHands();
     applyTilt();
     applyPulse();
+    applyBreath();
   }
 
   /* ------------------------------------------------------------------ *
@@ -472,6 +495,13 @@
     setFill: function (v) {
       state.fill = clamp01(v);
       applyFill();
+    },
+
+    setBreath: function (fullness, airflow) {
+      state.breath.fullness = clamp01(fullness);
+      var a = Number(airflow) || 0;
+      state.breath.airflow = a < -1 ? -1 : (a > 1 ? 1 : a);
+      applyBreath();
     },
 
     setGlow: function (name, v) {
@@ -511,12 +541,14 @@
       return {
         navel: { x: a.navel.x / 400, y: a.navel.y / 440 },
         heart: { x: a.heart.x / 400, y: a.heart.y / 440 },
-        crown: { x: a.crown.x / 400, y: a.crown.y / 440 }
+        crown: { x: a.crown.x / 400, y: a.crown.y / 440 },
+        nose: { x: a.nose.x / 400, y: a.nose.y / 440 }
       };
     },
 
     reset: function () {
       state.fill = 0;
+      state.breath = { fullness: 0, airflow: 0 };
       state.glows = { navel: 0, heart: 0, crown: 0, fingertip: 0 };
       state.handsT = null;
       state.handsOpen = 0;

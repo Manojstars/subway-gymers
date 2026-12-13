@@ -29,6 +29,52 @@ function funnel(ev){
     store.set('funnel', f);
   }catch(e){}
 }
+/* ---------------- Optional Google account (v0.3.0) ----------------
+   The account is optional forever: the full practice works without
+   one. Sign-in gives Premium a cross-device restore identity and
+   prepares optional sync later. The diary is never uploaded.
+   Fill GOOGLE_WEB_CLIENT_ID with the Google Cloud web client ID to
+   activate; empty = the account card explains honestly. The ID token
+   is decoded locally for display only (no backend yet). */
+const GOOGLE_WEB_CLIENT_ID = '631250408398-9lek27c3dl4p9no506d4k7btn5geel62.apps.googleusercontent.com';
+function accountProfile(){ return store.get('account-profile', null); }
+function parseIdTokenPayload(jwt){
+  try{
+    const part = String(jwt||'').split('.')[1]; if(!part) return null;
+    const b64 = part.replace(/-/g,'+').replace(/_/g,'/');
+    const json = decodeURIComponent(atob(b64).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+    const p = JSON.parse(json);
+    if(!p.sub || !p.email) return null;
+    return { sub:p.sub, email:p.email, name:p.name || String(p.email).split('@')[0],
+             avatarUrl:p.picture || null, signedInAt:Date.now() };
+  }catch(e){ return null; }
+}
+function onGoogleCredential(resp){
+  const prof = parseIdTokenPayload(resp && resp.credential);
+  if(!prof) return;
+  store.set('account-profile', prof);
+  funnel('account_signed_in');
+  renderJourneyView();
+}
+function initGoogleSignIn(host){
+  if(!GOOGLE_WEB_CLIENT_ID || !window.google || !google.accounts || !google.accounts.id) return false;
+  google.accounts.id.initialize({ client_id: GOOGLE_WEB_CLIENT_ID, callback: onGoogleCredential });
+  google.accounts.id.renderButton(host, { theme:'outline', size:'large', text:'signin_with', shape:'pill' });
+  return true;
+}
+function signOutAccount(){
+  store.set('account-profile', null);
+  try{ if(window.google && google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){}
+  renderJourneyView();
+}
+async function deleteAccountAndData(){
+  // Go-Live A3: erase the account and every local trace on this device.
+  store.set('account-profile', null);
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('kb-')).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  try{ await new Promise(res=>{ const r = indexedDB.deleteDatabase('kriya-breathing'); r.onsuccess=r.onerror=r.onblocked=()=>res(); }); }catch(e){}
+  try{ if(window.google && google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){}
+  location.reload();
+}
 function getLang(){ return store.get('lang','en')==='hi' ? 'hi' : 'en'; }
 function setLang(l){
   store.set('lang', l==='hi'?'hi':'en');
@@ -195,7 +241,7 @@ const TECHNIQUES = [
    ]},
  { id:'eightstroke', name:'8 Stroke Breath', section:'kundalini', icon:'eightstroke', difficulty:'Beginner',
    tag:'Energy and stress release', meta:'3 min',
-   purpose:'Taught for energy and stress release — the counting itself is said to force full breath awareness. Watch the gold fill you up with each stroke, and drain away as you exhale.',
+   purpose:'Taught for energy and stress release — the counting itself is said to force full breath awareness. Breathe with Babaji — his chest rises with each stroke, and softens as you exhale.',
    pattern:'Sit tall. Breathe in through the nose in 8 equal strokes, filling the lungs step by step. Breathe out in one deep, powerful stroke. Start with 3–7 minutes; the traditional practice is 11.',
    caution:'Ease off or stop if you feel dizzy. Keep the strokes comfortable, never forced. The short hold in the finish can be skipped if you are pregnant or have high blood pressure.',
    art:'neutral', heroPos:'center 20%',
@@ -805,7 +851,8 @@ $('#voice-toggle').addEventListener('click',()=>{
 const SE = {
   active:false, plan:null, tech:null, raf:0, t0:0, paused:false, pauseStart:0, pausedTotal:0,
   lastPhase:'', wakeLock:null, level:0, target:0, dLevel:0, auraBoost:0,
-  lastFrame:0, sessionSec:0, autoPaused:false, glowOverride:{}
+  lastFrame:0, sessionSec:0, autoPaused:false, glowOverride:{},
+  natural:false, naturalBase:0.45 // v0.3.0: Babaji breathes naturally (stillness/mantra/gaze)
 };
 function setPill(text, gold){ const p=$('#phase-pill'); const t=hiText(text); if(p.textContent!==t) p.textContent=t; p.classList.toggle('gold', !!gold); }
 function setCue(main, sub){
@@ -832,11 +879,11 @@ function setFigureArt(tech){
   FX.anchors = Rig.anchors();
 }
 
-/* ---------------- Particles with a source (U3) ----------------
-   One canvas pool. Emitters sit ON the body (anchors from the rig):
-   inhale draws gold motes up from the navel to the heart; at high fill the
-   crown sheds light; exhale releases a soft burst that drifts down/out.
-   No random-position DOM bubbles. */
+/* ---------------- The air itself (v0.3.0) ----------------
+   One canvas pool. Babaji breathes: on the inhale fine golden motes
+   stream in toward his face; on the exhale they drift out and settle
+   down. At a completely full breath the crown sheds a little light.
+   Anchors come from the rig (nose / heart / crown). */
 const FX = {
   cv:null, ctx:null, W:0, H:0, parts:[], rings:[], anchors:null, emitAcc:0, moteAcc:0, rgb:'240,190,70',
   setTint(t){ this.rgb = t==='aqua' ? '110,175,155' : '240,190,70'; },
@@ -859,35 +906,40 @@ const FX = {
       if(this.ctx) this.ctx.setTransform(d,0,0,d,0,0); };
     fit(); window.addEventListener('resize', fit);
   },
-  spawn(x, y, vx, vy, life, size, alpha){
+  spawn(x, y, vx, vy, life, size, alpha, inward){
     if(this.parts.length > 170) return;
-    this.parts.push({x,y,vx,vy,life,max:life,size,alpha});
+    this.parts.push({x,y,vx,vy,life,max:life,size,alpha,inward:!!inward});
   },
   step(dt, level, dLevel){
     if(!this.ctx || REDUCED) return;
     const ctx = this.ctx, W = this.W, H = this.H; if(!W) return;
     ctx.clearRect(0,0,W,H);
-    const A = this.anchors || {navel:{x:.5,y:.68}, heart:{x:.5,y:.47}, crown:{x:.5,y:.08}};
+    const A = this.anchors || {navel:{x:.5,y:.68}, heart:{x:.5,y:.47}, crown:{x:.5,y:.08}, nose:{x:.5,y:.22}};
     const P = f => ({x: f.x*W, y: f.y*H});
+    const nose = P(A.nose || {x:.5,y:.22});
     // ambient motes — sparse, slow, scene-baked feel
     this.moteAcc += dt*1.4;
     while(this.moteAcc > 1){ this.moteAcc -= 1;
       this.spawn(Math.random()*W, H*(0.25+Math.random()*0.7), (Math.random()-.5)*3, -4-Math.random()*5, 3.5+Math.random()*2.5, 1+Math.random()*1.4, .16); }
-    // breath-driven emission from the body
-    if(dLevel > 0.003){ // inhaling — motes rise navel -> heart -> crown
-      this.emitAcc += dt * 46 * Math.min(1, dLevel*3.2);
-      const from = level < .55 ? P(A.navel) : P(A.heart);
+    // the air moves with Babaji's breath
+    if(dLevel > 0.003){ // inhaling — motes stream in toward his face
+      this.emitAcc += dt * 40 * Math.min(1, dLevel*3.2);
       while(this.emitAcc > 1){ this.emitAcc -= 1;
-        this.spawn(from.x + (Math.random()-.5)*26, from.y + (Math.random()-.5)*10,
-          (Math.random()-.5)*7, -14-Math.random()*16, 1.6+Math.random()*1.2, 1.4+Math.random()*2, .5); }
-    } else if(dLevel < -0.01){ // exhaling — a soft burst off the heart, dispersing
-      this.emitAcc += dt * 60 * Math.min(1, -dLevel*2.6);
-      const from = P(A.heart);
+        const ang = Math.random()*Math.PI*2, r = W*(0.30+Math.random()*0.20);
+        const sx = nose.x + Math.cos(ang)*r, sy = nose.y + Math.sin(ang)*r*0.8 - H*0.02;
+        const dx = nose.x-sx, dy = nose.y-sy, len = Math.max(1, Math.hypot(dx,dy));
+        const sp = W*(0.10+Math.random()*0.07), sw = W*0.015;
+        this.spawn(sx, sy, dx/len*sp - dy/len*sw, dy/len*sp + dx/len*sw,
+          2.4, 1.2+Math.random()*1.6, .5, true); }
+    } else if(dLevel < -0.01){ // exhaling — air drifts out and settles down
+      this.emitAcc += dt * 34 * Math.min(1, -dLevel*2.6);
       while(this.emitAcc > 1){ this.emitAcc -= 1;
-        const a = Math.random()*Math.PI*2, sp = 8+Math.random()*20;
-        this.spawn(from.x, from.y, Math.cos(a)*sp, Math.abs(Math.sin(a))*sp*.5 + 6, 1.1+Math.random()*.9, 1.2+Math.random()*1.8, .42); }
+        const a = (Math.random()-.5)*2.2, sp = W*(0.05+Math.random()*0.06);
+        this.spawn(nose.x + (Math.random()-.5)*W*0.03, nose.y + (Math.random()-.5)*H*0.02,
+          Math.sin(a)*sp, Math.cos(a)*sp*.7 + W*0.008,
+          1.6+Math.random(), 1.2+Math.random()*1.6, .42); }
     }
-    if(level > .86){ // crown light at near-full fill
+    if(level > .86){ // crown light at a completely full breath
       const c = P(A.crown);
       if(Math.random() < dt*9) this.spawn(c.x + (Math.random()-.5)*10, c.y, (Math.random()-.5)*5, -18-Math.random()*12, 1.4+Math.random(), 1.3+Math.random()*1.6, .55);
     }
@@ -897,9 +949,20 @@ const FX = {
       ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 6.2832);
       ctx.strokeStyle = `rgba(${this.rgb},${(r.a*.8).toFixed(3)})`; ctx.lineWidth = 2; ctx.stroke(); }
     // integrate + draw
-    this.parts = this.parts.filter(p => (p.life -= dt) > 0);
+    this.parts = this.parts.filter(p => {
+      p.life -= dt;
+      if(p.life <= 0) return false;
+      if(p.inward){
+        const dx = nose.x-p.x, dy = nose.y-p.y, dist = Math.hypot(dx,dy);
+        if(dist < W*0.025) return false; // the breath arrives
+        p.vx += dx/dist * W*0.05*dt; p.vy += dy/dist * W*0.05*dt;
+      } else {
+        p.vy += W*0.012*dt; p.vx *= (1-0.4*dt); // exhaled air settles
+      }
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      return true;
+    });
     for(const p of this.parts){
-      p.x += p.vx*dt; p.y += p.vy*dt; p.vy -= 2.2*dt;
       const f = p.life/p.max, a = p.alpha * Math.min(1, f*2.4);
       ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.2832);
       ctx.fillStyle = `rgba(${this.rgb},${a.toFixed(3)})`; ctx.fill();
@@ -921,7 +984,7 @@ function resetAura(){
   const rh = $('#rig-host'); if(rh) rh.style.transform = '';
   if(rigReady){ Rig.reset(); }
   FX.clear(); FX.setTint('gold');
-  SE.level = 0; SE.target = 0; SE.dLevel = 0; SE.auraBoost = 0;
+  SE.level = 0; SE.target = 0; SE.dLevel = 0; SE.auraBoost = 0; SE.natural = false;
 }
 
 /* ---------------- Immersive chrome (U5) ---------------- */
@@ -995,6 +1058,12 @@ function beginSessionClock(){
       const total = p.total();
       $('#session-clock').textContent = total===Infinity ? fmt(el) : fmt(Math.max(0, total-el));
       p.tick(el);
+      // natural breathing: 5.5 s in, 5.5 s out around the base (stillness & co.)
+      if(SE.natural){
+        const tt = el % 11, sm = x => x*x*(3-2*x);
+        const curve = tt < 5.5 ? sm(tt/5.5) : 1 - sm((tt-5.5)/5.5);
+        SE.target = Math.max(0.03, Math.min(0.97, SE.naturalBase + (curve-0.5)*0.36));
+      }
       // one breath clock: ease the level, drive rig + aura + particles from it
       const prev = SE.level;
       const lambda = REDUCED ? 14 : 6.5;
@@ -1003,9 +1072,10 @@ function beginSessionClock(){
       SE.dLevel = dt > 0 ? (SE.level - prev)/dt : 0;
       if(rigReady){
         Rig.setFill(SE.level);
+        Rig.setBreath(SE.level, Math.max(-1, Math.min(1, SE.dLevel*2.2)));
         const nowMs = performance.now();
-        if(nowMs - (SE.glowOverride.heart||0) > 150) Rig.setGlow('heart', Math.max(0, SE.level*.85));
-        if(nowMs - (SE.glowOverride.crown||0) > 150) Rig.setGlow('crown', Math.max(0, (SE.level-.55)*1.6));
+        if(nowMs - (SE.glowOverride.heart||0) > 150) Rig.setGlow('heart', 0.18 + 0.72*SE.level);
+        if(nowMs - (SE.glowOverride.crown||0) > 150) Rig.setGlow('crown', Math.max(0, (SE.level-.82)*2.2));
       }
       const prog = p.progress(el);
       setProgress(prog);
@@ -1112,7 +1182,8 @@ const api = {
     if(g==='fading'){ SE.speakCount = (SE.speakCount||0)+1; if(SE.speakCount > 6) return; }
     Voice.say(text, opts);
   },
-  setFigure(v){ SE.target = Math.max(0, Math.min(1, v)); },
+  setFigure(v){ SE.natural = false; SE.target = Math.max(0, Math.min(1, v)); },
+  setNatural(base){ SE.natural = true; SE.naturalBase = (base==null? 0.45 : Math.max(0.1, Math.min(0.8, base))); },
   setAura(v){ SE.auraBoost = Math.max(SE.auraBoost||0, v); },
   rig: { // null-safe rig controls for factories; a glow point a factory drives
          // every frame is marked fresh so the engine's defaults don't fight it
@@ -1305,7 +1376,7 @@ FACTORIES.sitali = function(opts, api){
     stats:()=>`${N} breaths · one quiet minute`,
     tick(el){
       if(el >= N*CYCLE){
-        api.setPill('Rest', false); api.setFigure(0.12);
+        api.setPill('Rest', false); api.setNatural(0.3);
         arc.setAttribute('stroke-dasharray', `${C} 0`);
         numEl.textContent = N;
         api.setCue('Sit <span class="gold-word">quietly</span>', 'Feel the coolness · nothing to do');
@@ -1416,7 +1487,7 @@ FACTORIES.breathoffire = function(opts, api){
       const segKey = name+round;
       if(name==='reh'){
         api.setPill('Rehearse — slow', false);
-        api.setFigure(0.15 + 0.1*Math.sin(lt*Math.PI));
+        api.setFigure((lt*0.5)%1<0.5? 0.42-0.12*((lt*0.5)%1*2) : 0.30+0.12*(((lt*0.5)%1-0.5)*2));
         api.rig.setGlow('navel', .45 + .3*Math.sin(lt*Math.PI*2));
         api.rig.setPulse(Math.max(0, Math.sin(lt*Math.PI)));
         api.setCue('Rehearsal — <span class="gold-word">feel the navel</span> move','Slow and easy · half a breath per second');
@@ -1426,7 +1497,7 @@ FACTORIES.breathoffire = function(opts, api){
         const cyc = Math.floor(lt*pace); cycles = (round-1)*WORK*pace + cyc;
         const c = (lt*pace)%1;
         api.setPill('Breath of Fire', true);
-        api.setFigure(0.15 + 0.05*Math.sin(el*7));
+        api.setFigure(c<0.5? 0.44-0.14*(c*2) : 0.30+0.14*((c-0.5)*2)); // exhale first, then inhale
         api.rig.setGlow('navel', .95);
         api.rig.setPulse(c<0.5? 1-c*2 : (c-0.5)*2);
         if(cyc!==lastCycle){ lastCycle=cyc; api.fx.ring('navel'); }
@@ -1493,7 +1564,8 @@ FACTORIES.satkriya = function(opts, api){
         api.rig.setGlow('fingertip', sat? .35 : 1);
         api.rig.setGlow('crown', sat? .3 : .95);
         api.rig.setPulse(sat? 1 : 0.15);
-        api.setFigure(sat? .88 : .4);
+        const q = sat? c/0.6 : (c-0.6)/0.65;
+        api.setFigure(sat? 0.52-0.22*q : 0.30+0.22*q); // SAT exhales (navel in), NAAM inhales
         if(lastSat !== sat){ lastSat = sat; flips++;
           if(flips <= 6) api.speak(sat? 'Sat' : 'Naam', {interrupt:true, rate:1.05});
           else if(flips % 16 === 1) api.speak('Sat — Naam', {rate:1.0});
@@ -1513,7 +1585,7 @@ FACTORIES.satkriya = function(opts, api){
       } else {
         const rt = el - PRAC - FIN;
         api.setPill('Rest', false);
-        api.setFigure(0.1); // rest restores the figure fully (the old 0.82 dimming bug is gone with the photo)
+        api.setNatural(0.3); // rest: Babaji breathes naturally
         api.rig.setGlow('navel', 0); api.rig.setGlow('fingertip', .15); api.rig.setGlow('crown', .2); api.rig.setPulse(0);
         chips.sat.style.opacity=.35; chips.naam.style.opacity=.35;
         api.setCue('Rest — <span class="gold-word">at least</span> as long as you practised','Lie on your back · let everything integrate');
@@ -1566,7 +1638,7 @@ FACTORIES.antarnaad = function(opts, api){
         api.rig.setHands(ct/12, 0);
         mantraEl.innerHTML = mantraHTML(SYL.rise, syl); dots(rep + (ct%4>3.6?1:0));
         api.setPill('Rising', true);
-        api.setFigure(0.3 + 0.45*(ct/12));
+        api.setNatural(0.35 + 0.2*(ct/12));
         api.setCue('Palms together — <span class="gold-word">rise</span> slowly', voiceSub+' · your breath stays natural');
         if(lastSeg!=='rise'+cyc){ lastSeg='rise'+cyc; chant('Sa Re Sa Sa'); }
       } else if(ct < 15){ // SA RANG — lotus opens at the brow
@@ -1574,7 +1646,7 @@ FACTORIES.antarnaad = function(opts, api){
         api.rig.setHands(1, Math.sin(Math.min(1,f)*Math.PI*0.5));
         api.rig.setGlow('crown', .5 + .5*Math.sin(f*Math.PI));
         mantraEl.innerHTML = '<span class="syl on">SA RANG</span>'; dots(3);
-        api.setPill('Lotus', true); api.setFigure(0.85);
+        api.setPill('Lotus', true); api.setNatural(0.5);
         api.setCue('Open like a <span class="gold-word">lotus</span> at your brow', voiceSub);
         if(lastSeg!=='lotus'+cyc){ lastSeg='lotus'+cyc; chant('Sa Rang'); }
       } else if(ct < 27){ // returning — HAR RE HAR HAR ×3
@@ -1582,14 +1654,14 @@ FACTORIES.antarnaad = function(opts, api){
         api.rig.setHands(1 - lt/12, 0.35*(1 - lt/12));
         mantraEl.innerHTML = mantraHTML(SYL.ret, syl); dots(rep);
         api.setPill('Returning', false);
-        api.setFigure(0.75 - 0.45*(lt/12));
+        api.setNatural(0.5 - 0.15*(lt/12));
         api.setCue('Fingers turn down — <span class="gold-word">float</span> back to your navel', voiceSub+' · your breath stays natural');
         if(lastSeg!=='ret'+cyc){ lastSeg='ret'+cyc; chant('Har Re Har Har'); }
       } else { // HAR RANG — settle at the navel
         api.rig.setHands(0, 0);
         api.rig.setGlow('navel', .7);
         mantraEl.innerHTML = '<span class="syl on">HAR RANG</span>'; dots(0);
-        api.setPill('Settle', false); api.setFigure(0.3);
+        api.setPill('Settle', false); api.setNatural(0.35);
         api.setCue('Settle at the <span class="gold-word">navel</span>', 'Your breath stays natural — nothing to count');
         if(lastSeg!=='settle'+cyc){ lastSeg='settle'+cyc; chant('Har Rang'); }
       }
@@ -1654,7 +1726,7 @@ FACTORIES.hongsau = function(opts, api){
           });
           api.speak('Breathe naturally — do not control it. Tap the circle as each new breath begins.');
         }
-        api.setFigure(0.15 + 0.1*Math.sin(el*1.2));
+        api.setNatural(0.3);
         api.setPill('Calibration', false);
         api.setCue('Breathe <span class="gold-word">naturally</span> — do not control it','Tap the circle as each new breath begins');
         api.setRoundLabel('');
@@ -1704,7 +1776,7 @@ FACTORIES.hongsau = function(opts, api){
           api.speak('Sit in the stillness.');
         }
         const n = host.querySelector('#hs-still-n'); if(n) n.textContent = fmt(STILL-lt);
-        api.setFigure(0.1);
+        api.setNatural(0.3);
         api.setAura(.5 + .28*Math.sin(el*0.8));
         api.setPill('Stillness', false);
         api.setCue('Sit in the <span class="gold-word">stillness</span>','The after-peace is part of the practice');
@@ -1778,7 +1850,7 @@ function genericFactory(tech){
         }
         if(el > total-FIN){
           const f=el-(total-FIN);
-          api.setPill('Finish', true); api.setFigure(Math.max(0,1-f/5));
+          api.setPill('Finish', true); api.setNatural(0.3);
           api.setCue('Let the breath be <span class="gold-word">natural</span>','Rest in the stillness you have gathered');
           speakOnce('fin','Let the breath be natural. Rest.');
           if(counterEl) counterEl.textContent='';
@@ -1799,7 +1871,7 @@ function genericFactory(tech){
           const frac = t/span, mp = mantraPhaseAt(frac);
           const syl = E.syllables||['Om'], sylSec = E.sylSec||1;
           const si = Math.floor(t/sylSec)%syl.length; cycles = Math.floor(t/(sylSec*syl.length))+1;
-          api.setPill(mp.p.n, true); api.setFigure(0.55+0.3*Math.sin(t/ (sylSec*syl.length) * Math.PI*2));
+          api.setPill(mp.p.n, true); api.setNatural(0.5);
           const finger = E.fingerCues? ' · '+E.fingerCues[si] : '';
           api.setCue(`<span class="gold-word">${esc(syl[si])}</span>`, esc(mp.p.n+ (finger? ' — '+E.fingerCues[si]:'')));
           api.setRoundLabel('Cycle '+cycles);
@@ -1813,7 +1885,7 @@ function genericFactory(tech){
           const idx = Math.min(totalPts-1, Math.floor(t/ps));
           const pi = idx%pts.length; cycles = Math.floor(idx/pts.length)+1;
           const f = (t-idx*ps)/ps;
-          api.setPill('Awareness', true); api.setFigure(0.35+0.45*(pi/Math.max(1,pts.length-1)));
+          api.setPill('Awareness', true); api.setNatural(0.35+0.3*(pi/Math.max(1,pts.length-1)));
           api.setCue(`<span class="gold-word">${esc(pts[pi])}</span>`, 'Let awareness rest here · breathe naturally');
           api.setRoundLabel('Round '+cycles+' of '+(E.rounds||1));
           const key='a'+idx; if(lastKey!==key){ lastKey=key; if(idx===0 && E.say) api.speak(E.say); else if(cycles===1) api.speak(pts[pi]); chime(); }
@@ -1823,14 +1895,14 @@ function genericFactory(tech){
           const rs=E.roundSec||60, rest=E.restSec||30, CYC=rs+rest, ct=t%CYC; cycles=Math.floor(t/CYC)+1;
           api.setRoundLabel('Round '+cycles);
           if(ct<rs){
-            const pulse = Math.abs(Math.sin(ct*Math.PI*(E.pace||1)));
-            api.setPill('Breathe', true); api.setFigure(0.35+0.45*pulse);
+            const ph = (ct*(E.pace||1))%1;
+            api.setPill('Breathe', true); api.setFigure(ph<0.5? 0.52-0.22*(ph*2) : 0.30+0.22*((ph-0.5)*2)); // exhale first, then inhale
             api.setCue(E.cue||'Breathe', E.sub||'');
             if(lastKey!=='rp'+cycles){ lastKey='rp'+cycles; if(E.say) api.speak(E.say); }
             if(counterEl) counterEl.textContent=String(Math.ceil(rs-ct));
             if(subEl) subEl.textContent='ROUND '+cycles;
           } else {
-            api.setPill('Rest', false); api.setFigure(Math.max(0,0.5-(ct-rs)/rest*0.5));
+            api.setPill('Rest', false); api.setNatural(0.35);
             api.setCue('Rest — <span class="gold-word">breathe naturally</span>','Let the body settle before the next round');
             if(lastKey!=='rr'+cycles){ lastKey='rr'+cycles; api.speak('Rest. Breathe naturally.'); chime(); }
             if(counterEl) counterEl.textContent=String(Math.ceil(CYC-ct));
@@ -1840,12 +1912,12 @@ function genericFactory(tech){
           const gs=E.gazeSec||45, rest=E.restSec||30, CYC=gs+rest, ct=t%CYC; cycles=Math.floor(t/CYC)+1;
           api.setRoundLabel('Cycle '+cycles);
           if(ct<gs){
-            api.setPill(E.point==='brow'?'Brow gaze':'Gaze', true); api.setFigure(0.5+0.3*(ct/gs));
+            api.setPill(E.point==='brow'?'Brow gaze':'Gaze', true); api.setNatural(0.5);
             api.setCue(E.point==='brow'?'Gaze rests at the <span class="gold-word">brow point</span>':'Gaze at the <span class="gold-word">point of light</span>', E.point==='brow'?'Eyes closed · never strain or cross the eyes':'Steady, soft gaze · blink whenever you need to');
             if(lastKey!=='gz'+cycles){ lastKey='gz'+cycles; if(E.say) api.speak(E.say); }
             if(counterEl) counterEl.textContent=String(Math.ceil(gs-ct));
           } else {
-            api.setPill('Rest eyes', false); api.setFigure(Math.max(0,0.8-(ct-gs)/rest*0.6));
+            api.setPill('Rest eyes', false); api.setNatural(0.4);
             api.setCue('Close the eyes — <span class="gold-word">watch the after-image</span>','Rest at the brow point');
             if(lastKey!=='gr'+cycles){ lastKey='gr'+cycles; api.speak('Close the eyes. Watch the after-image.'); }
             if(counterEl) counterEl.textContent=String(Math.ceil(CYC-ct));
@@ -1920,6 +1992,8 @@ function startSilence(mins, segmentMode, opts){
   SIL.paused=false; SIL.autoPaused=false; SIL.pausedTotal=0;
   SIL.t0 = performance.now();
   $('#silence-stage-img').src = ART.emblem;
+  $('#silence-stage-img').classList.add('breathing'); // Babaji breathes with you (11 s natural cycle)
+  $('#silence-stage-img').classList.remove('paused');
   $('#silence-setup').classList.add('hidden');
   $('#silence-timer').classList.remove('hidden');
   $('#silence-pause-glyph').innerHTML = icon('pause');
@@ -1963,10 +2037,12 @@ function setSilencePaused(p){
   if(!SIL.active || SIL.together) return; // a shared sit stays in step with the clock
   if(p && !SIL.paused){ SIL.paused=true; SIL.pauseStart=performance.now(); Voice.stop(); }
   else if(!p && SIL.paused){ SIL.pausedTotal += performance.now()-SIL.pauseStart; SIL.paused=false; SIL.autoPaused=false; }
+  $('#silence-stage-img').classList.toggle('paused', SIL.paused);
   $('#silence-pause-glyph').innerHTML = icon(SIL.paused? 'play':'pause');
 }
 function stopSilence(resetView=true){
   SIL.active=false; clearInterval(SIL.timer);
+  const simg = $('#silence-stage-img'); if(simg){ simg.classList.remove('breathing'); simg.classList.remove('paused'); }
   SIL.together=false; SIL.endAtMs=0; SIL.theme=null; SIL.presetMin=null;
   if(SIL.wakeLock){ try{ SIL.wakeLock.release(); }catch(e){} SIL.wakeLock=null; }
   if(resetView) show('home');
@@ -3360,7 +3436,7 @@ async function renderJourneyView(){
   const dayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   host.innerHTML = `
     <div class="card"><h2 class="card-title">Your journey</h2>
-      <p>Everything here lives only on this device. No account, no tracking servers — your practice is yours.</p>
+      <p>Everything here lives only on this device. An account is optional and never required — no tracking servers, your practice is yours.</p>
       <div class="stat-grid">
         <div class="stat-box"><b>${rows.length}</b><span>Sittings</span></div>
         <div class="stat-box"><b>${mins}</b><span>Minutes</span></div>
@@ -3379,6 +3455,17 @@ async function renderJourneyView(){
       <button class="btn-ghost" id="sk-end">Complete / release this Sankalpa</button>`
       : `<p>Forty days of offering your sitting to an intention — counted as offerings given, never as a chain that can break.</p>
       <div class="notify-row"><input type="text" id="sk-intention" placeholder="My intention…" aria-label="Sankalpa intention"><button class="btn-gold small" id="sk-begin" style="flex:0 0 auto">Begin</button></div>`}
+    </div>
+    <div class="card"><h2 class="card-title">Account <span style="font-weight:500;font-size:12px">(optional)</span></h2>
+      ${(()=>{ const p = accountProfile(); return p ? `
+      <p>Signed in as <strong>${esc(p.name)}</strong> · ${esc(p.email)}</p>
+      <p>This Google account is your Premium restore identity. Your diary is never uploaded — it stays on this device.</p>
+      <div class="chain-row"><button class="btn-gold small" id="acct-signout">Sign out</button></div>`
+      : `<p>Your full practice works without an account — sitting, the free techniques, your diary and Learn Stage 1 are never gated behind sign-in. Signing in only gives Premium a cross-device restore identity.</p>
+      ${GOOGLE_WEB_CLIENT_ID ? '<div id="g-signin-btn" style="display:flex;justify-content:center;margin-top:10px"></div>'
+        : '<p class="presence-status">Google sign-in activates once it is configured for this app.</p>'}`; })()}
+      <div class="chain-row" style="margin-top:12px"><button class="btn-ghost small" id="acct-delete">Delete account &amp; all my data</button></div>
+      <p class="stop-line" style="text-align:left">Deleting erases your account and all local data on this device. Premium subscriptions are managed by Google Play — cancel there if needed.</p>
     </div>
     <div class="card"><h2 class="card-title">Settings</h2>
       <div class="chain-row"><button class="btn-ghost small" id="set-theme">${icon(isDarkNow()?'sun':'moon')} Theme: ${isDarkNow()?'Dark':'Light'}</button>
@@ -3407,6 +3494,12 @@ async function renderJourneyView(){
   host.querySelector('#set-lang').addEventListener('click',()=>setLang(getLang()==='hi'?'en':'hi'));
   host.querySelector('#set-onboard').addEventListener('click',()=>{ store.set('onboarded', false); OB.step=0; maybeOnboard(); });
   host.querySelector('#set-premium').addEventListener('click',()=>openPaywall('journey', null));
+  const gBtn = host.querySelector('#g-signin-btn'); if(gBtn) initGoogleSignIn(gBtn);
+  const soBtn = host.querySelector('#acct-signout'); if(soBtn) soBtn.addEventListener('click', signOutAccount);
+  const delBtn = host.querySelector('#acct-delete');
+  if(delBtn) delBtn.addEventListener('click', ()=>{
+    if(confirm('Delete your account and ALL local data on this device? Diary, history, routines and settings will be erased. This cannot be undone. Premium subscriptions are managed by Google Play and are not cancelled by this.')) deleteAccountAndData();
+  });
 }
 
 /* ---------- Ask the KB (local search over bundled excerpts) ---------- */
