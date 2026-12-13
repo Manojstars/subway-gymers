@@ -25,6 +25,7 @@ done
 # Oversized assets ship as <name>.b64.partNN chunks (connector per-file limit);
 # reassemble any whose whole .b64 file is absent.
 for p in "$SRC"/*.b64.part01; do
+  [ -e "$p" ] || continue
   base="${p%.part01}"
   [ -f "$base" ] && continue
   name="$(basename "$base" .b64)"
@@ -32,3 +33,19 @@ for p in "$SRC"/*.b64.part01; do
   cat "$base".part* | base64 -d > "$OUT/$dir/$file"
   echo "decoded (parts) $OUT/$dir/$file"
 done
+# Integrity gate (audit M7): every decoded asset must match the
+# committed SHA-256 manifest, or the build fails here rather than
+# silently shipping corrupted artwork/audio from a partial push.
+# Regenerate after changing any asset:
+#   (cd app/src/main/res && sha256sum <files>) — see BUILD-STATUS.md.
+MANIFEST="$SRC/checksums.sha256"
+if [ ! -f "$MANIFEST" ]; then
+  echo "ERROR: $MANIFEST missing — refusing to decode unverified assets" >&2
+  exit 1
+fi
+echo "verifying decoded assets against $MANIFEST"
+(cd "$OUT" && sha256sum --check --quiet "$OLDPWD/$MANIFEST") || {
+  echo "ERROR: decoded asset checksum mismatch — aborting build" >&2
+  exit 1
+}
+echo "all decoded assets verified"

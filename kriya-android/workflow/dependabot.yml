@@ -1,0 +1,29 @@
+# Dependabot — place at .github/dependabot.yml in the subway-gymers
+# repo (the GitHub connector cannot write .github/ workflow-adjacent
+# files; see workflow/build-kriya-android.yml header note).
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /kriya-android
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      androidx:
+        patterns:
+          - "androidx.*"
+      compose:
+        patterns:
+          - "androidx.compose.*"
+    labels:
+      - dependencies
+      - kriya-android
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels:
+      - dependencies
+      - github-actions

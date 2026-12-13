@@ -2,7 +2,7 @@ name: Build Kriya Breathing Android
 
 # Lives at the subway-gymers repo root because GitHub only reads workflows
 # from .github/workflows — the Android project itself is in kriya-android/.
-# NOTE (v0.2.0): this file is the updated copy in the Android project
+# NOTE (v0.3.0): this file is the updated copy in the Android project
 # folder. The GitHub connector cannot push workflow files — the parent
 # must place it at .github/workflows/build-kriya-android.yml in the
 # subway-gymers repo through a route that can write workflows.
@@ -27,56 +27,93 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK platform 35
+      - name: Install Android SDK platform 36
         run: |
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          # AGP 8.9.3 requires Gradle >= 8.11.1
+          gradle-version: '8.11.1'
 
       # The repo carries binary assets (artwork, silhouette masks, bell
       # sounds) as base64 text — the snapshot push route is text-only.
       - name: Decode binary assets
         run: bash kriya-android/tools/decode-assets.sh
 
-      # v0.2.0 test gate: unit tests must pass before any release
-      # artifact is built (kills the CI-as-compiler failure pattern).
+      # Test + lint gate: unit tests and lint (abortOnError) must pass
+      # before any release artifact is built.
       - name: Run unit tests
         working-directory: kriya-android
         run: gradle :app:testDebugUnitTest --no-daemon
+
+      - name: Run lint (release)
+        working-directory: kriya-android
+        run: gradle :app:lintRelease --no-daemon
 
       - name: Upload test report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: KriyaBreathing-v0.2.0-test-report
+          name: KriyaBreathing-v0.3.0-test-report
           path: kriya-android/app/build/reports/tests/testDebugUnitTest
 
-      - name: Build release APK + AAB (unsigned; signed with apksigner against the
-          workspace keystore — see kriya-android/RELEASE_SIGNING.md)
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KriyaBreathing-v0.3.0-lint-report
+          path: kriya-android/app/build/reports/lint-results-release.html
+
+      # Signing: when the KEYSTORE_* secrets are configured the AAB/APK
+      # are signed in CI (Play upload key). Without secrets the build
+      # falls back to unsigned artifacts, signed afterwards with
+      # apksigner per kriya-android/RELEASE_SIGNING.md.
+      - name: Build release APK + AAB
         working-directory: kriya-android
+        env:
+          KEYSTORE_FILE_B64: ${{ secrets.KEYSTORE_FILE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           gradle :app:assembleRelease :app:bundleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release-unsigned.apk ../KriyaBreathing-v0.2.0-unsigned.apk
-          cp app/build/outputs/bundle/release/app-release.aab ../KriyaBreathing-v0.2.0-unsigned.aab
+          if [ -n "$KEYSTORE_FILE_B64" ]; then
+            echo "$KEYSTORE_FILE_B64" | base64 -d > /tmp/upload.keystore
+            "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" sign \
+              --ks /tmp/upload.keystore \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              --out ../KriyaBreathing-v0.3.0.apk \
+              app/build/outputs/apk/release/app-release-unsigned.apk
+            "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --print-certs ../KriyaBreathing-v0.3.0.apk
+            jarsigner -keystore /tmp/upload.keystore \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+              -signedjar ../KriyaBreathing-v0.3.0.aab \
+              app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+            rm -f /tmp/upload.keystore
+          else
+            cp app/build/outputs/apk/release/app-release-unsigned.apk ../KriyaBreathing-v0.3.0-unsigned.apk
+            cp app/build/outputs/bundle/release/app-release.aab ../KriyaBreathing-v0.3.0-unsigned.aab
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: KriyaBreathing-v0.2.0-unsigned-apk
-          path: KriyaBreathing-v0.2.0-unsigned.apk
+          name: KriyaBreathing-v0.3.0-apk
+          path: KriyaBreathing-v0.3.0*.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: KriyaBreathing-v0.2.0-unsigned-aab
-          path: KriyaBreathing-v0.2.0-unsigned.aab
+          name: KriyaBreathing-v0.3.0-aab
+          path: KriyaBreathing-v0.3.0*.aab
 
-      - name: Publish unsigned APK + AAB to the kriya-android-v0.2.0 release
+      - name: Publish APK + AAB to the kriya-android-v0.3.0 release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view kriya-android-v0.2.0 >/dev/null 2>&1 || gh release create kriya-android-v0.2.0 \
-            --title "Kriya Breathing Android v0.2.0 (unsigned CI build)" \
-            --notes "Unsigned CI build of the native Android app. The signed release APK is produced from this file with apksigner against the Kriya Breathing release keystore (kept in the project workspace, never in this repo). The AAB is the Play Store upload artifact."
-          gh release upload kriya-android-v0.2.0 KriyaBreathing-v0.2.0-unsigned.apk KriyaBreathing-v0.2.0-unsigned.aab --clobber
+          gh release view kriya-android-v0.3.0 >/dev/null 2>&1 || gh release create kriya-android-v0.3.0 \
+            --title "Kriya Breathing Android v0.3.0 (CI build)" \
+            --notes "CI build of the native Android app (versionCode 4, SDK 36). Signed in CI when KEYSTORE_* secrets are configured; otherwise unsigned — sign with apksigner against the Kriya Breathing upload keystore per kriya-android/RELEASE_SIGNING.md. The AAB is the Play Store upload artifact."
+          gh release upload kriya-android-v0.3.0 KriyaBreathing-v0.3.0*.apk KriyaBreathing-v0.3.0*.aab --clobber
