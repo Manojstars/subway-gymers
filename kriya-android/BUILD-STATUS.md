@@ -1,0 +1,394 @@
+# Build status — current: v0.3.0 (versionCode 4), 13 Dec 2026
+
+Store-readiness fix pass complete (see
+`~/workspace/your_files/store-readiness/KriyaBreathing-Fix-Report.md`):
+SDK 36, AGP 8.9.3, Play-only paywall prices, live Privacy/Terms,
+Settings/About + data rights, contrast/tablet fixes, security
+hardening, licence register. Keystore password moved out of the
+project folder to `~/.local/share/kriya-breathing/` (see
+RELEASE_SIGNING.md). Historical log below is unchanged.
+
+---
+
+# Build status — v0.1.0 (2026-12-04)
+
+## Done
+
+- Full native Android project written (Kotlin + Jetpack Compose,
+  package `com.kriyabreathing.app`, versionName 0.1.0 / versionCode 1).
+- Release keystore generated and stored in this folder
+  (`kriya-breathing-release.keystore` + `.keystore-password.txt`) —
+  **Manu: back both up; losing them ends updateability.**
+- Project pushed to **Manojstars/subway-gymers** under `kriya-android/`
+  — commit `e179e6cdb674ea536b547369ae62d97e239ed26b`, read-back verified.
+  (Repo creation for a dedicated `Manojstars/KriyaBreathing` was attempted
+  first: the Muse GitHub App cannot create repos — 403, verified nothing
+  was created.)
+- Binary assets (artwork, silhouette masks, bell sounds) travel as base64
+  in `app/artwork-b64/`; CI decodes them with `tools/decode-assets.sh`.
+
+## Workflow file — ADDED 2026-12-04 via Manu's Chrome / his GitHub
+
+The CI workflow file could not be pushed by the Muse GitHub App
+(Workflows permission, 403), so on 2026-12-04 Manu said "use this
+browser and use my git" and it was created in his own Chrome, signed
+in as Manojstars: `.github/workflows/build-kriya-android.yml` committed
+to main, commit `dfd17af`, 1:45 AM IST.
+
+That triggered **Build Kriya Breathing Android run #1**:
+https://github.com/Manojstars/subway-gymers/actions/runs/47194023575
+— FAILED in 2m 40s (checked live 2026-12-04 ~01:58 IST). All setup
+steps passed (JDK, SDK 35, Gradle, decode-assets); the compile step
+failed at `FillFigure.kt:147` — the mask `Image(...)` call passes a
+`blendMode` argument that Compose's `Image` composable does not accept,
+so no overload matches. No artifact, no release, no APK yet.
+Fix: move the DstIn blend onto a graphicsLayer / DrawScope drawImage
+for the mask, push, and a new build triggers automatically.
+
+## Fix PUSHED 2026-12-05 — build run #2 FAILED (08:30 IST)
+
+Manu approved "Fix and push now" (2026-12-04 22:51 IST, tapped again
+2026-12-05 08:29 IST after a restart killed the first approval wait).
+The prepared patch was applied locally and pushed as a single file:
+commit `4179ffbdbe973fe8688702d4d541e97be8aecca2` on main, read-back
+verified (BitmapPainter import present, old Image blendMode gone,
+drawImage DstIn present). That triggered **Build Kriya Breathing
+Android run #2** — https://github.com/Manojstars/subway-gymers/actions/runs/47470668643
+
+**Outcome (checked 2026-12-05 ~09:20 IST via GitHub API + failure
+email 08:30 IST): FAILED in 53s.** All setup steps passed (checkout,
+JDK, SDK 35, Gradle, decode-assets); the **Build release APK step
+failed after 29s** (exit code 1). The fix did NOT resolve the build —
+it fails at the same step, faster than run #1 (2m 40s). The exact
+Gradle error is only in the job log (API returns 403 without repo
+admin rights; annotations say only "Process completed with exit
+code 1" plus Node.js 20 / setup-java v4 deprecation warnings).
+Next: open the run log in Manu's Chrome (he owns the repo) to read
+the actual error — it may be a new compile error surfacing now that
+FillFigure.kt:147 is fixed, not the same one. On green, sign the
+unsigned APK with `tools/sign-apk.sh` and deliver
+`KriyaBreathing-v0.1.0.apk`.
+
+**Exact error (read from the job log in Manu's Chrome, 2026-12-06):**
+`FillFigure.kt:154:71 Cannot access 'val image: ImageBitmap': it is
+private in 'androidx/compose/ui/graphics/painter/BitmapPainter'.`
+Fix #2 PREPARED in `FILLFIGURE-FIX2-PATCH.md`: load the mask via the
+composable `imageResource()` API, same Canvas drawImage DstIn.
+Awaiting Manu's yes to apply + push.
+
+## Fix #2 PUSHED 2026-12-06 — build run #3 FAILED (16:29 IST)
+
+Manu approved "Apply fix #2 and push now" (2026-12-06). Applied locally
+and pushed as a single file: commit `87f4a0d2d408a91e1bf73bdacf06e91abeb2dc19`
+on main, read-back verified (`imageResource(artwork.maskRes)` present,
+BitmapPainter import gone). That triggered **Build Kriya Breathing
+Android run #3** — GitHub failure email 2026-12-06 10:59:22 UTC:
+**FAILED in 1 minute 5 seconds** at the "Build release APK" step,
+3 annotations. The exact Gradle error is only in the job log (the
+email gives no error text) — read it in Manu's Chrome, as for run #2.
+Fix #2 did NOT resolve the build; this is the third consecutive
+failure at the same step (run #1 2m 40s, run #2 53s, run #3 1m 5s).
+No APK yet. Next: read run #3's log, fix the new error it names,
+push, and run #4 verifies.
+
+## After the build
+
+Download `KriyaBreathing-v0.1.0-unsigned.apk` from the release, then:
+
+```bash
+tools/sign-apk.sh KriyaBreathing-v0.1.0-unsigned.apk KriyaBreathing-v0.1.0.apk
+```
+
+(zipalign + apksigner sign + verify + aapt badging, using the local
+toolchain in `~/workspace/android-toolchain/`.) That signed file is the
+deliverable APK.
+
+## Kriyaba face replaced + fix #3 — 2026-12-11 (LOCAL, push pending)
+
+Manu chose "Replace Kriyaba's face with this in the app" for his uploaded
+sepia-gold Babaji medallion image (414x414, golden ring on black);
+canonical copy saved to
+`~/workspace/your_files/kriya-breathing/artwork/kriyaba-medallion-face.png`.
+This supersedes the fusion-hero face for the main figure; Sat Kriya and
+Antar Naad pose artwork are unchanged.
+
+Android changes (local + staging in `~/workspace/kriya-android-push/`):
+- `art_front.webp` and `art_calm.webp` both replaced with the medallion
+  (upscaled 414 -> 1000x1000 Lanczos + mild sharpening; art_calm replaced
+  too, else the old face would still show on Info screens), re-encoded
+  to `app/artwork-b64/drawable-nodpi__art_front.webp.b64` and
+  `...__art_calm.webp.b64` (single-line base64, round-trip verified).
+- New `mask_front.png` (1000x1000, white RGB + alpha silhouette, same
+  format as before): hand-traced figure polygon (hair/head/shoulders/
+  arms/hands/cloth-crossed-legs, arm-torso glow gaps subtracted,
+  softened edge). Verified by compositing the FillFigure gold gradient
+  clipped by the mask at fill=0.65 — gold stays inside the figure, the
+  ring/disc background is not filled. Re-encoded to
+  `drawable-nodpi__mask_front.png.b64`.
+- `ui/FillFigure.kt`: FRONT aspect 1000/1244 -> 1f (square medallion).
+- `data/Techniques.kt`: FRONT anchors re-measured on the medallion —
+  crown 0.50/0.100, heart 0.50/0.480, navel 0.50/0.635,
+  fillBase 0.930, fillTop 0.380.
+- `ui/HomeScreens.kt`: wide banners showing the medallion (home hero,
+  Info, Paywall, and Detail when artwork is FRONT) now use
+  `alignment = Alignment.TopCenter` so Crop never cuts through the
+  face; circle usages (technique rows, completion) needed no change.
+- Web PWA (`~/workspace/kriya-breathing-app/`, staging
+  `~/workspace/kriya-breathing-push/kriya-breathing/`): KB_CALM /
+  KB_GOLDEN (760x760 webp) and KB_EMBLEM (384x384 jpeg) in
+  `assets-data.js` regenerated from the medallion; satkriya/moon/banner
+  byte-identical; `styles.css` hero/info object-position -> center 12%,
+  emblems -> center; `sw.js` cache bumped v5 -> v6.
+
+Fix #3 (same bundle): run #3 (commit `87f4a0d`) failed at
+compileReleaseKotlin with the sole error `FillFigure.kt:152:34 — None
+of the following candidates is applicable: fun
+ImageBitmap.Companion.imageResource(res: Resources, id: Int) /
+fun ImageBitmap.Companion.imageResource(id: Int)` — the composable
+imageResource() in fix #2 does not resolve in this Compose version.
+Fix #3 replaces it with a BitmapFactory decode
+(`BitmapFactory.decodeResource(... )?.asImageBitmap()` inside
+`remember(artwork.maskRes)`, LocalContext), applied locally and in
+staging. **Not compile-verified** — the GitHub Actions build (run #4)
+is the verifier, same as previous fixes.
+
+Push pending parent approval (nothing pushed in this change).
+Softness note: the 414px source will look soft at full-screen session
+size and in the 300dp home hero on large phones; it is sharp at
+emblem/row/completion sizes.
+
+## Build run #4 FAILED — 2026-12-11
+
+The medallion-face + fix #3 bundle was pushed as commit `049cf4b`
+(2026-12-11 12:24 IST). GitHub failure email 2026-12-11 12:25 IST:
+**Build Kriya Breathing Android run failed in 1 minute 3 seconds**,
+3 annotations, no APK. This is the fourth consecutive build failure;
+the exact Gradle error is only in the job log (read it in Manu's
+Chrome, as for runs #2–#3). The web PWA with the new face is live;
+the Android app with the new face is NOT built yet. Next: read the
+run #4 log, fix the named error, push, run #5 verifies.
+
+## 2026-12-12 — Panel features + Manu overrides implemented; local build GREEN; signed APK ready; push pending
+
+- Run #4 error (read in Manu's Chrome): `HomeScreens.kt:100:37 No parameter with name 'isPlaying' found.` Investigation: no `isPlaying` exists anywhere in local `app/src` or in repo files at `049cf4b` (all 12 Kotlin files read remotely; repo code search 0 hits); FillFigure's parameter is `running`. The relayed error does not match any code in the tree — local compilation (below) is the ground truth and it passes.
+- Local build achieved 2026-12-12 after sandbox network workarounds (IPv4-stack daemon fix, local Maven mirror because Java TLS to dl.google.com is reset by the egress proxy; caches moved off the 512M /tmp tmpfs). `gradle :app:assembleRelease` = **BUILD SUCCESSFUL**. Two real compile errors found and fixed: `LibraryAction.SilenceTheme` name clash with `SilenceTheme` data class → renamed sealed subclass to `SilenceSit` (Library.kt + MainActivity.kt). Also pinned `buildToolsVersion = "35.0.0"` in app/build.gradle.kts (AGP default 34.0.0 absent locally; CI runner has 35.0.0).
+- Signed APK: `~/workspace/your_files/kriya-breathing/KriyaBreathing-v0.1.0.apk` (17.5 MB, com.kriyabreathing.app v0.1.0/code 1, signer CN=Kriya Breathing, apksigner verified). CI run #5 on push remains the independent verifier.
+- Panel features implemented (Android + web mirror): Sit in Silence timer; darshan invocation + dedication closing on every session; Short/Standard/Long scaling; Morning/Evening + user-saved Sadhana routines with chained sessions; daily Kriyaba quote (40, from Babaji Guidance bank); 7-day average + weekly bars + gentle trend (no streaks); spiritual diary with Reflect prompt; opt-in presence reminders (Android notifications, POST_NOTIFICATIONS); Learn Stage 1 "Foundations" (7 lessons, Read→Listen→Practise→Reflect) + 3 Teachings talks with transcripts; posture & preparation cards; Calming Shawl voice pre-rendered for all 138 cues (8.6 MB, bundled as b64; TTS fallback only).
+- Manu overrides: Satsang Library (data-driven catalogue, category + duration filters + search, every entry opens a real session/talk/routine/posture class) and Sit Together (Sun 06:30 + Wed 19:30 IST, countdown, synchronized shared silence aligned to wall clock, 10-min reminder; `ROOM_URL`/`SIT_ROOM_URL` null with honest copy until Manu supplies a real room link + host).
+- Push pending (parent handles approval): Android 158 files, web 8 files. Lists: `~/workspace/kriya-android-push/push-list-2026-12-12.txt`, `~/workspace/kriya-breathing-push/push-list-2026-12-12.txt`. Staging mirrors verified byte-identical to project files.
+
+## 2026-12-12 — v0.2.0 Product Panel 10x implemented locally; release GREEN; push pending
+
+- Scope implemented per `PRODUCT-PANEL-10X-VERDICT.md` in Android
+  (`versionName 0.2.0`, `versionCode 2`) with web PWA mirror where
+  feasible. Nothing pushed and nothing committed in this pass; parent
+  handles approval/push.
+- Trust: diary encrypted at rest (AES-256-GCM, AndroidKeystore) in
+  `noBackupFilesDir`, excluded by backup/data-extraction rules with
+  legacy plaintext migration; session foreground service
+  (`mediaPlayback`) + MediaSession + audio focus + pause/end
+  notification; WorkManager reminders/win-back/Sunday introspection +
+  `BOOT_COMPLETED` receiver; R8 + `shrinkResources`; TalkBack semantics
+  on the session screen; 5 unit-test files.
+- Experience/growth: OFL serif + humanist fonts, OKLCH light/dark
+  tokens, Dark Temple session scene, Liquid Gold 2.0, darshan and
+  completion ceremonies, breath haptics, ambient beds with ducking and
+  Voice/Ambience sliders, bottom nav Home·Library·Learn·Diary, Library
+  shelves, Learn path map, custom line icons, medallion-as-medallion
+  Home; 3-screen onboarding, contextual Today's Sitting, completion
+  chain, darshan share cards + deep links, 3-day lapse win-back,
+  Glance widget + app shortcuts, 40-Day Sankalpa Offering, local-only
+  funnel counters + Your Journey stats.
+- Content: versioned JSON packs in `app/src/main/assets/content/`
+  (mirrored in `content-export/`): 28 lessons (Stages 1–4), 24 guided
+  sessions from PUBLIC-DETAILED KB entries, 11 talks, 117 Sacred
+  Calendar events for 2026–2027, 51 cited KB excerpts. Access audit:
+  guided 24/24 PUBLIC-DETAILED; lessons 21 PUBLIC-DETAILED / 5
+  PUBLIC-DESCRIBED / 2 INITIATION-ONLY closed-door (info-only, never
+  procedural). Adaptive Sadhana Plan with guided-to-silent fade,
+  Reflection Companion, Ask the KB with citations, honest no-coverage
+  and closed-door handling. Cotax refresh URL is a placeholder
+  constant (`https://cotax-content.example.com/kriya`) with a Caddy
+  PQC-TLS note; bundled packs are the offline fallback.
+- Voice: Calming Shawl (`avocado_v2:vd3_qvd_04433`, speed 90).
+  English bundled clips 198 (88 Stroke/number cues above 8 unused by
+  current programs and intentionally not rendered); Hindi bundled
+  clips 285/286 applicable (1 not applicable); 8 new talks bundled as
+  `talk_<id>.mp3` narration, 3 original talks remain TTS. Hindi text
+  is faithful but not native-editor reviewed.
+- Monetization: Play Billing 7 code for `premium_annual`,
+  `premium_monthly`, `founding_lifetime`; annual-first paywall
+  (₹1,999/yr hero, ₹299/mo anchor, Founding Lifetime ₹4,999 strip,
+  "your daily sitting stays free"); entitlement manager with local
+  cache + Restore Purchases; honest pre-launch degradation until Play
+  products exist. Grace/hold/pause remain server truths until the
+  cotax entitlement mirror + RTDN land. Launch package in `launch/`
+  (listing/ASO, Data Safety draft, privacy policy + HTML, screenshot
+  plan, closed-test plan, billing integration notes).
+- Web mirror reconciled to Android content on 2026-12-12:
+  `learn-data.js` regenerated (28 lessons, 40 quotes, 11 talks,
+  Hindi for all quotes/lessons), `kb-data.js` regenerated (51
+  excerpts, 117 dated calendar events), technique wave aligned to
+  the Android PUBLIC-DETAILED set (Nabhi/Sodarshan/Nadi/Kapalabhati/
+  Pawan/Nada/Shabda/Bhramari/Ujjayi guided entries removed; Sushumna
+  Darshan, Prana Ahuti, Swaroopa Darshan, Golden Egg, Utthan, Om
+  Japa, Vipareeta Karani, Sitkari, Meditation Basics added), free set
+  aligned to Eight-Stroke + Sitali + Hong-Sau + Long Deep (safe
+  alternative), closed-door lessons free/info-only, Ask KB
+  closed-door procedural guard added, SW cache `kriya-breathing-v10`.
+  Node syntax checks pass for all web JS; referenced technique/lesson
+  IDs validated with zero bad refs. Web talks listen via browser TTS
+  (Android carries the bundled narration); web diary stays local-only
+  with export/delete and no web encryption.
+- Verification (local, sandbox workarounds as above):
+  `:app:compileDebugKotlin` BUILD SUCCESSFUL;
+  `:app:testDebugUnitTest` BUILD SUCCESSFUL — 29 tests, 0 failures
+  (DayLogMath 7, DiaryCrypto 6, SitTogether 4, RetentionLogic 5,
+  Programs 7);
+  `:app:assembleRelease :app:bundleRelease` BUILD SUCCESSFUL in
+  7m 16s (R8 + shrinkResources on).
+- Signed APK: `~/workspace/your_files/kriya-breathing/KriyaBreathing-v0.2.0.apk`
+  (81,261,861 bytes; SHA-256
+  `f49328249eb7db19767bb107cb085d9ed2dbc309ecf87772158170fc68882a66`;
+  package `com.kriyabreathing.app`, versionCode 2, versionName 0.2.0;
+  apksigner verify OK, v2+v3 schemes; zipalign OK; signer
+  CN=Kriya Breathing). AAB:
+  `app/build/outputs/bundle/release/app-release.aab` (71,087,929
+  bytes; SHA-256
+  `308a5f4c6ff27cc9e42cfceb30bf5842c418a8715b15043e2e2a6cb5c828eac2`).
+  The 78 MB APK size is dominated by bundled Hindi/English voice and
+  talk narration; Play delivery should use the AAB.
+- Staging synced byte-identical (620 Android files, 18 web files;
+  zero mismatches). Push lists: Android
+  `~/workspace/kriya-android-push/push-list-v020-all.txt` (461 files:
+  99 source/content/docs in `push-list-v020-a01..a04.txt`, 362 b64
+  assets in `push-list-v020-b01..b15.txt`, each ≤25 files); web
+  `~/workspace/kriya-breathing-push/push-list-v020-all.txt` (10
+  files). `workflow/build-kriya-android.yml` is included as a
+  reference copy under `kriya-android/workflow/`; the live
+  `.github/workflows/` change (test gate + AAB/APK steps) must be
+  applied via Manu's Chrome because the connector cannot push
+  workflow files.
+- Known deferrals/caveats: Play products, closed test (12 testers ×
+  14 days), Play App Signing enrollment, keystore offline backup,
+  privacy URL hosting + placeholder completion, real cotax content
+  endpoint, Sit Together live room link + host, Hindi native review,
+  panchang verification of approximate lunar dates, and Manu's phone
+  tap-test all remain Manu/parent steps. v0.1.0 Google backups may
+  already contain plaintext diary; Keystore invalidation reads the
+  diary empty by design.
+
+## v0.2.0 CI verified — 2026-12-12 late
+- All v0.2.0 pushes landed (source a01–a04, assets b02–b14, then chunked fix pushes: 8 oversized talk .b64 files >2.9MB split into .partNN chunks + decode-assets.sh reassembly; b01 re-pushed in byte-chunks; web 10 files).
+- CI run #67 GREEN (3m21s, commit 7dc0f17) — first success since #11; runs #12–#66 failed only on partial-push states (e.g. PanelSoundManager not yet pushed).
+- CI published the v0.2.0-built APK (77.4MB) onto the kriya-android-v0.1.0 release asset (workflow still targets that tag; asset name still says v0.1.0). Renaming the workflow release tag to kriya-android-v0.2.0 requires the Chrome workflow edit (prepared copy: kriya-android/workflow/build-kriya-android.yml).
+- Signed v0.2.0 APK delivered to Manu in chat; phone test pending.
+
+## v0.3.0 — "Babaji breathes with you" + Google account + audit fixes — 2026-12-13
+
+### Breathing figure (Manu's direction: Babaji breathes and guides)
+- New `session/BreathMotion.kt`: maps the session phase clock to a
+  breathing state (fullness, airflow, amplitude, kind). Guided BREATH
+  steps lerp fillFrom→fillTo (ease-in-out inhale, ease-out exhale);
+  holds rest full/empty with a tiny settle; PULSE techniques
+  (Kapalabhati/Breath of Fire, Sat Kriya) run exhale-first quick
+  cycles at reduced amplitude; stillness/mantra/calibration use a
+  natural 5.5s-in/5.5s-out loop. Eight Stroke accumulates eight
+  small rises into one long exhale.
+- `SessionEngine` now publishes breath fields on the same clock as
+  cues/haptics. New `ui/BreathingFigure.kt` replaces `FillFigure`:
+  the medallion Babaji himself expands (chest/shoulders rise, slight
+  upward drift), chest glow brightens on inhale, golden motes stream
+  toward the nose anchor on inhale and drift down on exhale, aura
+  blooms phase-locked; the rising gold fill is demoted to a faint
+  spine whisper at peak only. Warm gold grade; face unaltered.
+  Reduced-motion falls back to gentle aura pulse. Pose artwork
+  (Sat Kriya, Antar Naad) breathes the same way via nose anchors.
+- Medallions idle-breathe subtly (Home hero, technique detail,
+  completion, onboarding, silence setup). Copy updated: "Babaji
+  breathes with you."
+- Web PWA mirrors this: rig breath transform + air particles driven
+  by the web phase clock, Silence screen 11s breathing loop, idle
+  emblem breathing; SW cache `kriya-breathing-v11`.
+- Tests: `BreathMotionTest` (11) covers Eight Stroke accumulation,
+  holds, pulse direction, natural loop, range checks.
+
+### Google Sign-In (optional account)
+- Android Credential Manager `GetGoogleIdOption` with Web client ID
+  `631250408398-9lek27c3dl4p9no506d4k7btn5geel62.apps.googleusercontent.com`
+  (project kriya-breathing 631250408398; consent External/**Testing**
+  — only test users can sign in until Manu publishes it).
+- Account is optional forever; free core never gated. Profile stored
+  locally (DataStore); entitlement-identity seam keyed by Google
+  `sub`, `serverVerified=false` (no backend yet; cotax mirror later
+  must verify server-side before trusting it).
+- ID-token validation fails closed: aud, iss, exp, email_verified
+  checked client-side; stale profile silently re-authenticates on
+  launch or signs out locally. Raw token never stored.
+- In-app account deletion (Go-Live A3): sign out + clear account +
+  clear all local data + cancel reminders; Play subscription
+  cancellation note + Manage-subscriptions link. Privacy policy and
+  Data Safety draft updated (diary never uploaded/synced).
+- Web PWA: GIS sign-in with the same client ID; account card in
+  Journey; delete clears all `kb-` storage + IndexedDB.
+- Tests: `AccountStateTest` (state transitions, token validation).
+
+### Security audit fixes (SECURITY-AUDIT-2026-12-13.md)
+1. H1 Hindi reachable: Settings "Guide voice language" EN/हिन्दी
+   wired to `Prefs.setLanguage`; Hindi plays only with Premium.
+2. H2 Talks gating: 3 original Teachings talks free, 8 narrated
+   Premium — library flags, open-action gate, and TalkDetail render
+   gate all enforce it; paywall copy matches exactly.
+   (`TalksGateTest` added.)
+3. M1 Data Safety truth: INTERNET + ACCESS_NETWORK_STATE declared
+   (merged via Play-services libs); no first-party data sent.
+4. M2 `network_security_config.xml`: cleartext off, system CAs;
+   pinning-ready structure for the future cotax host.
+5. M3 ID-token validation (above).
+6. M4 Entitlement cache encrypted (TokenVault AES-256-GCM), fails
+   closed to FREE; legacy plaintext keys cleared on first read.
+7. M7 `app/artwork-b64/checksums.sha256` (511 assets);
+   `tools/decode-assets.sh` fails the build on mismatch.
+- Deferred (Manu/parent): publish OAuth consent screen, voice
+  licence decision, Play Console products/testers/declarations,
+  CI workflow Chrome edit, keystore 3-2-1 backup, dependency scan,
+  tablet screenshots, FLAG_SECURE on Diary/Account (audit L1/L2).
+
+### Build environment notes (2026-12-13)
+- AGP 8.9.3 + Gradle 8.11.1 (`~/workspace/android-toolchain/gradle-8.11.1`);
+  offline resolution via local Maven mirror
+  (`~/workspace/android-toolchain/local-maven`) + init script;
+  `JAVA_TOOL_OPTIONS="-Djava.net.preferIPv4Stack=true"` required for
+  the daemon handshake. versionCode 4 (store-readiness pass),
+  versionName 0.3.0.
+- Staging: `~/workspace/kriya-android-push/push-list-v030-*.txt`
+  (a01–a04 sources, b01 checksums; talk .b64 parts unchanged from
+  v0.2.0) and `~/workspace/kriya-breathing-push/push-list-v030-01.txt`
+  (6 web files). `FillFigure.kt` ships as a tombstone stub
+  (push tooling cannot delete; delete in a follow-up commit).
+
+### v0.3.0 build verification — 2026-12-13 (final)
+- Unit tests: **78/78 PASS** (13 classes: AccountState 15,
+  BreathMotion 11, Programs 7, DayLogMath 7, DiaryCrypto 6,
+  ContentPack 5, DeepLinkValidation 5, RetentionLogic 5,
+  DiaryExport 4, SitTogether 4, TokenVerifierGuard 4, Contrast 3,
+  TalksGate 2). Two initial failures (ContentPackTest.manifestParses,
+  DiaryExportTest.jsonExportRoundTrips) were the android.jar org.json
+  stub shadowing the real test dependency; fixed by classpath reorder
+  in `app/build.gradle.kts` testOptions + unchained JSONObject puts in
+  DiaryExport.
+- `:app:assembleRelease` BUILD SUCCESSFUL (R8 + shrink; 13m18s).
+- Signed APK: `~/workspace/your_files/kriya-breathing/KriyaBreathing-v0.3.0.apk`
+  (81,377,694 bytes; SHA-256
+  `3fb9ec7731961fba5867a1b3697f0d90a97e730212ccf74e6c793087ab264a96`;
+  versionCode 4, versionName 0.3.0, targetSdk 36; apksigner verify OK,
+  signer CN=Kriya Breathing, cert SHA-256
+  a1214b61ce72cf3f65bd0204a67f52bf18d3800ad5dbb7e6ee74286396e9e586).
+- Build ran in an isolated copy (`~/workspace/kriya-build-v030/`,
+  source-identical to the project) because a parallel builder's
+  fetch loop in the original directory was SIGTERM-ing JVMs; the
+  signed APK is built from the same source as the project tree.
+- Staging re-synced byte-identical after final fixes; push lists
+  regenerated: `push-list-v030-a01..a06.txt` (132 files) +
+  `push-list-v030-b01.txt` (checksums), 133 total, verified 0
+  mismatches against the project.
