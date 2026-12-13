@@ -43,14 +43,14 @@ jobs:
 
       - name: Upload test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: KriyaBreathing-v0.3.0-test-report
           path: kriya-android/app/build/reports/tests/testDebugUnitTest
 
       - name: Upload lint report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: KriyaBreathing-v0.3.0-lint-report
           path: kriya-android/app/build/reports/lint-results-release.html
@@ -84,12 +84,12 @@ jobs:
             cp app/build/outputs/bundle/release/app-release.aab ../KriyaBreathing-v0.3.0-unsigned.aab
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: KriyaBreathing-v0.3.0-apk
           path: KriyaBreathing-v0.3.0*.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: KriyaBreathing-v0.3.0-aab
           path: KriyaBreathing-v0.3.0*.aab
