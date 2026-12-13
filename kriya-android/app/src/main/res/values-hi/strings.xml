@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kriya Breathing</string>
+    <string name="tab_home">होम</string>
+    <string name="tab_library">पुस्तकालय</string>
+    <string name="tab_learn">सीखें</string>
+    <string name="tab_diary">डायरी</string>
+    <string name="notification_rationale_title">सूचनाएँ अनुमति दें?</string>
+    <string name="notification_rationale_body">Kriya Breathing सूचनाओं का उपयोग केवल आपके चालू किए गए अनुस्मारकों और सत्र के दौरान (स्क्रीन लॉक होने पर) विराम/समाप्ति नियंत्रणों के लिए करता है। अनुस्मारक इसी फोन पर निर्धारित होते हैं — कुछ भी कहीं नहीं भेजा जाता। आप इसे Android सेटिंग्स में कभी भी बदल सकते हैं।</string>
+    <string name="notification_rationale_continue">जारी रखें</string>
+    <string name="notification_rationale_not_now">अभी नहीं</string>
+    <string name="settings_title">सेटिंग्स और जानकारी</string>
+    <string name="settings_about">परिचय</string>
+    <string name="settings_about_body">क्रिया अभ्यास के लिए एक भक्तिपूर्ण, आवाज़-निर्देशित साथी — क्रियाबा के साथ बैठें, श्वास लें, पथ को क्रम से सीखें, और हर साधना को अंक नहीं, आशीर्वाद पर समाप्त होने दें। आपकी दैनिक साधना सदैव निःशुल्क है।</string>
+    <string name="settings_privacy">गोपनीयता नीति</string>
+    <string name="settings_terms">उपयोग की शर्तें</string>
+    <string name="settings_support">सहायता और शिकायत</string>
+    <string name="settings_support_email">सहायता ईमेल</string>
+    <string name="settings_premium">प्रीमियम</string>
+    <string name="settings_premium_active">इस Google Play खाते पर प्रीमियम सक्रिय है। धन्यवाद।</string>
+    <string name="settings_premium_free">आप निःशुल्क योजना पर हैं — एक पूर्ण दैनिक साधना। प्रीमियम गहराई देता है, गरिमा कभी नहीं छीनता।</string>
+    <string name="settings_restore">खरीदारी पुनः प्राप्त करें</string>
+    <string name="settings_manage">Google Play में प्रबंधित करें</string>
+    <string name="settings_view_premium">प्रीमियम देखें</string>
+    <string name="settings_practice">अभ्यास</string>
+    <string name="settings_voice">मार्गदर्शक आवाज़</string>
+    <string name="settings_sound">घंटी और ध्वनियाँ</string>
+    <string name="settings_recorded_voice">रिकॉर्ड की गई मार्गदर्शक आवाज़</string>
+    <string name="settings_recorded_voice_note">चालू: ऐप के साथ दी गई रिकॉर्ड की गई आवाज़। बंद: आपके फोन की अपनी टेक्स्ट-टू-स्पीच आवाज़ हर संकेत बोलेगी।</string>
+    <string name="settings_your_data">आपका डेटा</string>
+    <string name="settings_data_body">सब कुछ केवल इस फोन पर रहता है — कोई खाता नहीं, कोई क्लाउड बैकअप नहीं, कोई ट्रैकर नहीं। अपनी डायरी कभी भी निर्यात करें, या यहाँ से मिटाएँ।</string>
+    <string name="settings_export_diary">मेरी डायरी निर्यात करें</string>
+    <string name="settings_export_empty">अपना पहला विचार लिखें, फिर उसे यहाँ से निर्यात किया जा सकेगा।</string>
+    <string name="settings_delete_diary">मेरी डायरी मिटाएँ</string>
+    <string name="settings_delete_all">मेरा सारा डेटा मिटाएँ</string>
+    <string name="settings_delete_diary_confirm">डायरी के सभी विचार इस फोन से मिटा दिए जाएँगे। यह पूर्ववत नहीं किया जा सकता। पहले निर्यात करने पर विचार करें।</string>
+    <string name="settings_delete_all_confirm">आपकी डायरी, अभ्यास इतिहास, दिनचर्या, सीखने की प्रगति, सेटिंग्स और इस फोन पर संग्रहीत कोई भी Google साइन-इन प्रोफ़ाइल मिटा दी जाएगी। प्रीमियम आपके Google Play खाते का है और प्रभावित नहीं होगा। यह पूर्ववत नहीं किया जा सकता।</string>
+    <string name="settings_keep">मेरा डेटा रखें</string>
+    <string name="settings_disclosures">जानना अच्छा है</string>
+    <string name="settings_ai_voice">मार्गदर्शक आवाज़ AI द्वारा बनाई गई वाणी है, जो इस ऐप के लिए रिकॉर्ड की गई है। यह अभ्यास का साथी है — न गुरु है, न किसी शिक्षक की रिकॉर्डिंग।</string>
+    <string name="settings_medical">Kriya Breathing अभ्यास का साथी है, चिकित्सा उपकरण या उपचार नहीं। धीरे-धीरे श्वास लें, ज़ोर न लगाएँ, चक्कर आए तो रुकें, और स्वास्थ्य संबंधी किसी चिंता पर योग्य शिक्षक या स्वास्थ्य विशेषज्ञ से सलाह लें। श्वास-रोध अभ्यास बिना निगरानी के बच्चों के लिए नहीं हैं।</string>
+    <string name="settings_initiation">दीक्षा से संबंधित तकनीकें केवल जानकारी के रूप में दी गई हैं। क्रिया शिक्षक द्वारा दी जाती है; यह ऐप आपको तैयार करता है और बताता है कि शिक्षक से कब सीखना है।</string>
+    <string name="settings_licences">फ़ॉन्ट: Noto Serif और Noto Sans (SIL Open Font License)। शिक्षाएँ इस ऐप के अपने शब्दों में दी गई हैं और प्रत्येक पाठ में स्रोत बताए गए हैं; पारंपरिक तकनीकों के नाम वर्णनात्मक रूप से उपयोग किए गए हैं। यह ऐप SRF/YSS, Ananda, KRI/3HO या किसी परंपरा संगठन से संबद्ध या अनुमोदित नहीं है।</string>
+</resources>

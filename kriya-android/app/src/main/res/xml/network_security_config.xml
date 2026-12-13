@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Network security (Go-Live B7, audit M2).
+
+  The app makes no first-party network calls today: the only network
+  use is Google's own sign-in (Credential Manager) and Play Billing
+  flows. This config locks the posture down before any first-party
+  endpoint (the cotax entitlement mirror) ships:
+
+  - cleartext traffic is off everywhere;
+  - release builds trust system CAs only (user-installed CAs are
+    honoured in debug builds for development, never in release);
+  - the cotax domain config below is the pinning-ready structure:
+    when the real entitlement endpoint exists, add its SPKI pins
+    here (pin-set with an expiration) and flip the mirror on.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Entitlement mirror (not yet enabled — EntitlementConfig
+         COTAX_ENTITLEMENT_URL is empty). Pin the real host here
+         when it lands; until then this block is inert structure. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">cotax-content.example.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+        <!-- <pin-set expiration="2027-12-31">
+            <pin digest="SHA-256">BASE64_SPKI_PIN_PRIMARY</pin>
+            <pin digest="SHA-256">BASE64_SPKI_PIN_BACKUP</pin>
+        </pin-set> -->
+    </domain-config>
+
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+            <certificates src="system" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

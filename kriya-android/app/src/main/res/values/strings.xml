@@ -11,4 +11,69 @@
     <string name="shortcut_silence_long">Sit in Silence with the bowl</string>
     <string name="shortcut_together_short">Sit Together</string>
     <string name="shortcut_together_long">See the next shared sitting</string>
+    <!-- Navigation + Settings (v0.3.0 compliance surface) -->
+    <string name="tab_home">Home</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_learn">Learn</string>
+    <string name="tab_diary">Diary</string>
+    <string name="notification_rationale_title">Allow notifications?</string>
+    <string name="notification_rationale_body">Kriya Breathing uses notifications only for the reminders you turn on and for sitting controls (pause/end) while a session runs with the screen locked. Reminders are scheduled on this phone — nothing is sent anywhere. You can change this anytime in Android Settings.</string>
+    <string name="notification_rationale_continue">Continue</string>
+    <string name="notification_rationale_not_now">Not now</string>
+    <string name="settings_title">Settings &amp; About</string>
+    <string name="settings_about">ABOUT</string>
+    <string name="settings_about_body">A devotional, voice-guided companion for Kriya practice — sit with Kriyaba, breathe, learn the path in order, and let each sitting end in blessing rather than a score. Your daily sitting is free, forever.</string>
+    <string name="settings_privacy">Privacy Policy</string>
+    <string name="settings_terms">Terms of Use</string>
+    <string name="settings_support">Support &amp; grievances</string>
+    <string name="settings_support_email">Email support</string>
+    <string name="settings_premium">PREMIUM</string>
+    <string name="settings_premium_active">Premium is active on this Google Play account. Thank you.</string>
+    <string name="settings_premium_free">You are on the free tier — a complete daily sadhana. Premium adds depth, never dignity.</string>
+    <string name="settings_restore">Restore Purchases</string>
+    <string name="settings_manage">Manage in Google Play</string>
+    <string name="settings_view_premium">View Premium</string>
+    <string name="settings_practice">PRACTICE</string>
+    <string name="settings_voice">Guide voice</string>
+    <string name="settings_sound">Bells &amp; sounds</string>
+    <string name="settings_recorded_voice">Recorded guide voice</string>
+    <string name="settings_recorded_voice_note">On: the recorded guide voice bundled with the app. Off: your phone\'s own text-to-speech voice speaks every cue instead.</string>
+    <string name="settings_your_data">YOUR DATA</string>
+    <string name="settings_data_body">Everything lives only on this phone — no cloud backup, no trackers. An account is optional and never required to practise. Export your diary any time, or erase it here.</string>
+    <string name="settings_export_diary">Export my diary</string>
+    <string name="settings_export_empty">Write your first reflection and it can be exported from here.</string>
+    <string name="settings_delete_diary">Delete my diary</string>
+    <string name="settings_delete_all">Delete all my data</string>
+    <string name="settings_delete_diary_confirm">Every diary reflection will be erased from this phone. This cannot be undone. Consider exporting first.</string>
+    <string name="settings_delete_all_confirm">Your diary, practice history, routines, Learn progress, settings and any Google sign-in profile stored on this phone will be erased. Premium belongs to your Google Play account and is not affected. This cannot be undone.</string>
+    <string name="settings_keep">Keep my data</string>
+    <string name="settings_disclosures">GOOD TO KNOW</string>
+    <string name="settings_ai_voice">The guide voice is AI-generated speech, recorded for this app. It is a companion for practice — not a guru, and not a recording of any teacher.</string>
+    <string name="settings_medical">Kriya Breathing is a practice companion, not a medical device or treatment. Breathe gently, never strain, stop if you feel dizzy, and consult a qualified teacher or health professional with any health concerns. Breath-retention practices are not for unsupervised children.</string>
+    <string name="settings_initiation">Techniques that belong to initiation are presented as information only. Kriya is transmitted by a teacher; this app prepares you and tells you when to learn from one.</string>
+    <string name="settings_licences">Fonts: Noto Serif &amp; Noto Sans (SIL Open Font License). Teachings are presented in this app\'s own words with sources cited in each lesson; traditional technique names are used descriptively. This app is not affiliated with or endorsed by SRF/YSS, Ananda, KRI/3HO, or any lineage organisation.</string>
+
+    <!-- v0.3.0 optional Google account. Fill google_web_client_id with
+         the Google Cloud *web* client ID to activate sign-in; empty =
+         the Account screen explains sign-in is not configured yet. -->
+    <string name="google_web_client_id" translatable="false">631250408398-9lek27c3dl4p9no506d4k7btn5geel62.apps.googleusercontent.com</string>
+    <string name="account_title">Account</string>
+    <string name="account_optional_note">An account is optional — always. Your full practice works without one: sitting, the free techniques, your diary and Learn Stage 1 are never gated behind sign-in.</string>
+    <string name="account_benefits">Signing in gives your Premium a cross-device identity, so it can be restored on a new phone, and prepares optional sync later. Your diary is never uploaded — it stays on this device, signed in or not.</string>
+    <string name="account_sign_in_google">Sign in with Google</string>
+    <string name="account_signing_in">Signing in…</string>
+    <string name="account_not_configured">Google sign-in activates once it is configured for this app. Your practice is complete without it.</string>
+    <string name="account_signed_in_as">Signed in as</string>
+    <string name="account_identity_note">This Google account is your Premium restore identity. Premium itself is bought and managed through Google Play.</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_sign_out_note">Signing out only removes the account from this phone. Your practice data stays.</string>
+    <string name="account_delete">Delete account &amp; all my data</string>
+    <string name="account_delete_confirm">Your account on this phone and all local data — diary, practice history, routines, Learn progress and settings — will be erased. This cannot be undone.\n\nPremium subscriptions are managed by Google Play, not by this app: deleting here does not cancel a Play subscription. To cancel, open Google Play → Payments &amp; subscriptions.</string>
+    <string name="account_delete_play_link">Manage subscriptions in Google Play</string>
+    <string name="account_error">Sign-in did not complete. Nothing changed — your practice is untouched.</string>
+    <string name="settings_account">ACCOUNT (OPTIONAL)</string>
+    <string name="settings_account_signed_out">No account — practice works fully without one. Sign in only to give Premium a restore identity.</string>
+    <string name="settings_account_open">Open account</string>
+    <string name="settings_language">Guide voice language</string>
+    <string name="settings_language_note">Hindi guidance is part of Premium. English is always free. The change applies from your next sitting.</string>
 </resources>
