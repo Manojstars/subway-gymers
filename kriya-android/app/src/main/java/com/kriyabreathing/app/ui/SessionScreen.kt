@@ -120,7 +120,18 @@ fun SessionScreen(
     var darshanDone by remember { mutableStateOf(false) }
 
     val ambiencePlayer = remember { AmbiencePlayer(context) }
-    DisposableEffect(Unit) { onDispose { ambiencePlayer.stop() } }
+    DisposableEffect(ambiencePlayer) {
+        // The ambience bed loops on its own MediaPlayer: register it
+        // so task removal (service onTaskRemoved) cuts it too, even
+        // if composition disposal somehow lags.
+        com.kriyabreathing.app.platform.ActiveSessionRegistry.register("ambience") {
+            ambiencePlayer.stop()
+        }
+        onDispose {
+            com.kriyabreathing.app.platform.ActiveSessionRegistry.unregister("ambience")
+            ambiencePlayer.stop()
+        }
+    }
 
     DisposableEffect(Unit) {
         val window = (context as? Activity)?.window
@@ -140,10 +151,15 @@ fun SessionScreen(
         if (!showSoundPanel) chromeVisible = false
     }
 
-    // Ambience follows the session; ducks under voice cues.
+    // Ambience follows the session; ducks under voice cues. When the
+    // session is not running (ended, backed out, finished) the bed
+    // stops outright — it must never loop on after the session.
     LaunchedEffect(ambience, state.running, state.paused) {
-        if (state.running && !state.paused) ambiencePlayer.play(ambience, ambienceVolume)
-        else if (state.paused) ambiencePlayer.pause()
+        when {
+            state.running && !state.paused -> ambiencePlayer.play(ambience, ambienceVolume)
+            state.paused -> ambiencePlayer.pause()
+            else -> ambiencePlayer.stop()
+        }
     }
     LaunchedEffect(ambienceVolume) { ambiencePlayer.setVolume(ambienceVolume) }
     LaunchedEffect(state.cue) {

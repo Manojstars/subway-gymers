@@ -19,7 +19,7 @@ import java.util.Locale
  *  - singing-bowl bells at phase changes, session start and completion.
  * All audio uses the media stream, so the device volume keys control it.
  */
-class KriyaVoice(context: Context) {
+class KriyaVoice(context: Context) : VoiceOutput {
 
     var voiceEnabled: Boolean = true
     var soundEnabled: Boolean = true
@@ -99,7 +99,7 @@ class KriyaVoice(context: Context) {
      */
     var useRecordedVoice: Boolean = true
 
-    fun speak(text: String) {
+    override fun speak(text: String) {
         if (!voiceEnabled || text.isBlank()) return
         if (language == ContentLanguage.HI) {
             // Bundled Hindi Calming Shawl clip first (v0.2.0 Hindi pack).
@@ -159,7 +159,7 @@ class KriyaVoice(context: Context) {
     }
 
     /** Short rhythmic calls (SAT / NAAM / stroke counts) — never queued up. */
-    fun call(text: String) = speak(text)
+    override fun call(text: String) = speak(text)
 
     /**
      * Reads a long text (a Learn lesson or a talk transcript) aloud via
@@ -217,23 +217,39 @@ class KriyaVoice(context: Context) {
         }
     }
 
-    fun breathSound(inhale: Boolean) {
-        if (!soundEnabled) return
-        pool.play(if (inhale) breathIn else breathOut, 0.7f, 0.7f, 1, 0, 1f)
+    // SoundPool streams currently sounding (bells, breath sounds).
+    // Tracked so stopSpeaking() can cut a bell mid-ring instead of
+    // leaving it to decay after the session has ended.
+    private val activeStreams = mutableSetOf<Int>()
+
+    private fun playStream(soundId: Int, volume: Float) {
+        val stream = pool.play(soundId, volume, volume, 1, 0, 1f)
+        if (stream != 0) {
+            synchronized(activeStreams) { activeStreams.add(stream) }
+        }
     }
 
-    fun bell(end: Boolean = false) {
+    override fun breathSound(inhale: Boolean) {
         if (!soundEnabled) return
-        pool.play(if (end) bowlEnd else bowlChime, 0.9f, 0.9f, 1, 0, 1f)
+        playStream(if (inhale) breathIn else breathOut, 0.7f)
     }
 
-    fun stopSpeaking() {
+    override fun bell(end: Boolean) {
+        if (!soundEnabled) return
+        playStream(if (end) bowlEnd else bowlChime, 0.9f)
+    }
+
+    override fun stopSpeaking() {
         stopCue()
         if (ttsReady) tts.stop()
+        synchronized(activeStreams) {
+            activeStreams.forEach { runCatching { pool.stop(it) } }
+            activeStreams.clear()
+        }
     }
 
     fun shutdown() {
-        stopCue()
+        stopSpeaking()
         tts.stop()
         tts.shutdown()
         pool.release()

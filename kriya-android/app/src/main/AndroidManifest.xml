@@ -52,10 +52,14 @@
 
         <!-- Session foreground service: keeps a sitting alive through
              screen lock / app switching; MediaSession + notification
-             controls. Started only via SessionServiceController. -->
+             controls. Started only via SessionServiceController.
+             stopWithTask: swiping the app from recents stops the
+             service (and, via onTaskRemoved, the whole session) —
+             nothing keeps playing after the user closes the app. -->
         <service
             android:name=".platform.SessionForegroundService"
             android:exported="false"
+            android:stopWithTask="true"
             android:foregroundServiceType="mediaPlayback" />
 
         <receiver

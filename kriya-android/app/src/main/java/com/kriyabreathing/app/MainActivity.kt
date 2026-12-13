@@ -150,6 +150,20 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         pendingDeepLink = intent
     }
+
+    override fun onDestroy() {
+        // Finishing (backing out of the app / closing it) ends any
+        // session immediately. Task removal is handled by the
+        // foreground service's onTaskRemoved + stopWithTask, and
+        // composition disposal below covers every other destroy.
+        if (isFinishing) {
+            com.kriyabreathing.app.platform.ActiveSessionRegistry.terminateAll()
+            runCatching {
+                com.kriyabreathing.app.platform.SessionServiceController.stop(this)
+            }
+        }
+        super.onDestroy()
+    }
 }
 
 @Composable
@@ -159,8 +173,29 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     val prefs = remember { Prefs(context) }
 
     val voice = remember { KriyaVoice(context) }
-    DisposableEffect(Unit) { onDispose { voice.shutdown() } }
     val engine = remember { SessionEngine(voice) }
+
+    // Task-removal safety net: the engine and voice outlive the
+    // Activity (own coroutine scope / application context), so they
+    // register stoppers the foreground service runs from
+    // onTaskRemoved when the app is swiped from recents. Disposal
+    // (Activity destroyed for any reason) stops everything too —
+    // closing the app never leaves audio playing.
+    DisposableEffect(engine, voice) {
+        com.kriyabreathing.app.platform.ActiveSessionRegistry.register("session-engine") {
+            engine.stop()
+        }
+        com.kriyabreathing.app.platform.ActiveSessionRegistry.register("guide-voice") {
+            voice.stopSpeaking()
+        }
+        onDispose {
+            com.kriyabreathing.app.platform.ActiveSessionRegistry.unregister("session-engine")
+            com.kriyabreathing.app.platform.ActiveSessionRegistry.unregister("guide-voice")
+            engine.stop()
+            runCatching { SessionServiceController.stop(context) }
+            voice.shutdown()
+        }
+    }
 
     // Optional account (v0.3.0): Google sign-in for Premium restore
     // identity. Never gates the free core.

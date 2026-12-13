@@ -479,3 +479,47 @@ Verified clean-environment: 78/78 PASS.
   (33 files) + web `push-list-v040-01.txt`; notes in
   `PUSH-NOTES-v040.md`. Store-asset PNGs stay local for Play
   Console. Not pushed (parent handles).
+
+## v0.4.1 (2026-12-13) — task-removal stop fix (Manu: "once the app is removed from the background it should also stop")
+
+**Root cause:** `SessionForegroundService` returned `START_STICKY`
+with no `onTaskRemoved` and no `stopWithTask`, so swiping the app
+from recents kept the process alive under the foreground service;
+`SessionEngine` runs on its own coroutine scope and `KriyaVoice`
+plays through the application context, so the session kept speaking
+headlessly and the service would resurrect after a kill.
+
+**Fix:**
+- Manifest: `android:stopWithTask="true"` on the session service.
+- Service: `onTaskRemoved` → `ActiveSessionRegistry.terminateAll()`
+  + full stop (WakeLock, audio focus, MediaSession STOPPED/inactive,
+  notification removed); `START_NOT_STICKY` everywhere; null/unknown
+  intents with no live session stop the service; MediaSession
+  play/pause guarded when no session is live.
+- New `platform/ActiveSessionRegistry` (pure Kotlin): engine, guide
+  voice and ambience register stoppers; termination runs each once,
+  exception-safe, idempotent.
+- MainActivity: registers engine/voice stoppers; composition
+  disposal now stops engine + service before voice shutdown;
+  `onDestroy` with `isFinishing` terminates everything.
+- SessionScreen: ambience registers a stopper and stops outright
+  when the session is not running (previously only paused).
+- `KriyaVoice`: SoundPool stream ids tracked so `stopSpeaking()`
+  cuts bells/breath sounds mid-ring; implements new `VoiceOutput`
+  interface.
+- `SessionEngine`: depends on `VoiceOutput`, injectable dispatcher;
+  `stop()` clears skip flags and is documented terminal/idempotent.
+- Resurrection audit: WorkManager workers + BootReceiver +
+  AlarmManager fallback only post opt-in reminder notifications;
+  no receiver/worker/widget starts a session or service. No
+  `START_STICKY`/`START_REDELIVER_INTENT` remains.
+- Tests: `ActiveSessionRegistryTest` (4) + `SessionEngineStopTest`
+  (6) — stop idempotency, silence-after-stop, task-removal path.
+- versionCode 6 / versionName 0.4.1.
+
+**Stop behaviour:** back-out of session / End → engine, voice,
+bells, ambience, service, notification, WakeLock all stop. Home
+button / screen off → session continues (foreground service, by
+design) with Pause/End in the notification. Swipe from recents →
+everything stops terminally, nothing restarts. Force-stop →
+process killed by Android; service does not resurrect.

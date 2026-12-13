@@ -1,7 +1,8 @@
 package com.kriyabreathing.app.session
 
 import com.kriyabreathing.app.data.Technique
-import com.kriyabreathing.app.voice.KriyaVoice
+import com.kriyabreathing.app.voice.VoiceOutput
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -114,9 +115,12 @@ data class SessionState(
  * When background audio is added, this class moves into a foreground
  * service unchanged — the UI already only observes [state].
  */
-class SessionEngine(private val voice: KriyaVoice) {
+class SessionEngine(
+    private val voice: VoiceOutput,
+    dispatcher: CoroutineDispatcher = Dispatchers.Main
+) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
@@ -147,13 +151,26 @@ class SessionEngine(private val voice: KriyaVoice) {
     /** Abandon the rest of the current section (e.g. all Hong-Sau prep). */
     fun skipSection() { skipSectionRequested = true; skipStepRequested = true }
 
+    /**
+     * Stop the session terminally: cancel the tick loop, silence the
+     * voice (cue clip, TTS and any bell still ringing) and reset to
+     * the idle state. Idempotent — safe to call from back-out, the
+     * End button, the notification, task removal and teardown alike,
+     * any number of times. Nothing restarts after stop() except an
+     * explicit start().
+     */
     fun stop() {
         pauseRequested = false
+        skipStepRequested = false
+        skipSectionRequested = false
         job?.cancel()
         job = null
         voice.stopSpeaking()
         _state.value = SessionState()
     }
+
+    /** True while a session tick loop is alive (tests/diagnostics). */
+    fun isRunning(): Boolean = job?.isActive == true
 
     fun start(technique: Technique, options: SessionOptions) {
         stop()

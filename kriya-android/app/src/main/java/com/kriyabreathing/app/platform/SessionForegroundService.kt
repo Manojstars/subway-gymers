@@ -67,11 +67,16 @@ class SessionForegroundService : Service() {
         mediaSession = MediaSessionCompat(this, "KriyaSession").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() {
+                    // No live session (e.g. after task removal): a
+                    // stray headset/lock-screen play must not revive
+                    // anything.
+                    if (!started) return
                     applyPaused(false)
                     SessionServiceController.onCommand(SessionCommand.RESUME)
                 }
 
                 override fun onPause() {
+                    if (!started) return
                     applyPaused(true)
                     SessionServiceController.onCommand(SessionCommand.PAUSE)
                 }
@@ -92,6 +97,7 @@ class SessionForegroundService : Service() {
                 techniqueId = intent.getStringExtra(EXTRA_TECHNIQUE_ID) ?: ""
                 paused = false
                 started = true
+                mediaSession?.isActive = true
                 requestAudioFocus()
                 acquireWakeLock()
                 startForegroundWith(buildNotification())
@@ -110,9 +116,29 @@ class SessionForegroundService : Service() {
                 SessionServiceController.onCommand(SessionCommand.RESUME)
             }
             ACTION_STOP -> stopSession()
+            // Null intent (a sticky-restart attempt) or unknown action
+            // with no live session: there is nothing to resume — a
+            // session only ever starts from an explicit user action
+            // in the UI, so die instead of resurrecting.
             else -> if (!started) stopSelf()
         }
-        return START_STICKY
+        // START_NOT_STICKY: if the system kills this service, it must
+        // NOT be recreated. A breathing session is never resumed
+        // behind the user's back.
+        return START_NOT_STICKY
+    }
+
+    /**
+     * The user swiped the app away from recents. This is terminal:
+     * stop the engine, voice, bells and ambience, drop the
+     * notification/MediaSession/WakeLock, and stop the service.
+     * Combined with `android:stopWithTask="true"` in the manifest
+     * and START_NOT_STICKY, nothing continues and nothing restarts.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        ActiveSessionRegistry.terminateAll()
+        stopSession()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
@@ -141,6 +167,23 @@ class SessionForegroundService : Service() {
 
     private fun stopSession() {
         started = false
+        paused = false
+        // Release everything here, not only in onDestroy: lock-screen
+        // controls and the WakeLock must be gone the moment the
+        // session ends, however it ended.
+        releaseWakeLock()
+        abandonAudioFocus()
+        mediaSession?.run {
+            setPlaybackState(
+                PlaybackStateCompat.Builder()
+                    .setState(
+                        PlaybackStateCompat.STATE_STOPPED,
+                        PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 0f
+                    )
+                    .build()
+            )
+            isActive = false
+        }
         SessionServiceController.onServiceState(SessionServiceState.Idle)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
