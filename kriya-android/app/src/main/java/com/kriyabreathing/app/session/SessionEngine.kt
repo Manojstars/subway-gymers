@@ -100,7 +100,12 @@ data class SessionState(
     val restSkippable: Boolean = false,
     val calibrating: Boolean = false,
     val calibTaps: Int = 0,
-    val inhalePhase: Boolean = true
+    val inhalePhase: Boolean = true,
+    // v0.3.0: Babaji's breath, derived from the same step clock (BreathMotion).
+    val breathFullness: Float = 0.15f,
+    val breathAirflow: Float = 0f,
+    val breathAmplitude: Float = 1f,
+    val breathKind: BreathKind = BreathKind.STILL
 )
 
 /**
@@ -271,6 +276,9 @@ class SessionEngine(private val voice: KriyaVoice) {
 
                     val skippableNow = step.skippable && progress >= step.skipAfterFraction
 
+                    // Babaji's breath rides the same clock as cues and haptics.
+                    val breath = BreathMotion.fromStep(step, progress, elapsedMs)
+
                     _state.value = _state.value.copy(
                         running = true,
                         phaseLabel = step.phaseLabel,
@@ -301,7 +309,11 @@ class SessionEngine(private val voice: KriyaVoice) {
                         restSkippable = skippableNow,
                         calibrating = isCalibrate,
                         calibTaps = calibTapTimes.size,
-                        inhalePhase = step.fillTo >= step.fillFrom
+                        inhalePhase = step.fillTo >= step.fillFrom,
+                        breathFullness = breath.fullness,
+                        breathAirflow = breath.airflow,
+                        breathAmplitude = breath.amplitude,
+                        breathKind = breath.kind
                     )
 
                     if (elapsedMs >= step.millis) break

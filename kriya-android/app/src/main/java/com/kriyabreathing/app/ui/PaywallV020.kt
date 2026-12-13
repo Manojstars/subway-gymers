@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -40,8 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -63,15 +66,10 @@ import com.kriyabreathing.app.billing.PremiumAccess
 /**
  * Kriya Breathing Premium paywall (v0.2.0) — annual-first, dignity-first.
  *
- * Parent integration: swap the Screen.Paywall route from the v0.1.0
- * [PaywallScreen] to this screen, passing the process-wide
- * [BillingManager]. With `billingManager = null` (or before Play
- * products exist) the screen renders its honest pre-launch state:
- * "Premium activates at Play launch" — no fake purchase path.
- *
- * Pricing (Judge 3): annual ₹1,999/yr hero with 7-day trial,
- * ₹299/mo anchor, Founding Lifetime ₹4,999 (first 500). Prices come
- * from Play when available; fallbacks are labelled as reference prices.
+ * Prices, periods and trial terms always come from Google Play
+ * ProductDetails — this screen never hardcodes a chargeable price.
+ * When Play cannot supply the catalogue the screen shows an honest
+ * transient state with a retry; the free app remains fully usable.
  * Soft-paywall rule: this screen is only ever reached by an explicit
  * tap — never mid-sit, never blocking a sitting.
  */
@@ -97,8 +95,8 @@ fun PaywallV020Screen(
     }
 
     // Keep the last Play-fetched products on screen through transient
-    // states (Purchasing/Pending) so prices never flicker to fallbacks.
-    var lastProducts by remember { mutableStateOf(PaywallProduct.FALLBACKS) }
+    // states (Purchasing/Pending) so Play prices never flicker away.
+    var lastProducts by remember { mutableStateOf<List<PaywallProduct>>(emptyList()) }
     LaunchedEffect(billingState) {
         if (billingState is BillingState.Ready) lastProducts = billingState.products
     }
@@ -107,8 +105,7 @@ fun PaywallV020Screen(
         else -> lastProducts
     }
     val selected = products.firstOrNull { it.productId == selectedProductId }
-        ?: products.first()
-    val pricesFromPlay = products.any { it.isFromPlay }
+        ?: products.firstOrNull()
 
     Column(
         Modifier
@@ -134,7 +131,7 @@ fun PaywallV020Screen(
                 modifier = Modifier
                     .size(150.dp)
                     .clip(CircleShape)
-                    .border(2.dp, KriyaColors.GoldEnd, CircleShape),
+                    .border(2.dp, KriyaColors.GoldIcon, CircleShape),
                 contentScale = ContentScale.Crop
             )
         }
@@ -194,7 +191,10 @@ fun PaywallV020Screen(
 
             when (val state = billingState) {
                 is BillingState.Loading -> LoadingSection()
-                is BillingState.Unavailable -> UnavailableSection(state.reason)
+                is BillingState.Unavailable -> UnavailableSection(
+                    reason = state.reason,
+                    onRetry = { billingManager?.retry() }
+                )
                 is BillingState.Error -> ErrorSection(
                     message = state.message,
                     retryable = state.retryable,
@@ -205,7 +205,7 @@ fun PaywallV020Screen(
                 is BillingState.Ready, is BillingState.Purchasing -> {
                     PlanPicker(
                         products = products,
-                        selectedProductId = selected.productId,
+                        selectedProductId = selected?.productId ?: selectedProductId,
                         enabled = state is BillingState.Ready,
                         onSelect = { selectedProductId = it }
                     )
@@ -218,20 +218,20 @@ fun PaywallV020Screen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 10.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite }
                         )
                     }
                     Spacer(Modifier.height(16.dp))
-                    PurchaseButton(
-                        selected = selected,
-                        purchasing = state is BillingState.Purchasing,
-                        onPurchase = {
-                            if (activity != null) {
-                                billingManager?.launchPurchase(activity, selected.productId)
+                    if (selected != null) {
+                        PurchaseButton(
+                            selected = selected,
+                            purchasing = state is BillingState.Purchasing,
+                            onPurchase = {
+                                if (activity != null) {
+                                    billingManager?.launchPurchase(activity, selected.productId)
+                                }
                             }
-                        }
-                    )
-                    if (!pricesFromPlay) {
-                        PriceReferenceNote()
+                        )
                     }
                 }
             }
@@ -269,7 +269,8 @@ fun PaywallV020Screen(
 
         FinePrint(
             onPrivacy = { openUrl(context, EntitlementConfig.PRIVACY_URL) },
-            onTerms = { openUrl(context, EntitlementConfig.TERMS_URL) }
+            onTerms = { openUrl(context, EntitlementConfig.TERMS_URL) },
+            onSupport = { openUrl(context, EntitlementConfig.SUPPORT_URL) }
         )
         Spacer(Modifier.height(28.dp))
     }
@@ -283,16 +284,16 @@ private fun FeatureList() {
         "Learn Stages 2–4 — the full curriculum beyond Foundations",
         "Every guided kriya — Sat Kriya, Breath of Fire, One-Minute Breath levels",
         "Full Antar Naad journeys, up to the traditional 31 minutes",
-        "The complete Talks library, with transcripts",
+        "The full Talks library — 8 narrated talks with transcripts (3 Teachings talks free)",
         "Unlimited saved routines, plus the Evening routine",
         "Themed silent-sit packs — Peace, Light, Expansion",
-        "Hindi voice pack, included as it rolls out",
-        "New kriyas each month, as they are added"
+        "Hindi voice guidance, included — every cue in Hindi or English",
+        "The full Sacred Calendar, with a sitting for each observance"
     )
     Column(Modifier.padding(top = 18.dp)) {
         features.forEach { line ->
             Row(Modifier.padding(top = 10.dp)) {
-                androidx.compose.material3.Icon(KriyaIcons.Spark, contentDescription = null, tint = KriyaColors.GoldEnd, modifier = Modifier.size(15.dp).padding(top = 2.dp))
+                androidx.compose.material3.Icon(KriyaIcons.Spark, contentDescription = null, tint = KriyaColors.GoldIcon, modifier = Modifier.size(15.dp).padding(top = 2.dp))
                 Text(line, fontSize = 15.sp, color = KriyaColors.BodyBrown)
             }
         }
@@ -338,7 +339,7 @@ private fun PlanCard(
         isLifetime -> KriyaColors.PaleCream
         else -> KriyaColors.White
     }
-    val borderColor = if (selected) KriyaColors.GoldEnd else KriyaColors.Taupe
+    val borderColor = if (selected) KriyaColors.GoldIcon else KriyaColors.OutlineStrong
     val description = buildString {
         append(product.title)
         append(", ")
@@ -430,7 +431,7 @@ private fun Chip(label: String) {
         label,
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
-        color = KriyaColors.White,
+        color = KriyaColors.OnGold,
         modifier = Modifier
             .background(KriyaColors.GoldEnd, RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -456,17 +457,18 @@ private fun PurchaseButton(
         enabled = !purchasing,
         colors = ButtonDefaults.buttonColors(
             containerColor = KriyaColors.GoldEnd,
-            contentColor = KriyaColors.White,
-            disabledContainerColor = KriyaColors.Taupe
+            contentColor = KriyaColors.OnGold,
+            disabledContainerColor = KriyaColors.Taupe,
+            disabledContentColor = KriyaColors.BodyBrown
         ),
         shape = RoundedCornerShape(27.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .heightIn(min = 54.dp)
     ) {
         if (purchasing) {
             CircularProgressIndicator(
-                color = KriyaColors.White,
+                color = KriyaColors.OnGold,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.size(10.dp))
@@ -486,19 +488,6 @@ private fun PurchaseButton(
 }
 
 @Composable
-private fun PriceReferenceNote() {
-    Text(
-        "Prices shown in INR for reference — Google Play shows your final local price before you confirm.",
-        fontSize = 12.sp,
-        color = KriyaColors.SecondaryBrown,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp)
-    )
-}
-
-@Composable
 private fun LoadingSection() {
     Column(
         Modifier
@@ -506,7 +495,7 @@ private fun LoadingSection() {
             .padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CircularProgressIndicator(color = KriyaColors.GoldEnd)
+        CircularProgressIndicator(color = KriyaColors.GoldIcon)
         Text(
             "Connecting to Google Play…",
             fontSize = 14.sp,
@@ -517,42 +506,50 @@ private fun LoadingSection() {
 }
 
 @Composable
-private fun UnavailableSection(reason: String) {
+private fun UnavailableSection(reason: String, onRetry: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
             .background(KriyaColors.PaleCream, RoundedCornerShape(16.dp))
-            .border(1.dp, KriyaColors.Taupe, RoundedCornerShape(16.dp))
+            .border(1.dp, KriyaColors.OutlineStrong, RoundedCornerShape(16.dp))
             .padding(18.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
         Text(
-            EntitlementConfig.UNAVAILABLE_COPY,
+            "Premium plans could not be loaded",
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
             color = KriyaColors.HeadingBrown
         )
         Text(
-            "Subscriptions open when Kriya Breathing launches on Google Play. " +
-                "Until then, everything free stays free — your daily sitting included.",
+            reason.ifBlank {
+                "Google Play did not return the Premium plans just now."
+            },
             fontSize = 14.sp,
             color = KriyaColors.BodyBrown,
             modifier = Modifier.padding(top = 6.dp)
         )
         Text(
-            "At launch: Annual ₹1,999/year with a 7-day free trial · " +
-                "Monthly ₹299/month · Founding Lifetime ₹4,999 for the first " +
-                "${BillingProducts.FOUNDING_CAP} members.",
+            "Everything free stays free meanwhile — your daily sitting, " +
+                "Hong-Sau, Sit in Silence, Learn Stage 1 and your diary " +
+                "all work without Premium.",
             fontSize = 13.sp,
-            color = KriyaColors.Ochre,
+            color = KriyaColors.SecondaryBrown,
             modifier = Modifier.padding(top = 8.dp)
         )
-        if (reason.isNotBlank() && !reason.contains(EntitlementConfig.UNAVAILABLE_COPY)) {
-            Text(
-                reason,
-                fontSize = 12.sp,
-                color = KriyaColors.SecondaryBrown,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+        Button(
+            onClick = onRetry,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = KriyaColors.GoldEnd,
+                contentColor = KriyaColors.OnGold
+            ),
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(top = 12.dp)
+        ) {
+            Text("Try again", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -563,7 +560,7 @@ private fun ErrorSection(message: String, retryable: Boolean, onRetry: () -> Uni
         Modifier
             .fillMaxWidth()
             .background(KriyaColors.PaleCream, RoundedCornerShape(16.dp))
-            .border(1.dp, KriyaColors.Taupe, RoundedCornerShape(16.dp))
+            .border(1.dp, KriyaColors.OutlineStrong, RoundedCornerShape(16.dp))
             .padding(18.dp)
     ) {
         Text(
@@ -583,12 +580,12 @@ private fun ErrorSection(message: String, retryable: Boolean, onRetry: () -> Uni
                 onClick = onRetry,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = KriyaColors.GoldEnd,
-                    contentColor = KriyaColors.White
+                    contentColor = KriyaColors.OnGold
                 ),
                 shape = RoundedCornerShape(24.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .padding(top = 12.dp)
             ) {
                 Text("Try again", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -603,7 +600,7 @@ private fun PendingSection() {
         Modifier
             .fillMaxWidth()
             .background(KriyaColors.PaleCream, RoundedCornerShape(16.dp))
-            .border(1.dp, KriyaColors.Taupe, RoundedCornerShape(16.dp))
+            .border(1.dp, KriyaColors.OutlineStrong, RoundedCornerShape(16.dp))
             .padding(18.dp)
     ) {
         Text(
@@ -629,7 +626,7 @@ private fun SuccessSection(onDone: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .background(KriyaColors.GoldTint, RoundedCornerShape(16.dp))
-            .border(1.dp, KriyaColors.GoldEnd, RoundedCornerShape(16.dp))
+            .border(1.dp, KriyaColors.GoldIcon, RoundedCornerShape(16.dp))
             .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -650,12 +647,12 @@ private fun SuccessSection(onDone: () -> Unit) {
             onClick = onDone,
             colors = ButtonDefaults.buttonColors(
                 containerColor = KriyaColors.GoldEnd,
-                contentColor = KriyaColors.White
+                contentColor = KriyaColors.OnGold
             ),
             shape = RoundedCornerShape(24.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .padding(top = 14.dp)
         ) {
             Text("Continue my sadhana", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -715,7 +712,7 @@ private fun PauseInsteadOfCancelSection(onManage: () -> Unit) {
             .fillMaxWidth()
             .padding(top = 22.dp)
             .background(KriyaColors.PaleCream, RoundedCornerShape(16.dp))
-            .border(1.dp, KriyaColors.Taupe, RoundedCornerShape(16.dp))
+            .border(1.dp, KriyaColors.OutlineStrong, RoundedCornerShape(16.dp))
             .padding(18.dp)
     ) {
         Text(
@@ -751,17 +748,22 @@ private fun PauseInsteadOfCancelSection(onManage: () -> Unit) {
 }
 
 @Composable
-private fun FinePrint(onPrivacy: () -> Unit, onTerms: () -> Unit) {
+private fun FinePrint(onPrivacy: () -> Unit, onTerms: () -> Unit, onSupport: () -> Unit) {
     Column(Modifier.padding(top = 18.dp)) {
         Text(
             "Subscriptions renew automatically through Google Play until cancelled. " +
-                "The 7-day trial (annual plan) converts to a paid subscription unless " +
-                "cancelled before it ends; cancelling returns you to the full free tier, " +
-                "untouched. Prices are set by Google Play for your country and shown " +
-                "before you confirm. Founding Lifetime is a one-time purchase for the " +
-                "first ${BillingProducts.FOUNDING_CAP} members; it is not a subscription " +
-                "and never renews. Kriya Breathing has no accounts and no ads — your " +
-                "diary and practice data stay on this device.",
+                "The 7-day free trial on the annual plan is for new subscribers; " +
+                "Google Play confirms your eligibility and shows the price that " +
+                "applies to you before you confirm. If you are eligible, the trial " +
+                "converts to the annual price unless you cancel before it ends; " +
+                "if you are not, the annual price applies from day one. Cancelling " +
+                "returns you to the full free tier, untouched. Prices are set by " +
+                "Google Play for your country. Founding Lifetime is a one-time " +
+                "purchase offered to our first ${BillingProducts.FOUNDING_CAP} " +
+                "members — when the seats are taken, the plan retires. It is not " +
+                "a subscription and never renews. Kriya Breathing has no required " +
+                "accounts and no ads — sign-in is optional, and your diary and " +
+                "practice data stay on this device.",
             fontSize = 12.sp,
             color = KriyaColors.SecondaryBrown
         )
@@ -783,6 +785,15 @@ private fun FinePrint(onPrivacy: () -> Unit, onTerms: () -> Unit) {
             TextButton(onClick = onPrivacy) {
                 Text("Privacy Policy", fontSize = 13.sp, color = KriyaColors.Ochre)
             }
+            Text(
+                "·",
+                fontSize = 13.sp,
+                color = KriyaColors.SecondaryBrown,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+            TextButton(onClick = onSupport) {
+                Text("Support", fontSize = 13.sp, color = KriyaColors.Ochre)
+            }
         }
     }
 }
@@ -790,7 +801,10 @@ private fun FinePrint(onPrivacy: () -> Unit, onTerms: () -> Unit) {
 @Composable
 private fun rememberBillingState(billingManager: BillingManager?): BillingState {
     if (billingManager == null) {
-        return BillingState.Unavailable(EntitlementConfig.UNAVAILABLE_COPY)
+        return BillingState.Unavailable(
+            "Google Play billing is not connected in this build, so Premium " +
+                "plans cannot be shown. Your free sitting is unaffected."
+        )
     }
     val state by billingManager.state.collectAsState()
     return state

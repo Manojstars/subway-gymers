@@ -117,6 +117,9 @@ object KriyaIcons {
     val Heart: ImageVector = icon("heart") { line("M12 20 C7 16.5 4 13.5 4 9.8 C4 6.8 6.2 4.8 8.8 4.8 C10.2 4.8 11.4 5.5 12 6.5 C12.6 5.5 13.8 4.8 15.2 4.8 C17.8 4.8 20 6.8 20 9.8 C20 13.5 17 16.5 12 20 Z") }
     val Path: ImageVector = icon("path") { line("M6 20 C6 14 18 16 18 10 M6 20 a1.8 1.8 0 1 1 0 -3.6 a1.8 1.8 0 1 1 0 3.6 M18 10 a1.8 1.8 0 1 1 0 -3.6 a1.8 1.8 0 1 1 0 3.6") }
     val Chart: ImageVector = icon("chart") { line("M4 20 H20 M7.5 20 V13 M12 20 V8 M16.5 20 V11") }
+    val Settings: ImageVector = icon("settings") { line("M12 8.5 a3.5 3.5 0 1 1 0 7 a3.5 3.5 0 1 1 0 -7 M12 2.8 V5 M12 19 V21.2 M2.8 12 H5 M19 12 H21.2 M5.5 5.5 L7 7 M17 17 L18.5 18.5 M18.5 5.5 L17 7 M7 17 L5.5 18.5") }
+    val Download: ImageVector = icon("download") { line("M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5 M4.5 19.5 H19.5") }
+    val Trash: ImageVector = icon("trash") { line("M4.5 6.5 H19.5 M9.5 6.5 V4.5 H14.5 V6.5 M6.5 6.5 L7.5 20 H16.5 L17.5 6.5 M10 10 V16.5 M14 10 V16.5") }
     val Question: ImageVector = icon("question") { line("M12 4 a8 8 0 1 1 0 16 a8 8 0 1 1 0 -16 M9.8 9.5 a2.4 2.4 0 1 1 3.4 2.2 C12.4 12.3 12 13 12 14.2"); fill("M12 16.8 a1.1 1.1 0 1 1 0 2.2 a1.1 1.1 0 1 1 0 -2.2 Z") }
     val Rain: ImageVector = icon("rain") { line("M7 15 a4.5 4.5 0 1 1 .8 -8.9 A5.5 5.5 0 0 1 18.5 8 A4 4 0 0 1 17.5 15 Z M8.5 18.5 L7.8 20.5 M12.5 18.5 L11.8 20.5 M16.5 18.5 L15.8 20.5") }
     val Target: ImageVector = icon("target") { line("M12 4 a8 8 0 1 1 0 16 a8 8 0 1 1 0 -16 M12 8.5 a3.5 3.5 0 1 1 0 7 a3.5 3.5 0 1 1 0 -7") }

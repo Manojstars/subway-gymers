@@ -22,11 +22,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -38,21 +46,39 @@ import androidx.compose.ui.unit.sp
 import com.kriyabreathing.app.R
 
 /** The medallion presented as a medallion (J1 kill-list fix): circular,
- *  ring intact, radial gold bloom behind — never a cropped banner. */
+ *  ring intact, radial gold bloom behind — never a cropped banner.
+ *  v0.3.0: with [breathing], Babaji breathes very subtly at idle
+ *  (6 s in, 6 s out) so he feels alive on arrival; reduced-motion
+ *  keeps him still. */
 @Composable
 fun Medallion(
     sizeDp: Int = 190,
     bloomAlpha: Float = 0.35f,
     onDark: Boolean = false,
+    breathing: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = rememberReducedMotion()
+    var frameMs by remember { mutableStateOf(0L) }
+    LaunchedEffect(breathing, reducedMotion) {
+        if (breathing && !reducedMotion) {
+            while (true) withFrameMillis { frameMs = it }
+        }
+    }
+    val idle = if (breathing && !reducedMotion) {
+        com.kriyabreathing.app.session.BreathMotion.idle(frameMs)
+    } else null
+    val curve = idle?.let { ((it.fullness - 0.22f) / 0.26f).coerceIn(0f, 1f) } ?: 0f
+    val imgScale = 1f + 0.014f * curve
+    val bloom = bloomAlpha * (0.8f + 0.45f * curve)
+
     Box(modifier.size(sizeDp.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size((sizeDp * 1.55f).dp)) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        KriyaColors.GoldStart.copy(alpha = bloomAlpha),
-                        KriyaColors.GoldStart.copy(alpha = bloomAlpha * 0.35f),
+                        KriyaColors.GoldStart.copy(alpha = bloom),
+                        KriyaColors.GoldStart.copy(alpha = bloom * 0.35f),
                         Color.Transparent
                     ),
                     center = center, radius = size.minDimension / 2f
@@ -65,8 +91,12 @@ fun Medallion(
             contentDescription = "Kriyaba, the golden teacher",
             modifier = Modifier
                 .size(sizeDp.dp)
+                .graphicsLayer {
+                    scaleX = imgScale; scaleY = imgScale
+                    transformOrigin = TransformOrigin(0.5f, 0.8f)
+                }
                 .clip(CircleShape)
-                .border(2.dp, if (onDark) DarkTemple.Gold else KriyaColors.GoldEnd, CircleShape),
+                .border(2.dp, if (onDark) DarkTemple.Gold else KriyaColors.GoldIcon, CircleShape),
             contentScale = ContentScale.Crop
         )
     }
@@ -148,7 +178,7 @@ fun LoadingState(label: String = "Preparing your sitting…") {
         Modifier.fillMaxWidth().padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CircularProgressIndicator(color = KriyaColors.GoldEnd)
+        CircularProgressIndicator(color = KriyaColors.GoldIcon)
         Text(label, fontSize = 14.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(top = 12.dp))
     }
 }

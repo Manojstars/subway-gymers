@@ -68,7 +68,7 @@ fun OnboardingScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(28.dp))
-        Medallion(sizeDp = 150)
+        Medallion(sizeDp = 150, breathing = true)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(3) { i ->
@@ -89,7 +89,7 @@ fun OnboardingScreen(
                     modifier = Modifier.padding(top = 18.dp)
                 )
                 Text(
-                    "Guided by voice, filled with gold. What brings you to the cushion?",
+                    "Babaji breathes with you, breath by breath. What brings you to the cushion?",
                     fontSize = 15.sp, color = KriyaColors.BodyBrown, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp)
                 )

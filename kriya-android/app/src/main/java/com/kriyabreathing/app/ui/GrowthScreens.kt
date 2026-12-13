@@ -137,7 +137,7 @@ fun SankalpaScreen(
                         val y = cy + radius * kotlin.math.sin(angle)
                         val offered = index < offerings
                         drawCircle(
-                            color = if (offered) KriyaColors.GoldEnd else KriyaColors.Taupe,
+                            color = if (offered) KriyaColors.GoldIcon else KriyaColors.Taupe,
                             radius = if (offered) 9f else 6.5f,
                             center = Offset(x, y)
                         )

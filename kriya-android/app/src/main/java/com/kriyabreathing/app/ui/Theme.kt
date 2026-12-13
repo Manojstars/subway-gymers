@@ -30,6 +30,13 @@ object KriyaColors {
     val GoldEnd = Color(0xFFD9A62B)       // oklch(0.74 0.13 84) primary
     val GoldTint = Color(0xFFF7E7C3)      // oklch(0.93 0.06 86)
     val Ochre = Color(0xFF7C651F)         // oklch(0.50 0.10 82) gold-as-text ≥4.5:1
+    // Deep temple gold for icons, borders, focus rings and small
+    // graphics on light surfaces: 4.21:1 on Cream, 4.54:1 on
+    // PaleCream, 3.97:1 on GoldTint (WCAG graphics >=3:1). GoldEnd /
+    // GoldStart stay for large fills and artwork only, always with
+    // OnGold text (6.86:1 / 8.31:1).
+    val GoldIcon = Color(0xFF96690B)
+    val OutlineStrong = Color(0xFF8F8168) // interactive borders >=3:1 on light
     val Taupe = Color(0xFFD8CBBB)         // decorative outline
     val HeadingBrown = Color(0xFF382F22)  // oklch(0.30 0.02 70) ink
     val BodyBrown = Color(0xFF463C2C)     // oklch(0.36 0.025 70)
@@ -39,10 +46,10 @@ object KriyaColors {
     val MoonPale = Color(0xFFF3E3BC)
     val White = Color(0xFFFFFDF8)
     val OnGold = Color(0xFF2E2410)        // text on gold — never white
-    val Success = Color(0xFF4C7A3F)
-    val Warning = Color(0xFF9A6B14)
+    val Success = Color(0xFF3F6B34)       // 5.41:1 on Cream
+    val Warning = Color(0xFF855C0D)       // 5.15:1 on Cream
     val ErrorRed = Color(0xFFA63A2E)
-    val FocusRing = Color(0xFFB98A1E)
+    val FocusRing = Color(0xFF96690B)     // = GoldIcon, graphics >=3:1
 }
 
 /** The Dark Temple variant — session & silence scenes (J1#1). */
@@ -98,7 +105,7 @@ private val KriyaLightScheme = lightColorScheme(
     background = KriyaColors.Cream, onBackground = KriyaColors.HeadingBrown,
     surface = KriyaColors.PaleCream, onSurface = KriyaColors.BodyBrown,
     surfaceVariant = KriyaColors.GoldTint, onSurfaceVariant = KriyaColors.BodyBrown,
-    outline = KriyaColors.SecondaryBrown, outlineVariant = KriyaColors.Taupe,
+    outline = KriyaColors.OutlineStrong, outlineVariant = KriyaColors.Taupe,
     error = KriyaColors.ErrorRed, onError = KriyaColors.White
 )
 

@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import android.content.Intent
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,7 +44,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.core.content.FileProvider
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.kriyabreathing.app.R
 import com.kriyabreathing.app.data.DayStat
 import com.kriyabreathing.app.data.DiaryEntry
+import com.kriyabreathing.app.data.DiaryExport
 import com.kriyabreathing.app.data.LearnContent
 import com.kriyabreathing.app.data.Lesson
 import com.kriyabreathing.app.data.PremiumGate
@@ -176,7 +183,7 @@ fun WeeklyView(days: List<DayStat>) {
                                 .height((8 + 44 * day.minutes / maxMinutes).dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(
-                                    if (day.minutes > 0) KriyaColors.GoldEnd
+                                    if (day.minutes > 0) KriyaColors.GoldIcon
                                     else KriyaColors.Taupe
                                 )
                         )
@@ -219,7 +226,7 @@ fun SilenceScreen(
             Modifier.fillMaxWidth().padding(top = 10.dp),
             contentAlignment = Alignment.Center
         ) {
-            Medallion(sizeDp = 190)
+            Medallion(sizeDp = 190, breathing = true)
         }
         Text(
             "Silent Dhyana — sit with Babaji",
@@ -540,8 +547,11 @@ fun DiaryScreen(
     onDelete: (Long) -> Unit,
     onBack: () -> Unit,
     weekDays: List<DayStat> = emptyList(),
-    completedLessons: Set<String> = emptySet()
+    completedLessons: Set<String> = emptySet(),
+    onDeleteAll: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    var confirmDeleteAll by remember { mutableStateOf(false) }
     val reflectionEntries = remember(entries) {
         entries.map { entry ->
             ReflectionEntry(
@@ -579,6 +589,65 @@ fun DiaryScreen(
             fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
         )
+        if (entries.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { shareDiaryText(context, entries) },
+                    modifier = Modifier.weight(1f)
+                        .semantics { contentDescription = "Export diary as text" }
+                ) {
+                    androidx.compose.material3.Icon(
+                        KriyaIcons.Download, contentDescription = null,
+                        tint = KriyaColors.Ochre, modifier = Modifier.size(16.dp)
+                    )
+                    Text("  Export", color = KriyaColors.Ochre, fontSize = 13.sp)
+                }
+                OutlinedButton(
+                    onClick = { shareDiaryJson(context, entries) },
+                    modifier = Modifier.weight(1f)
+                        .semantics { contentDescription = "Export diary as JSON" }
+                ) {
+                    Text("Export JSON", color = KriyaColors.Ochre, fontSize = 13.sp)
+                }
+                OutlinedButton(
+                    onClick = { confirmDeleteAll = true },
+                    modifier = Modifier.weight(1f)
+                        .semantics { contentDescription = "Delete all diary entries" }
+                ) {
+                    androidx.compose.material3.Icon(
+                        KriyaIcons.Trash, contentDescription = null,
+                        tint = KriyaColors.ErrorRed, modifier = Modifier.size(16.dp)
+                    )
+                    Text("  Delete all", color = KriyaColors.ErrorRed, fontSize = 13.sp)
+                }
+            }
+        }
+        if (confirmDeleteAll) {
+            AlertDialog(
+                onDismissRequest = { confirmDeleteAll = false },
+                title = { Text("Delete your whole diary?") },
+                text = {
+                    Text(
+                        "Every reflection will be erased from this phone. " +
+                            "This cannot be undone. Consider exporting first."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDeleteAll = false
+                        onDeleteAll()
+                    }) { Text("Delete all", color = KriyaColors.ErrorRed) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDeleteAll = false }) {
+                        Text("Keep my diary", color = KriyaColors.Ochre)
+                    }
+                }
+            )
+        }
         if (entries.isEmpty()) {
             EmptyState(
                 "Your first reflection will live here",
@@ -723,7 +792,7 @@ fun PresenceScreen(
                 checked = on, onCheckedChange = { on = it },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = KriyaColors.White,
-                    checkedTrackColor = KriyaColors.GoldEnd
+                    checkedTrackColor = KriyaColors.GoldIcon
                 )
             )
         }
@@ -936,7 +1005,7 @@ private fun PathNode(
             Box(
                 Modifier.size(38.dp).clip(CircleShape).background(
                     when (state) {
-                        NodeState.DONE -> KriyaColors.GoldEnd
+                        NodeState.DONE -> KriyaColors.GoldIcon
                         NodeState.NEXT -> KriyaColors.GoldTint
                         NodeState.LOCKED -> KriyaColors.Taupe
                         NodeState.OPEN -> KriyaColors.PaleCream
@@ -947,7 +1016,7 @@ private fun PathNode(
                 when (state) {
                     NodeState.DONE -> androidx.compose.material3.Icon(
                         KriyaIcons.Check, contentDescription = "Completed",
-                        tint = KriyaColors.OnGold, modifier = Modifier.size(18.dp)
+                        tint = KriyaColors.White, modifier = Modifier.size(18.dp)
                     )
                     NodeState.LOCKED -> androidx.compose.material3.Icon(
                         KriyaIcons.Lock, contentDescription = "Premium",
@@ -955,7 +1024,7 @@ private fun PathNode(
                     )
                     NodeState.NEXT -> Box(
                         Modifier.size(14.dp).clip(CircleShape)
-                            .background(KriyaColors.GoldEnd.copy(alpha = pulse))
+                            .background(KriyaColors.GoldIcon.copy(alpha = pulse))
                     )
                     NodeState.OPEN -> Box(
                         Modifier.size(10.dp).clip(CircleShape).background(KriyaColors.Taupe)
@@ -964,7 +1033,7 @@ private fun PathNode(
             }
             Box(
                 Modifier.width(2.dp).height(34.dp)
-                    .background(if (state == NodeState.DONE) KriyaColors.GoldEnd else KriyaColors.Taupe)
+                    .background(if (state == NodeState.DONE) KriyaColors.GoldIcon else KriyaColors.Taupe)
             )
         }
         Column(Modifier.weight(1f).padding(start = 12.dp, top = 6.dp)) {
@@ -1166,7 +1235,7 @@ fun LessonScreen(
                 onCheckedChange = { onToggleComplete(it) },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = KriyaColors.White,
-                    checkedTrackColor = KriyaColors.GoldEnd
+                    checkedTrackColor = KriyaColors.GoldIcon
                 )
             )
         }
@@ -1229,5 +1298,35 @@ fun TalkScreen(
             )
         }
         Spacer(Modifier.height(26.dp))
+    }
+}
+
+/** Shares the diary as plain text through the Android share sheet. */
+private fun shareDiaryText(context: android.content.Context, entries: List<DiaryEntry>) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "Kriya Breathing — my diary")
+        putExtra(Intent.EXTRA_TEXT, DiaryExport.toText(entries))
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(intent, "Export diary"))
+    }
+}
+
+/** Shares the diary as a JSON file (cache/shared via FileProvider). */
+private fun shareDiaryJson(context: android.content.Context, entries: List<DiaryEntry>) {
+    runCatching {
+        val dir = java.io.File(context.cacheDir, "share-cards").apply { mkdirs() }
+        val file = java.io.File(dir, "kriya-diary-export.json")
+        file.writeText(DiaryExport.toJson(entries))
+        val uri = FileProvider.getUriForFile(
+            context, "com.kriyabreathing.app.fileprovider", file
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Export diary (JSON)"))
     }
 }

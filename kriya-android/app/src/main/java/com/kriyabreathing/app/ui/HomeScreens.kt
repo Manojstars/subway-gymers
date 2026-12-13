@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -170,6 +170,7 @@ fun HomeScreen(
     onStats: () -> Unit = {},
     onPlan: () -> Unit = {},
     onAskKb: () -> Unit = {},
+    onSettings: () -> Unit = {},
     goalOverride: String? = null
 ) {
     val context = LocalContext.current
@@ -182,11 +183,21 @@ fun HomeScreen(
         Modifier.fillMaxSize().background(KriyaColors.Cream)
             .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
-        Spacer(Modifier.height(18.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            IconButton(
+                onClick = onSettings,
+                modifier = Modifier.semantics { contentDescription = "Settings and about" }
+            ) {
+                Icon(KriyaIcons.Settings, contentDescription = null, tint = KriyaColors.BodyBrown)
+            }
+        }
 
         // ---- The medallion, presented as a medallion ----
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Medallion(sizeDp = 186)
+            Medallion(sizeDp = 186, breathing = true)
         }
         Text(
             "Kriya Breathing", fontFamily = KriyaFonts.Display, fontSize = 30.sp,
@@ -194,7 +205,7 @@ fun HomeScreen(
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
         )
         Text(
-            "Learn the ways of Kriyaba — guided by voice, filled with gold.",
+            "Learn the ways of Kriyaba — Babaji breathes with you.",
             fontSize = 14.sp, color = KriyaColors.SecondaryBrown, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
@@ -245,7 +256,7 @@ fun HomeScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = KriyaColors.GoldEnd, contentColor = KriyaColors.OnGold
                     ),
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                     shape = RoundedCornerShape(Tokens.RadiusPill)
                 ) {
                     Icon(KriyaIcons.Play, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -484,7 +495,7 @@ fun DetailScreen(
     ) {
         Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
             if (technique.artwork == com.kriyabreathing.app.data.Artwork.FRONT) {
-                Medallion(sizeDp = 200)
+                Medallion(sizeDp = 200, breathing = true)
             } else {
                 Image(
                     painter = painterResource(technique.artwork.artRes),
@@ -595,7 +606,7 @@ fun DetailScreen(
                         )
                         Switch(
                             checked = noHold, onCheckedChange = { noHold = it },
-                            colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldEnd)
+                            colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldIcon)
                         )
                     }
                     Text(
@@ -635,7 +646,7 @@ fun DetailScreen(
                         )
                         Switch(
                             checked = sitkari, onCheckedChange = { sitkari = it },
-                            colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldEnd)
+                            colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldIcon)
                         )
                     }
                 }
@@ -741,66 +752,6 @@ private fun InfoBlock(title: String, body: String) {
     Text(body, fontSize = 15.sp, color = KriyaColors.BodyBrown)
 }
 
-// --------------------------------------------------------------- Paywall (temple door)
-/**
- * Temple-door paywall presentation (J1#8). Billing/entitlement wiring is
- * owned by the monetization slice — this keeps the existing route and
- * signature, and the purchase action stays honestly disabled until
- * Play Billing lands.
- */
-@Composable
-fun PaywallScreen(onBack: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().background(KriyaColors.Cream)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.align(Alignment.Start).padding(top = 8.dp)) {
-            Icon(KriyaIcons.Back, contentDescription = "Back", tint = KriyaColors.BodyBrown)
-        }
-        Medallion(sizeDp = 170)
-        Text(
-            "Kriya Breathing Premium", fontFamily = KriyaFonts.Display, fontSize = 27.sp,
-            fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp)
-        )
-        Text(
-            "Every kriya, guided by Kriyaba's voice.",
-            fontSize = 15.sp, color = KriyaColors.Ochre, textAlign = TextAlign.Center
-        )
-        listOf(
-            "All guided kriyas — including Sat Kriya, Breath of Fire and the One-Minute Breath levels",
-            "Full Antar Naad journeys, up to the traditional 31 minutes",
-            "Learn Stages 2–4 and every deep silent sit",
-            "New kriyas as they are added"
-        ).forEach { line ->
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Icon(KriyaIcons.Spark, contentDescription = null, tint = KriyaColors.GoldEnd, modifier = Modifier.size(15.dp).padding(top = 2.dp))
-                Text(line, fontSize = 15.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(start = 8.dp))
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = { /* Play Billing arrives with the monetization slice. */ },
-            enabled = false,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = KriyaColors.GoldEnd, contentColor = KriyaColors.OnGold,
-                disabledContainerColor = KriyaColors.Taupe, disabledContentColor = KriyaColors.BodyBrown
-            ),
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(Tokens.RadiusPill)
-        ) {
-            Text("Unlock all — coming soon", fontSize = 16.sp)
-        }
-        Text(
-            "Premium launches shortly. Eight Stroke Breath, Sitali, Hong-Sau, Sit in Silence, Learn Foundations and your diary are free — forever. Premium charges for depth, never for dignity.",
-            fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp)
-        )
-    }
-}
-
 // ------------------------------------------------------------ Completion chain
 /**
  * Completion ceremony + chain (J1#5, J2#4): dedication revealed line by
@@ -841,7 +792,7 @@ fun CompletionScreen(
     ) {
         Spacer(Modifier.height(28.dp))
         Box(contentAlignment = Alignment.Center) {
-            Medallion(sizeDp = 150)
+            Medallion(sizeDp = 150, breathing = true)
             if (!reducedMotion && revealed >= 1) {
                 Canvas(Modifier.size(230.dp)) {
                     val cx = size.width / 2; val cy = size.height / 2

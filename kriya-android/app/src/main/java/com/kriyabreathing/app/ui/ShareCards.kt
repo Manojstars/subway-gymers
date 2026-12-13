@@ -21,7 +21,11 @@ import java.io.FileOutputStream
  * provider is not yet registered (never crashes).
  */
 object ShareCards {
-    /** Deep-link placeholder until the Play listing URL exists. */
+    /**
+     * Share link: the live Kriya Breathing web app. Swap to the Play
+     * listing URL (play.google.com/store/apps/details?id=
+     * com.kriyabreathing.app) in the first post-launch update.
+     */
     const val APP_LINK = "https://manojstars.github.io/subway-gymers/kriya-breathing/"
     const val FILE_PROVIDER_AUTHORITY = "com.kriyabreathing.app.fileprovider"
 
@@ -106,7 +110,7 @@ object ShareCards {
             color = android.graphics.Color.rgb(194, 178, 153)
             textSize = 30f; textAlign = Paint.Align.CENTER
         }
-        canvas.drawText("Guided by voice, filled with gold", w / 2f, h - 58f, subPaint)
+        canvas.drawText("Babaji breathes with you", w / 2f, h - 58f, subPaint)
         return bmp
     }
 

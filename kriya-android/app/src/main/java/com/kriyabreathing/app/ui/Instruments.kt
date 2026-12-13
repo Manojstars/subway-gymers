@@ -300,7 +300,7 @@ fun PulseCounter(state: SessionState, pace: Float, modifier: Modifier = Modifier
                     Modifier
                         .size(10.dp)
                         .background(
-                            if (active) KriyaColors.GoldEnd else KriyaColors.Taupe,
+                            if (active) accentColor(onDark) else trackColor(onDark),
                             RoundedCornerShape(50)
                         )
                 )
@@ -352,7 +352,7 @@ fun SatChips(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean
                 color = accentColor(onDark).copy(alpha = 0.6f),
                 start = Offset(cx, topY), end = end, strokeWidth = 1.6f
             )
-            drawCircle(color = KriyaColors.GoldEnd, radius = 6f, center = end)
+            drawCircle(color = KriyaColors.GoldIcon, radius = 6f, center = end)
         }
     }
 }
@@ -362,8 +362,8 @@ fun SatChips(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean
 fun TideLine(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean = false) {
     Box(modifier.fillMaxWidth().height(96.dp)) {
         Canvas(Modifier.fillMaxSize()) {
-            val midY = size.height * (0.62f - state.fill * 0.28f)
-            val amp = size.height * (0.10f + 0.16f * state.fill)
+            val midY = size.height * (0.62f - state.breathFullness * 0.28f)
+            val amp = size.height * (0.10f + 0.16f * state.breathFullness)
             val t = state.elapsedSeconds + state.phaseProgress
             val path = androidx.compose.ui.graphics.Path()
             val steps = 60
@@ -381,13 +381,13 @@ fun TideLine(state: SessionState, modifier: Modifier = Modifier, onDark: Boolean
         Text(
             text = "Hong",
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-            color = KriyaColors.GoldEnd.copy(alpha = if (state.inhalePhase) 0.95f else 0.25f),
+            color = accentColor(onDark).copy(alpha = if (state.inhalePhase) 1f else 0.35f),
             modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp)
         )
         Text(
             text = "Sau",
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-            color = KriyaColors.GoldEnd.copy(alpha = if (state.inhalePhase) 0.25f else 0.95f),
+            color = accentColor(onDark).copy(alpha = if (state.inhalePhase) 0.35f else 1f),
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 10.dp)
         )
     }
@@ -440,7 +440,7 @@ fun MantraHands(state: SessionState, anchors: Anchors, modifier: Modifier = Modi
         }
         // the two hands
         listOf(cx - spread, cx + spread).forEach { hx ->
-            drawCircle(color = KriyaColors.GoldEnd, radius = handR, center = Offset(hx, y))
+            drawCircle(color = KriyaColors.GoldIcon, radius = handR, center = Offset(hx, y))
             drawCircle(color = Color(0xFFFFF6D8), radius = handR * 0.45f, center = Offset(hx, y))
         }
     }

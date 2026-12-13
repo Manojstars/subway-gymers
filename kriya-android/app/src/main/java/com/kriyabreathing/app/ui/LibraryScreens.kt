@@ -1,7 +1,5 @@
 package com.kriyabreathing.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -462,30 +460,13 @@ fun SitTogetherScreen(
         }
 
         Spacer(Modifier.height(12.dp))
-        if (SitTogether.ROOM_URL != null) {
-            OutlinedButton(
-                onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(SitTogether.ROOM_URL))
-                        )
-                    }
-                },
-                enabled = canGather,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(24.dp)
-            ) {
-                Text("Join the live room", color = KriyaColors.Ochre)
-            }
-        } else {
-            Text(
-                "Our live room opens with our first hosted sit. Until then, we sit together in shared silence at the same hour — the bowl sounds for everyone at the same moment.",
-                fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
+        Text(
+            "Sit Together is a shared silence. At the same hour, practitioners " +
+                "everywhere begin the same 30-minute sit — no chat, no video, " +
+                "just the bowl, the silence, and knowing others are sitting too.",
+            fontSize = 14.sp, color = KriyaColors.BodyBrown,
+            modifier = Modifier.padding(top = 10.dp)
+        )
         Row(
             Modifier.padding(top = 18.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -499,7 +480,7 @@ fun SitTogetherScreen(
                 onCheckedChange = { onToggleReminder(it) },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = KriyaColors.White,
-                    checkedTrackColor = KriyaColors.GoldEnd
+                    checkedTrackColor = KriyaColors.GoldIcon
                 )
             )
         }

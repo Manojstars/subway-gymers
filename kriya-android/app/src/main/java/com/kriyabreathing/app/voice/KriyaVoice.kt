@@ -92,11 +92,18 @@ class KriyaVoice(context: Context) {
      * primary voice — identical on every phone; device TTS is only the
      * fallback for text with no bundled clip.
      */
+    /**
+     * When false, bundled recorded clips are skipped and every cue is
+     * spoken by on-device TTS (Settings > Guide voice). This is the
+     * licence-safe fallback for the recorded voice pack.
+     */
+    var useRecordedVoice: Boolean = true
+
     fun speak(text: String) {
         if (!voiceEnabled || text.isBlank()) return
         if (language == ContentLanguage.HI) {
             // Bundled Hindi Calming Shawl clip first (v0.2.0 Hindi pack).
-            val hindiRes = CueAudio.hindiResFor(text)
+            val hindiRes = if (useRecordedVoice) CueAudio.hindiResFor(text) else null
             if (hindiRes != null && playCue(hindiRes)) return
             val hindi = CueAudio.hindiFor(text)
             if (hindi != null && ttsReady) {
@@ -105,7 +112,7 @@ class KriyaVoice(context: Context) {
             }
             // No Hindi text: fall through to the English bundled clip.
         }
-        val res = CueAudio.resFor(text)
+        val res = if (useRecordedVoice) CueAudio.resFor(text) else null
         if (res != null && playCue(res)) return
         if (ttsReady) {
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, ttsParams(), "kriya-cue")
@@ -169,7 +176,7 @@ class KriyaVoice(context: Context) {
      */
     fun playTalk(talkId: String, transcript: String) {
         if (!voiceEnabled) return
-        if (language == ContentLanguage.EN) {
+        if (language == ContentLanguage.EN && useRecordedVoice) {
             val resName = "talk_" + talkId.replace('-', '_')
             val res = appContext.resources.getIdentifier(resName, "raw", appContext.packageName)
             if (res != 0 && playCue(res)) return

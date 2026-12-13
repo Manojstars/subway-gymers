@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -236,9 +237,14 @@ fun SessionScreen(
                         scaleX = darshanScale; scaleY = darshanScale
                     }
                 ) {
-                    FillFigure(
+                    BreathingFigure(
                         artwork = technique.artwork,
-                        fill = state.fill,
+                        breath = com.kriyabreathing.app.session.BreathMotionState(
+                            fullness = state.breathFullness,
+                            airflow = state.breathAirflow,
+                            amplitude = state.breathAmplitude,
+                            kind = state.breathKind
+                        ),
                         pulse = state.breathPulse,
                         pulseActive = state.pulseActive,
                         running = state.running && !state.paused,
@@ -291,7 +297,7 @@ fun SessionScreen(
             }
 
             Column(
-                Modifier.fillMaxWidth().height(82.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                Modifier.fillMaxWidth().heightIn(min = 82.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -333,7 +339,7 @@ fun SessionScreen(
                     LinearProgressIndicator(
                         progress = { state.sessionProgress },
                         modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                        color = if (dark) DarkTemple.Gold else KriyaColors.GoldEnd,
+                        color = if (dark) DarkTemple.Gold else KriyaColors.GoldIcon,
                         trackColor = if (dark) DarkTemple.Outline else KriyaColors.Taupe
                     )
                     Row(
@@ -435,7 +441,7 @@ private fun SoundPanel(
         Slider(
             value = voiceVolume, onValueChange = onVoiceVolume,
             modifier = Modifier.semantics { contentDescription = "Voice volume" },
-            colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldEnd, activeTrackColor = KriyaColors.GoldEnd)
+            colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldIcon, activeTrackColor = KriyaColors.GoldIcon)
         )
         Text("Ambience", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ink, modifier = Modifier.padding(top = 6.dp))
         Ambience.entries.chunked(2).forEach { rowItems ->
@@ -457,14 +463,14 @@ private fun SoundPanel(
         Slider(
             value = ambienceVolume, onValueChange = onAmbienceVolume,
             modifier = Modifier.semantics { contentDescription = "Ambience volume" },
-            colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldEnd, activeTrackColor = KriyaColors.GoldEnd)
+            colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldIcon, activeTrackColor = KriyaColors.GoldIcon)
         )
         Text("The bed softens under the voice, and your balance is remembered.", fontSize = 11.sp, color = muted)
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Breath haptics", fontSize = 14.sp, color = ink, modifier = Modifier.weight(1f))
             Switch(
                 checked = hapticsOn, onCheckedChange = onHaptics,
-                colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldEnd)
+                colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldIcon)
             )
         }
         Text("A soft pulse at each phase and count — for eyes-closed practice.", fontSize = 11.sp, color = muted)
@@ -490,7 +496,7 @@ private fun CalibrationPad(state: SessionState, engine: SessionEngine, dark: Boo
             repeat(3) { i ->
                 Box(
                     Modifier.size(9.dp).clip(CircleShape).background(
-                        if (i < state.calibTaps) KriyaColors.GoldEnd else if (dark) DarkTemple.Outline else KriyaColors.Taupe
+                        if (i < state.calibTaps) (if (dark) DarkTemple.Gold else KriyaColors.GoldIcon) else if (dark) DarkTemple.Outline else KriyaColors.Taupe
                     )
                 )
             }
@@ -513,7 +519,7 @@ private fun MantraLine(state: SessionState, dark: Boolean) {
             text = buildAnnotatedString {
                 words.forEachIndexed { i, w ->
                     if (i > 0) append("  ")
-                    if (i == active) withStyle(SpanStyle(color = KriyaColors.GoldEnd)) { append(w) } else append(w)
+                    if (i == active) withStyle(SpanStyle(color = if (dark) DarkTemple.Gold else KriyaColors.Ochre)) { append(w) } else append(w)
                 }
             },
             fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = ink
@@ -522,7 +528,7 @@ private fun MantraLine(state: SessionState, dark: Boolean) {
             val rep = (state.mantraSyllable / 4).coerceIn(0, 2)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 repeat(3) { i ->
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (i <= rep) KriyaColors.GoldEnd else if (dark) DarkTemple.Outline else KriyaColors.Taupe))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (i <= rep) (if (dark) DarkTemple.Gold else KriyaColors.GoldIcon) else if (dark) DarkTemple.Outline else KriyaColors.Taupe))
                 }
             }
         }
@@ -586,14 +592,14 @@ fun CautionScreen(
         if (onLongDeepInstead != null) {
             OutlinedButton(
                 onClick = onLongDeepInstead,
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(52.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp),
                 shape = RoundedCornerShape(Tokens.RadiusPill)
             ) { Text("Choose Long Deep Breathing instead", color = KriyaColors.Ochre) }
         }
         if (onNoHoldInstead != null) {
             OutlinedButton(
                 onClick = onNoHoldInstead,
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(52.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp),
                 shape = RoundedCornerShape(Tokens.RadiusPill)
             ) { Text("Practise without the hold instead", color = KriyaColors.Ochre) }
         }
