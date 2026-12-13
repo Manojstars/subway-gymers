@@ -11,7 +11,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Flexible session scaling (panel selection): the same technique, shorter or longer. */
@@ -195,6 +194,13 @@ class SessionEngine(
         val totalMs = plan.totalMs
 
         job = scope.launch {
+            // The session's own Job from the coroutine context — not
+            // the outer `job` field, which is only assigned after
+            // launch returns (with an unconfined dispatcher the block
+            // starts running before the assignment lands).
+            val selfJob = coroutineContext[Job]
+            fun activeNow(): Boolean = selfJob?.isActive == true
+
             val sessionBegin = System.nanoTime()
             var pausedShift = 0L
 
@@ -212,18 +218,18 @@ class SessionEngine(
                 if (isCalibrate) calibTapTimes.clear()
 
                 while (true) {
-                    if (!isActive()) return
+                    if (!activeNow()) return
                     if (skipStepRequested || skipSectionRequested) break
 
                     if (pauseRequested) {
                         val frozenAt = System.nanoTime()
                         _state.value = _state.value.copy(paused = true)
                         voice.stopSpeaking()
-                        while (isActive() && pauseRequested) delay(60)
+                        while (activeNow() && pauseRequested) delay(60)
                         val shift = System.nanoTime() - frozenAt
                         begin += shift
                         pausedShift += shift
-                        if (!isActive()) return
+                        if (!activeNow()) return
                         _state.value = _state.value.copy(paused = false)
                     }
 
@@ -366,14 +372,14 @@ class SessionEngine(
                     val inMs = (calibCycleMs * 0.42f).toLong()
                     val outMs = (calibCycleMs * 0.58f).toLong()
                     val dyn = Programs.hongSauCycles(inMs, outMs)
-                    while (isActive() && (limit == null || clock.elapsedMs < limit)) {
+                    while (activeNow() && (limit == null || clock.elapsedMs < limit)) {
                         for (step in dyn) {
                             if (limit != null && clock.elapsedMs >= limit) break
                             runStep(step, clock)
                         }
                     }
                 } else {
-                    while (isActive() && (limit == null || clock.elapsedMs < limit)) {
+                    while (activeNow() && (limit == null || clock.elapsedMs < limit)) {
                         for (step in plan.cycleSteps) {
                             if (limit != null && clock.elapsedMs >= limit) break
                             runStep(step, clock)
@@ -396,8 +402,6 @@ class SessionEngine(
             )
         }
     }
-
-    private fun isActive(): Boolean = job?.isActive ?: false
 
     private fun invocationStep() = Step(
         millis = RITUAL_MS, phaseLabel = "Darshan",

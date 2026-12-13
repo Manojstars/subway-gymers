@@ -3,6 +3,7 @@ package com.kriyabreathing.app.platform
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -12,6 +13,13 @@ import org.junit.Test
  * and composition disposal can all fire for the same close).
  */
 class ActiveSessionRegistryTest {
+
+    @Before
+    fun setUp() {
+        // The registry is a process-wide singleton shared with other
+        // test classes; start every test from a drained state.
+        ActiveSessionRegistry.terminateAll()
+    }
 
     @Test
     fun terminateAllRunsEveryStopperOnceAndClears() {
