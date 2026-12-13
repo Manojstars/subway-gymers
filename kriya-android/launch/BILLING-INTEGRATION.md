@@ -1,4 +1,4 @@
-# Billing Integration — Kriya Breathing v0.2.0 (parent handoff)
+# Billing Integration — Kriya Breathing v0.3.0 (parent handoff)
 
 Monetization slice deliverables. This slice did **not** edit
 `app/build.gradle.kts`, `AndroidManifest.xml`, `MainActivity.kt`,
@@ -195,10 +195,15 @@ Billing test matrix (internal track + licence testers):
 - **PremiumGate flash:** if `syncPremiumGate` is skipped, a paying
   user could see locked UI until `BillingManager.start()` finishes
   its first query. The pre-composition sync in §2 prevents this.
-- **Prices before Play responds** are INR fallbacks labelled
-  "final price shown by Google Play" — the purchase button only
-  exists in `Ready` state with Play-fetched products, so no one can
-  buy at a fallback price.
+- **No fallback prices (changed 13 Dec 2026).** The paywall shows
+  prices, periods and trial terms **only** from Play
+  ProductDetails. Until Play responds (or if products are not yet
+  active), the paywall shows an honest loading / "Premium plans
+  could not be loaded" state with Retry, and the free app remains
+  fully usable. The purchase button exists only in `Ready` state
+  with Play-fetched products. Rationale: hardcoded reference prices
+  risk a bait-price mismatch against Play's localised price
+  (store-billing honesty rule).
 - **Privacy/Data Safety:** v1 (local-only) declares no data
   collected. Enabling the cotax mirror sends purchase tokens to our
   server and changes the declaration — DATA-SAFETY-DRAFT.md has both

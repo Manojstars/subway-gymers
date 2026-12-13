@@ -35,12 +35,14 @@ FREE FOREVER — A COMPLETE DAILY SADHANA
 • Presence reminders — a soft bell, a breath, remembrance
 
 GUIDED KRIYA & PRANAYAMA
-Voice-guided breathing exercises with a living golden figure that
-fills with light as you breathe: segmented breath, one-minute breath
-levels, Sat Kriya, Antar Naad, breath of fire and more. Every
-technique opens with posture and preparation, and closes with a
-dedication of the fruits of practice. Sessions scale from a few
-minutes to 45, and guidance fades to silence as you mature.
+Voice-guided breathing exercises where Babaji breathes with you —
+the golden figure's chest rises and falls in time with your breath:
+segmented breath, one-minute breath levels, Sat Kriya, Antar Naad,
+breath of fire and more. Every technique opens with posture and
+preparation, and closes with a dedication of the fruits of
+practice. Sessions scale from a few minutes to 45, and guidance
+fades to silence as you mature. Guidance is available in English
+and Hindi voice (Premium).
 
 LEARN THE PATH
 A sequenced curriculum — Foundations, Core breath kriyas, Meditation
@@ -48,15 +50,22 @@ A sequenced curriculum — Foundations, Core breath kriyas, Meditation
 Practise → Reflect, with talks and full transcripts woven in.
 
 PREMIUM — DEPTH, NEVER DIGNITY
-Premium (₹1,999/year with a 7-day free trial, or ₹299/month) opens
-Learn Stages 2–4, the full kriya library, the complete talks
-library, unlimited routines and themed sit packs. A Founding
-Lifetime plan (₹4,999, first 500 members) is available at launch.
+Premium (₹1,999/year with a 7-day free trial for new subscribers,
+or ₹299/month) opens Learn Stages 2–4, the full kriya library, the
+complete talks library with transcripts, unlimited routines,
+themed sit packs, Hindi voice guidance and the full Sacred
+Calendar of 117 observances. A Founding Lifetime plan (₹4,999,
+first 500 members) is available at launch. Prices may vary by
+country; Google Play confirms the exact price before any payment.
 Premium never gates your daily sitting.
 
 PRIVATE BY DESIGN
-No accounts. No ads. No trackers. Your diary and practice history
-never leave your phone.
+No ads. No trackers. Sign-in is optional and never required to
+practise. Your diary and practice history never leave your phone —
+not even through cloud backup.
+
+The guided voice is AI-generated speech, disclosed here and in the
+app; you can switch to your device's own voice in Settings.
 
 A NOTE ON INITIATION
 Kriya Breathing teaches only techniques that are publicly and
@@ -69,14 +78,18 @@ Breathe gently, never strain, and consult a qualified teacher or
 health professional with any concerns.
 ```
 
-*(≈2,300 chars — room to grow with Hindi-pack and testimonial lines
-once they are real.)*
+*(≈2,500 chars. Hindi voice guidance is bundled and shipped;
+testimonial lines only once real reviews exist.)*
 
 ## Feature bullets (for the listing's "What's new" / promo text)
-- New: real Premium — annual ₹1,999 (7-day trial), monthly ₹299,
-  Founding Lifetime ₹4,999 for the first 500 members
-- Learn Stages 2–4 and the full kriya library
-- Sit Together weekly group sits
+- Babaji breathes with you — the golden figure now breathes in
+  time with your session
+- Premium: annual ₹1,999 (7-day trial for new subscribers),
+  monthly ₹299, Founding Lifetime ₹4,999 for the first 500 members
+- Learn Stages 2–4, the full kriya library, talks with transcripts,
+  Hindi voice guidance and the Sacred Calendar
+- Settings with privacy, data export and delete-all controls
+- Sit Together shared-silence sits, Sundays and Wednesdays
 - Your daily sitting stays free — always
 
 ## ASO keyword set (weave naturally; Play has no keyword field)
@@ -85,7 +98,9 @@ hong-sau, breathwork.
 Secondary: sat kriya, babaji, yogananda, kriya meditation, silent
 meditation, guided breathing, sadhana, mantra meditation, yoga
 nidra-adjacent stillness (do not claim yoga nidra content we don't
-have), hindi meditation (only once the Hindi pack ships).
+have), hindi meditation (Hindi voice guidance ships in Premium;
+the Settings/tab UI is localised, full Hindi UI localisation is
+staged — do not claim a fully Hindi app yet).
 
 Title/short/full descriptions above already carry: kriya (×9),
 pranayama, meditation timer, breathing exercises, hong-sau, babaji,
@@ -106,9 +121,11 @@ yogananda, sadhana, guided. Screenshot captions add the rest.
 |---|---|
 | Category | Health & Fitness |
 | Tags | Meditation, Yoga, Breathing, Mindfulness (Play tag picker) |
-| Contact email | 🔑 MANU-ONLY: a monitored support email (Play shows it publicly) |
-| Website | 🔑 MANU-ONLY: final site URL once the web slice publishes |
-| Privacy policy URL | 🔑 MANU-ONLY: live URL of launch/privacy/index.html |
+| Contact email | krishnaformanu@gmail.com (Manu to confirm this inbox is monitored for Kriya support — it is his established product contact) |
+| Website | https://manojstars.github.io/subway-gymers/kriya-breathing/ |
+| Privacy policy URL | https://manojstars.github.io/subway-gymers/kriya-breathing/privacy/ |
+| Terms URL | https://manojstars.github.io/subway-gymers/kriya-breathing/terms/ |
+| Account deletion URL | https://manojstars.github.io/subway-gymers/kriya-breathing/privacy/#delete-account |
 | Contains ads | No |
 | In-app purchases | Yes — subscriptions + one-time (Play auto-labels price range) |
 | Target audience | 13+ (see RELEASE-CHECKLIST.md) |
