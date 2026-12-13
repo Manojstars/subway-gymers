@@ -74,7 +74,7 @@ sealed interface BillingState {
     data object Loading : BillingState
 
     /**
-     * Products fetched (or fallback prices shown with [notice]).
+     * Products fetched from Play (prices are always Play-real).
      * [notice] carries one-shot messages such as restore results.
      */
     data class Ready(
@@ -84,10 +84,10 @@ sealed interface BillingState {
     ) : BillingState
 
     /**
-     * Billing cannot sell anything right now: products not yet created
-     * in Play Console (pre-launch), Play Billing unavailable on the
-     * device, or the app build not distributed through Play.
-     * User copy: "Premium activates at Play launch."
+     * Billing cannot sell anything right now: Play returned no
+     * products, Play Billing is unavailable on the device, or the
+     * build was not distributed through Play. The UI shows an honest
+     * transient state with a retry; the free app stays fully usable.
      */
     data class Unavailable(val reason: String) : BillingState
 

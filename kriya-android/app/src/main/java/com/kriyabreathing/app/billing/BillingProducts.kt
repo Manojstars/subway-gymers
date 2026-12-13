@@ -53,38 +53,27 @@ data class PaywallProduct(
 ) {
     companion object {
         /**
-         * Pre-launch / offline reference prices (INR, per Judge 3).
-         * US anchors: annual $49.99, monthly $7.99, lifetime $99 — Play
-         * localises from the INR base price at product setup.
+         * Display metadata keyed by product id. Prices, periods and
+         * trial terms always come from Google Play ProductDetails —
+         * the app never hardcodes a price a user could be charged.
          */
-        val FALLBACKS: List<PaywallProduct> = listOf(
-            PaywallProduct(
-                productId = BillingProducts.PREMIUM_ANNUAL,
-                kind = PlanKind.ANNUAL,
-                title = "Annual",
-                displayPrice = "₹1,999",
-                displayPeriod = "/year",
-                perDayNote = "₹5.5 a day — less than a chai",
-                trialNote = "7 days free, then ₹1,999/year",
-                isFromPlay = false
-            ),
-            PaywallProduct(
-                productId = BillingProducts.PREMIUM_MONTHLY,
-                kind = PlanKind.MONTHLY,
-                title = "Monthly",
-                displayPrice = "₹299",
-                displayPeriod = "/month",
-                isFromPlay = false
-            ),
-            PaywallProduct(
-                productId = BillingProducts.FOUNDING_LIFETIME,
-                kind = PlanKind.LIFETIME,
-                title = "Founding Lifetime",
-                displayPrice = "₹4,999",
-                displayPeriod = "one-time",
-                perDayNote = "One payment. Yours for life.",
-                isFromPlay = false
-            )
-        )
+        fun titleFor(productId: String): String = when (productId) {
+            BillingProducts.PREMIUM_ANNUAL -> "Annual"
+            BillingProducts.PREMIUM_MONTHLY -> "Monthly"
+            BillingProducts.FOUNDING_LIFETIME -> "Founding Lifetime"
+            else -> "Premium"
+        }
+
+        fun periodFor(productId: String): String = when (productId) {
+            BillingProducts.PREMIUM_ANNUAL -> "/year"
+            BillingProducts.PREMIUM_MONTHLY -> "/month"
+            BillingProducts.FOUNDING_LIFETIME -> "one-time"
+            else -> ""
+        }
+
+        fun perDayNoteFor(productId: String): String? = when (productId) {
+            BillingProducts.FOUNDING_LIFETIME -> "One payment. Yours for life."
+            else -> null
+        }
     }
 }

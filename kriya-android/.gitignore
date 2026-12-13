@@ -1,0 +1,23 @@
+# Build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+*.aab
+*.apks
+
+# Local machine files
+local.properties
+
+# Signing material — NEVER commit. The upload keystore lives only in
+# the project workspace + CI secrets; its password lives outside the
+# project folder (see RELEASE_SIGNING.md).
+*.keystore
+*.jks
+.keystore-password.txt
+keystore-password.txt
+
+# IDE
+.idea/
+*.iml

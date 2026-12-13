@@ -34,9 +34,9 @@ import kotlinx.coroutines.launch
  *
  * Behaviour notes:
  *  - Products are queried for premium_annual / premium_monthly (SUBS)
- *    and founding_lifetime (INAPP). Zero fetched products = pre-launch
- *    [BillingState.Unavailable] ("Premium activates at Play launch") —
- *    never a fake storefront.
+ *    and founding_lifetime (INAPP). Prices always come from Play.
+ *    Zero fetched products = [BillingState.Unavailable] with a retry —
+ *    never a fake storefront and never hardcoded prices.
  *  - Purchases are acknowledged promptly (Play auto-refunds
  *    unacknowledged purchases after 3 days). The Founding Lifetime is
  *    a non-consumable: acknowledged, NEVER consumed.
@@ -113,8 +113,8 @@ class BillingManager(context: Context) : PurchasesUpdatedListener, BillingClient
             }
             BillingClient.BillingResponseCode.BILLING_UNAVAILABLE ->
                 _state.value = BillingState.Unavailable(
-                    "Play Billing is not available on this device. " +
-                        EntitlementConfig.UNAVAILABLE_COPY + "."
+                    "Play Billing is not available on this device, so Premium " +
+                        "plans cannot be shown here. Your free sitting is unaffected."
                 )
             BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
             BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
@@ -188,11 +188,14 @@ class BillingManager(context: Context) : PurchasesUpdatedListener, BillingClient
                 offerTokenById[details.productId] = chooseOfferToken(details)
             }
             if (detailsList.isEmpty()) {
-                // Setup succeeded but Play knows none of our products:
-                // they have not been created/activated in Play Console yet.
+                // Setup succeeded but Play returned no products (offline
+                // catalogue, inactive products, or a Play-side hiccup).
+                // Honest transient state with retry; the free app is
+                // fully usable meanwhile.
                 _state.value = BillingState.Unavailable(
                     EntitlementConfig.UNAVAILABLE_COPY +
-                        " — subscriptions open when Kriya Breathing launches on Google Play."
+                        " from Google Play just now. Check your connection " +
+                        "and try again — your free sitting is unaffected."
                 )
                 return@queryProductDetailsAsync
             }
@@ -221,7 +224,6 @@ class BillingManager(context: Context) : PurchasesUpdatedListener, BillingClient
     }
 
     private fun toPaywallProduct(details: ProductDetails): PaywallProduct {
-        val fallback = PaywallProduct.FALLBACKS.firstOrNull { it.productId == details.productId }
         val kind = when (details.productId) {
             BillingProducts.PREMIUM_ANNUAL -> PlanKind.ANNUAL
             BillingProducts.PREMIUM_MONTHLY -> PlanKind.MONTHLY
@@ -237,15 +239,16 @@ class BillingManager(context: Context) : PurchasesUpdatedListener, BillingClient
         return PaywallProduct(
             productId = details.productId,
             kind = kind,
-            title = fallback?.title ?: details.name,
-            displayPrice = recurringPhase?.formattedPrice ?: oneTimePrice
-                ?: fallback?.displayPrice ?: "",
-            displayPeriod = fallback?.displayPeriod ?: "",
-            perDayNote = fallback?.perDayNote,
+            title = PaywallProduct.titleFor(details.productId),
+            displayPrice = recurringPhase?.formattedPrice ?: oneTimePrice ?: "",
+            displayPeriod = PaywallProduct.periodFor(details.productId),
+            perDayNote = PaywallProduct.perDayNoteFor(details.productId),
             trialNote = when {
                 trialPhase != null && recurringPhase != null ->
-                    "${trialDays(trialPhase.billingPeriod)} days free, then ${recurringPhase.formattedPrice}/year"
-                else -> fallback?.trialNote?.takeIf { kind == PlanKind.ANNUAL }
+                    "${trialDays(trialPhase.billingPeriod)} days free for new " +
+                        "subscribers, then ${recurringPhase.formattedPrice}/year. " +
+                        "Google Play confirms trial eligibility before you pay."
+                else -> null
             },
             isFromPlay = true
         )
@@ -260,7 +263,15 @@ class BillingManager(context: Context) : PurchasesUpdatedListener, BillingClient
     private fun publishReady(notice: String?) {
         val products = BillingProducts.ALL_PREMIUM_IDS.mapNotNull { id ->
             productDetailsById[id]?.let { toPaywallProduct(it) }
-        }.ifEmpty { PaywallProduct.FALLBACKS }
+        }
+        if (products.isEmpty()) {
+            _state.value = BillingState.Unavailable(
+                EntitlementConfig.UNAVAILABLE_COPY +
+                    " from Google Play just now. Check your connection " +
+                    "and try again — your free sitting is unaffected."
+            )
+            return
+        }
         // Keep the canonical order: annual hero, monthly anchor, lifetime.
         val ordered = listOf(
             BillingProducts.PREMIUM_ANNUAL,

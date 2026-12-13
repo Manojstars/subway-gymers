@@ -6,15 +6,15 @@ plugins {
 
 android {
     namespace = "com.kriyabreathing.app"
-    compileSdk = 35
-    buildToolsVersion = "35.0.0"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.kriyabreathing.app"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        targetSdk = 36
+        versionCode = 4
+        versionName = "0.3.0"
     }
 
     // Release signing uses ONE stable key (see RELEASE_SIGNING.md).
@@ -59,12 +59,30 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    lint {
+        // Lint runs in CI as a gate; errors block, warnings are reviewed.
+        abortOnError = true
+        checkReleaseBuilds = true
     }
 
     testOptions {
         unitTests {
             // Pure-logic tests only; no android.jar behaviour needed.
             isReturnDefaultValues = true
+            // The mockable android.jar shadows the real org.json test
+            // dependency; put the real jar first so JSON tests run
+            // against a working parser (on-device the framework
+            // org.json is used and behaves the same).
+            all {
+                it.classpath = files(
+                    it.classpath.files.sortedBy { f ->
+                        if (f.name.startsWith("json-")) 0 else 1
+                    }
+                )
+            }
         }
     }
 }
@@ -73,14 +91,14 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
 
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.activity:activity-compose:1.9.2")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
 
     // v0.2.0 platform layer (Trust/Platform slice):
     // - WorkManager: boot-resilient reminders, win-back, introspection.
@@ -97,5 +115,15 @@ dependencies {
     // Console products exist — see launch/BILLING-INTEGRATION.md).
     implementation("com.android.billingclient:billing-ktx:7.1.1")
 
+    // v0.3.0 optional account: Credential Manager "Sign in with Google".
+    // Activates when R.string.google_web_client_id is filled (Google
+    // Cloud web client); until then the Account screen says so honestly.
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM unit tests (android.jar's copy is a stub);
+    // on-device the framework org.json is used.
+    testImplementation("org.json:json:20240303")
 }

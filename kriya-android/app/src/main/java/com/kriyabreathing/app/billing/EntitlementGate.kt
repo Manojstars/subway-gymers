@@ -133,7 +133,7 @@ fun PremiumChip(modifier: Modifier = Modifier) {
         color = Color(0xFF6B5410),
         modifier = modifier
             .background(KriyaColors.GoldTint, RoundedCornerShape(8.dp))
-            .border(1.dp, KriyaColors.GoldEnd, RoundedCornerShape(8.dp))
+            .border(1.dp, KriyaColors.GoldIcon, RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp)
             .semantics { contentDescription = "Premium feature" }
     )

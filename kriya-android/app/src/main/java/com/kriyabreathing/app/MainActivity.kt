@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -30,16 +31,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import com.kriyabreathing.app.billing.BillingManager
 import com.kriyabreathing.app.billing.PremiumAccess
 import com.kriyabreathing.app.data.ContentPack
 import com.kriyabreathing.app.data.DiaryEntry
 import com.kriyabreathing.app.data.InfoEntry
-import com.kriyabreathing.app.data.LearnContent
 import com.kriyabreathing.app.data.Lesson
 import com.kriyabreathing.app.data.LibraryAction
 import com.kriyabreathing.app.data.LibraryEntry
@@ -47,6 +50,7 @@ import com.kriyabreathing.app.data.PremiumGate
 import com.kriyabreathing.app.data.Prefs
 import com.kriyabreathing.app.data.SavedRoutine
 import com.kriyabreathing.app.data.Talk
+import androidx.compose.ui.unit.dp
 import com.kriyabreathing.app.data.Talks
 import com.kriyabreathing.app.data.Technique
 import com.kriyabreathing.app.data.Techniques
@@ -82,6 +86,8 @@ import com.kriyabreathing.app.ui.PresenceScreen
 import com.kriyabreathing.app.ui.RoutinesScreen
 import com.kriyabreathing.app.ui.SankalpaScreen
 import com.kriyabreathing.app.ui.SessionScreen
+import com.kriyabreathing.app.ui.AccountScreen
+import com.kriyabreathing.app.ui.SettingsScreen
 import com.kriyabreathing.app.ui.SilenceScreen
 import com.kriyabreathing.app.ui.SitTogetherScreen
 import com.kriyabreathing.app.ui.StatsScreen
@@ -114,13 +120,15 @@ private sealed interface Screen {
     data object Calendar : Screen
     data object Plan : Screen
     data class AskKb(val question: String = "") : Screen
+    data object Settings : Screen
+    data object Account : Screen
 }
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    HOME("Home", KriyaIcons.Home),
-    LIBRARY("Library", KriyaIcons.Library),
-    LEARN("Learn", KriyaIcons.Learn),
-    DIARY("Diary", KriyaIcons.Diary)
+private enum class Tab(@StringRes val labelRes: Int, val icon: ImageVector) {
+    HOME(R.string.tab_home, KriyaIcons.Home),
+    LIBRARY(R.string.tab_library, KriyaIcons.Library),
+    LEARN(R.string.tab_learn, KriyaIcons.Learn),
+    DIARY(R.string.tab_diary, KriyaIcons.Diary)
 }
 
 class MainActivity : ComponentActivity() {
@@ -130,7 +138,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Billing slice contract: cached entitlement before first composition.
         runCatching { PremiumAccess.syncPremiumGate(this) }
-        runCatching { ContentPack.load(this) }
+        // ContentPack.loadAsync runs in KriyaApp (IO dispatcher) so the
+        // first frame never waits on disk; getters serve the bundled
+        // Kotlin fallback until the pack lands.
         pendingDeepLink = intent
         setContent { KriyaTheme { KriyaApp(pendingDeepLink) { pendingDeepLink = null } } }
     }
@@ -152,6 +162,43 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     DisposableEffect(Unit) { onDispose { voice.shutdown() } }
     val engine = remember { SessionEngine(voice) }
 
+    // Optional account (v0.3.0): Google sign-in for Premium restore
+    // identity. Never gates the free core.
+    val accountStore = remember { com.kriyabreathing.app.account.AccountStore(context) }
+    val googleSignIn = remember { com.kriyabreathing.app.account.GoogleSignInManager(context) }
+    val accountProfile by accountStore.profile.collectAsState(initial = null)
+    var accountState by remember {
+        mutableStateOf<com.kriyabreathing.app.account.AccountState>(
+            com.kriyabreathing.app.account.AccountState.SignedOut
+        )
+    }
+    LaunchedEffect(accountProfile) {
+        val profile = accountProfile ?: return@LaunchedEffect
+        if (profile.isStale(System.currentTimeMillis())) {
+            // The sign-in that produced this profile has expired
+            // (audit M3): quietly re-authenticate; if that fails,
+            // sign out locally rather than trusting a stale identity.
+            when (val r = googleSignIn.reauthenticate()) {
+                is com.kriyabreathing.app.account.GoogleSignInManager.Result.Success -> {
+                    accountStore.save(r.profile)
+                    accountState = com.kriyabreathing.app.account.AccountReducer.reduce(
+                        accountState,
+                        com.kriyabreathing.app.account.AccountEvent.SignInSucceeded(r.profile)
+                    )
+                }
+                else -> {
+                    accountStore.clear()
+                    accountState = com.kriyabreathing.app.account.AccountState.SignedOut
+                }
+            }
+        } else {
+            accountState = com.kriyabreathing.app.account.AccountReducer.reduce(
+                accountState,
+                com.kriyabreathing.app.account.AccountEvent.SignInSucceeded(profile)
+            )
+        }
+    }
+
     // Billing (monetization slice): real entitlement drives PremiumGate.
     val billingManager = remember { runCatching { BillingManager(context) }.getOrNull() }
     LaunchedEffect(billingManager) {
@@ -162,6 +209,10 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { runCatching { prefs.migrateDiaryIfNeeded() } }
+    LaunchedEffect(Unit) { runCatching { ContentPack.loadAsync(context, scope) } }
+    // Recompose pack readers when the async load completes.
+    val contentGeneration by ContentPack.loadGeneration.collectAsState()
+    @Suppress("UNUSED_EXPRESSION") contentGeneration
 
     val voiceOn by prefs.voiceOn.collectAsState(initial = true)
     val soundOn by prefs.soundOn.collectAsState(initial = true)
@@ -187,6 +238,22 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     val ambienceType by prefs.ambienceType.collectAsState(initial = "none")
     val ambienceVolumePref by prefs.ambienceVolume.collectAsState(initial = 0.5f)
     val voiceVolumePref by prefs.voiceVolume.collectAsState(initial = 1f)
+    val voiceSource by prefs.voiceSource.collectAsState(initial = Prefs.VOICE_RECORDED)
+    LaunchedEffect(voiceSource) {
+        voice.useRecordedVoice = voiceSource != Prefs.VOICE_DEVICE
+    }
+    // Hindi voice (audit H1): the language preference now actually
+    // drives the guide voice. Hindi is a Premium feature
+    // (PremiumFeature.HINDI_VOICE_PACK), so the effective language
+    // falls back to English when Premium is not active.
+    val languageCode by prefs.language.collectAsState(initial = "en")
+    val premiumUnlockedNow = PremiumGate.premiumUnlocked
+    LaunchedEffect(languageCode, premiumUnlockedNow) {
+        voice.language =
+            if (languageCode == "hi" && premiumUnlockedNow)
+                com.kriyabreathing.app.data.ContentLanguage.HI
+            else com.kriyabreathing.app.data.ContentLanguage.EN
+    }
     LaunchedEffect(voiceVolumePref) { voice.volume = voiceVolumePref }
     val sankalpaOfferings by prefs.sankalpaOfferings.collectAsState(initial = 0)
     val sankalpaStartAt by prefs.sankalpaStartAt.collectAsState(initial = 0L)
@@ -208,12 +275,35 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
         ActivityResultContracts.RequestPermission()
     ) { /* granted or not, scheduling proceeds */ }
 
+    // R7: a plain-language rationale is shown in-app before the system
+    // permission prompt, at the moment the user turns reminders on.
+    var showNotificationRationale by remember { mutableStateOf(false) }
+
     fun ensureNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            showNotificationRationale = true
         }
+    }
+
+    if (showNotificationRationale) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showNotificationRationale = false },
+            title = { androidx.compose.material3.Text(stringResource(R.string.notification_rationale_title)) },
+            text = { androidx.compose.material3.Text(stringResource(R.string.notification_rationale_body)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    showNotificationRationale = false
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }) { androidx.compose.material3.Text(stringResource(R.string.notification_rationale_continue)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showNotificationRationale = false }) {
+                    androidx.compose.material3.Text(stringResource(R.string.notification_rationale_not_now))
+                }
+            }
+        )
     }
 
     fun canStart(technique: Technique): Boolean =
@@ -269,7 +359,12 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     SessionOptions(minutes = action.minutes, silenceThemeName = action.theme.name, silenceThemeLine = action.theme.line)
                 )
             }
-            is LibraryAction.TalkAction -> Talks.byId(action.talkId)?.let { screen = Screen.TalkDetail(it) }
+            is LibraryAction.TalkAction -> Talks.byId(action.talkId)?.let { talk ->
+                // Premium gate matches the paywall claim (audit H2):
+                // narrated talks are Premium; the 3 Teachings talks free.
+                if (!talk.isFreeShelf && !PremiumGate.premiumUnlocked) screen = Screen.Paywall
+                else screen = Screen.TalkDetail(talk)
+            }
             is LibraryAction.PostureClass -> screen = Screen.PostureClass(Techniques.guidedById(action.techniqueId))
             is LibraryAction.RoutineAction -> beginRoutine(action.routine)
         }
@@ -295,12 +390,23 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
             DeepLinks.ACTION_SIT_TOGETHER -> screen = Screen.SitTogether
             DeepLinks.ACTION_DIARY -> screen = Screen.Diary
             DeepLinks.ACTION_SESSION -> {
-                val id = intent.getStringExtra(DeepLinks.EXTRA_TECHNIQUE_ID)
-                val minutes = intent.getIntExtra(DeepLinks.EXTRA_MINUTES, 0)
+                // Extras can come from any app: validate the id against
+                // the shipped catalogue and clamp the length.
+                val id = DeepLinks.sanitizedTechniqueId(
+                    intent.getStringExtra(DeepLinks.EXTRA_TECHNIQUE_ID)
+                )
                 val tech = id?.let { runCatching { Techniques.byIdOrSilence(it) }.getOrNull() }
                 if (tech != null) {
                     if (canStart(tech)) {
-                        beginSession(tech, SessionOptions(minutes = if (minutes > 0) minutes else tech.defaultMinutes))
+                        beginSession(
+                            tech,
+                            SessionOptions(
+                                minutes = DeepLinks.sanitizedMinutes(
+                                    intent.getIntExtra(DeepLinks.EXTRA_MINUTES, 0),
+                                    tech.defaultMinutes
+                                )
+                            )
+                        )
                     } else screen = Screen.Paywall
                 } else screen = Screen.Home
             }
@@ -350,8 +456,13 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                     Tab.DIARY -> Screen.Diary
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
+                            icon = {
+                                Icon(
+                                    tab.icon,
+                                    contentDescription = stringResource(tab.labelRes)
+                                )
+                            },
+                            label = { Text(stringResource(tab.labelRes)) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = KriyaColors.Ochre,
                                 selectedTextColor = KriyaColors.HeadingBrown,
@@ -365,7 +476,15 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
             }
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().background(KriyaColors.Cream).padding(padding)) {
+        // Large-screen minimum (A6): content is capped at a readable
+        // measure and centred on tablets/foldables instead of
+        // stretching edge-to-edge; every screen scrolls vertically,
+        // so landscape and large fonts stay usable.
+        Box(
+            Modifier.fillMaxSize().background(KriyaColors.Cream).padding(padding),
+            contentAlignment = Alignment.TopCenter
+        ) {
+        Box(Modifier.fillMaxSize().widthIn(max = 640.dp)) {
             if (showOnboarding) {
                 OnboardingScreen(
                     onArmReminder = { time -> armDailyReminder(time) },
@@ -408,6 +527,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     onStats = { screen = Screen.Stats },
                     onPlan = { screen = Screen.Plan },
                     onAskKb = { screen = Screen.AskKb() },
+                    onSettings = { screen = Screen.Settings },
                     goalOverride = goal.ifBlank { null }
                 )
 
@@ -604,6 +724,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     DiaryScreen(
                         entries = diaryEntries,
                         onDelete = { scope.launch { prefs.deleteDiaryEntry(it) } },
+                        onDeleteAll = { scope.launch { prefs.deleteAllDiary() } },
                         onBack = { screen = Screen.Home },
                         weekDays = weekDays,
                         completedLessons = completedLessons
@@ -679,7 +800,11 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         voice.stopSpeaking()
                         screen = Screen.Learn
                     }
-                    TalkScreen(
+                    if (!s.talk.isFreeShelf && !PremiumGate.premiumUnlocked) {
+                        // Narrated talks are Premium (audit H2) — every
+                        // route into a talk passes this gate.
+                        LaunchedEffect(s.talk.id) { screen = Screen.Paywall }
+                    } else TalkScreen(
                         talk = s.talk,
                         onListen = { voice.playTalk(s.talk.id, it) },
                         onStopListening = { voice.stopSpeaking() },
@@ -804,7 +929,144 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     BackHandler { screen = Screen.Learn }
                     AskKbScreen(initialQuestion = s.question, onBack = { screen = Screen.Learn })
                 }
+
+                is Screen.Settings -> {
+                    BackHandler { screen = Screen.Home }
+                    SettingsScreen(
+                        isPremium = PremiumGate.premiumUnlocked,
+                        voiceOn = voiceOn,
+                        soundOn = soundOn,
+                        useRecordedVoice = voiceSource != Prefs.VOICE_DEVICE,
+                        diaryCount = diaryEntries.size,
+                        onToggleVoice = { scope.launch { prefs.setVoiceOn(it) } },
+                        onToggleSound = { scope.launch { prefs.setSoundOn(it) } },
+                        onVoiceSource = { recorded ->
+                            scope.launch {
+                                prefs.setVoiceSource(
+                                    if (recorded) Prefs.VOICE_RECORDED else Prefs.VOICE_DEVICE
+                                )
+                            }
+                        },
+                        onExportDiary = {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "Kriya Breathing — my diary")
+                                putExtra(
+                                    Intent.EXTRA_TEXT,
+                                    com.kriyabreathing.app.data.DiaryExport.toText(diaryEntries)
+                                )
+                            }
+                            runCatching {
+                                context.startActivity(
+                                    Intent.createChooser(intent, "Export diary")
+                                )
+                            }
+                        },
+                        onDeleteDiary = { scope.launch { prefs.deleteAllDiary() } },
+                        onDeleteAllData = {
+                            scope.launch {
+                                // "All my data" includes the optional
+                                // Google sign-in profile on this device.
+                                googleSignIn.signOut()
+                                accountStore.clear()
+                                prefs.clearAllData()
+                            }
+                            runCatching {
+                                com.kriyabreathing.app.notifications.PresenceReminders
+                                    .cancelAll(context)
+                                com.kriyabreathing.app.notifications.SitTogetherReminder
+                                    .cancel(context)
+                            }
+                            screen = Screen.Home
+                        },
+                        onRestorePurchases = { billingManager?.restorePurchases() },
+                        onOpenPaywall = { screen = Screen.Paywall },
+                        accountName = accountProfile?.name,
+                        onOpenAccount = { screen = Screen.Account },
+                        languageCode = languageCode,
+                        onSetLanguage = { code ->
+                            if (code == "hi" && !PremiumGate.premiumUnlocked) {
+                                screen = Screen.Paywall
+                            } else {
+                                scope.launch { prefs.setLanguage(code) }
+                            }
+                        },
+                        onBack = { screen = Screen.Home },
+                        debugPreviewOn = PremiumAccess.debugPreviewEnabled(context),
+                        onToggleDebugPreview = { PremiumAccess.setDebugPreview(context, it) }
+                    )
+                }
+
+                is Screen.Account -> {
+                    BackHandler { screen = Screen.Settings }
+                    AccountScreen(
+                        state = accountState,
+                        isConfigured = googleSignIn.isConfigured,
+                        onSignIn = {
+                            accountState = com.kriyabreathing.app.account.AccountReducer.reduce(
+                                accountState,
+                                com.kriyabreathing.app.account.AccountEvent.SignInStarted
+                            )
+                            scope.launch {
+                                when (val r = googleSignIn.signIn()) {
+                                    is com.kriyabreathing.app.account.GoogleSignInManager.Result.Success -> {
+                                        accountStore.save(r.profile)
+                                        accountState =
+                                            com.kriyabreathing.app.account.AccountReducer.reduce(
+                                                accountState,
+                                                com.kriyabreathing.app.account.AccountEvent
+                                                    .SignInSucceeded(r.profile)
+                                            )
+                                    }
+                                    is com.kriyabreathing.app.account.GoogleSignInManager.Result.Failure ->
+                                        accountState =
+                                            com.kriyabreathing.app.account.AccountReducer.reduce(
+                                                accountState,
+                                                com.kriyabreathing.app.account.AccountEvent
+                                                    .SignInFailed(r.message)
+                                            )
+                                    com.kriyabreathing.app.account.GoogleSignInManager.Result.NotConfigured ->
+                                        accountState =
+                                            com.kriyabreathing.app.account.AccountState.SignedOut
+                                }
+                            }
+                        },
+                        onSignOut = {
+                            scope.launch {
+                                googleSignIn.signOut()
+                                accountStore.clear()
+                            }
+                            accountState = com.kriyabreathing.app.account.AccountReducer.reduce(
+                                accountState,
+                                com.kriyabreathing.app.account.AccountEvent.SignedOut
+                            )
+                        },
+                        onDeleteAccount = {
+                            // Go-Live A3: account + all local data erased;
+                            // Play subscriptions are cancelled in Play
+                            // (explained in the confirm dialog).
+                            scope.launch {
+                                googleSignIn.signOut()
+                                accountStore.clear()
+                                prefs.clearAllData()
+                            }
+                            runCatching {
+                                com.kriyabreathing.app.notifications.PresenceReminders
+                                    .cancelAll(context)
+                                com.kriyabreathing.app.notifications.SitTogetherReminder
+                                    .cancel(context)
+                            }
+                            accountState = com.kriyabreathing.app.account.AccountReducer.reduce(
+                                accountState,
+                                com.kriyabreathing.app.account.AccountEvent.AccountDeleted
+                            )
+                            screen = Screen.Home
+                        },
+                        onBack = { screen = Screen.Settings }
+                    )
+                }
             }
+        }
         }
     }
 }

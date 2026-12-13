@@ -37,13 +37,23 @@ object EntitlementConfig {
     const val TOKEN_MAX_AGE_HOURS: Long = 72L
 
     /**
-     * Storefront legal URLs. PLACEHOLDERS — parent/Manu confirm the
-     * final hosted URLs before Play submission (Play requires a live
-     * privacy-policy URL). The privacy page source ships in
-     * launch/privacy/index.html for the web slice to publish.
+     * Storefront legal URLs — live pages published from
+     * launch/privacy/index.html and launch/terms/index.html in the
+     * subway-gymers repo (same Pages site as the Kriya Breathing web
+     * app). Play requires a live privacy-policy URL; these return 200.
      */
-    const val PRIVACY_URL: String = "https://manojstars.github.io/kriya-breathing/privacy/"
-    const val TERMS_URL: String = "https://manojstars.github.io/kriya-breathing/terms/"
+    const val PRIVACY_URL: String =
+        "https://manojstars.github.io/subway-gymers/kriya-breathing/privacy/"
+    const val TERMS_URL: String =
+        "https://manojstars.github.io/subway-gymers/kriya-breathing/terms/"
+
+    /** Support + grievance contact (also published in the policies). */
+    const val SUPPORT_EMAIL: String = "krishnaformanu@gmail.com"
+    const val SUPPORT_URL: String = "mailto:$SUPPORT_EMAIL"
+
+    /** Live support page (R17: real support page + email, in app + listing). */
+    const val SUPPORT_PAGE_URL: String =
+        "https://manojstars.github.io/subway-gymers/kriya-breathing/support/"
 
     /** Play subscription management (pause/cancel live here, in Play). */
     const val MANAGE_SUBSCRIPTIONS_URL: String =
@@ -53,6 +63,10 @@ object EntitlementConfig {
     fun manageSubscriptionUrl(productId: String, packageName: String): String =
         "$MANAGE_SUBSCRIPTIONS_URL?sku=$productId&package=$packageName"
 
-    /** User-facing copy for the pre-launch degraded state. */
-    const val UNAVAILABLE_COPY: String = "Premium activates at Play launch"
+    /**
+     * User-facing copy when Play cannot supply the product catalogue
+     * (offline, Play unavailable, or products not yet active). This is
+     * a transient store state with a retry — never a launch promise.
+     */
+    const val UNAVAILABLE_COPY: String = "Premium plans could not be loaded"
 }

@@ -1,6 +1,7 @@
 package com.kriyabreathing.app.billing
 
 import android.content.Context
+import com.kriyabreathing.app.BuildConfig
 import com.kriyabreathing.app.data.PremiumGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -24,9 +25,30 @@ import kotlinx.coroutines.launch
  */
 object PremiumAccess {
 
-    /** Synchronous premium check from the on-device cache. */
+    /**
+     * Synchronous premium check from the on-device cache.
+     *
+     * Debug builds only: a developer/reviewer preview flag (set from
+     * Settings in debug builds) also counts as premium so Premium
+     * screens can be exercised and screenshot-tested without Play
+     * products. [BuildConfig.DEBUG] is false in every release build,
+     * so a shipped build can never honour this flag — production
+     * Premium comes only from Play purchases (licence testers use
+     * Play test purchases; see launch/REVIEWER-ACCESS.md).
+     */
     fun isPremium(context: Context): Boolean =
-        EntitlementCache.read(context).isPremium
+        EntitlementCache.read(context).isPremium || debugPreviewEnabled(context)
+
+    /** True only in debug builds with the preview flag set. */
+    fun debugPreviewEnabled(context: Context): Boolean =
+        BuildConfig.DEBUG && EntitlementCache.debugPreview(context)
+
+    /** Debug-only preview toggle (no-op in release builds). */
+    fun setDebugPreview(context: Context, on: Boolean) {
+        if (!BuildConfig.DEBUG) return
+        EntitlementCache.setDebugPreview(context, on)
+        PremiumGate.premiumUnlocked = isPremium(context)
+    }
 
     /** Pushes the cached entitlement into PremiumGate (call pre-composition). */
     fun syncPremiumGate(context: Context) {
@@ -69,7 +91,7 @@ object PremiumAccess {
         THEMED_SIT_PACKS,
         OFFLINE_TALK_DOWNLOADS,
         HINDI_VOICE_PACK,
-        MONTHLY_KRIYA_DROPS
+        SACRED_CALENDAR_DEPTH
     }
 
     fun techniqueRequiresPremium(techniqueId: String, isPremium: Boolean): Boolean =
