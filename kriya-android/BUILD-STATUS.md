@@ -392,3 +392,90 @@ run #4 log, fix the named error, push, run #5 verifies.
   regenerated: `push-list-v030-a01..a06.txt` (132 files) +
   `push-list-v030-b01.txt` (checksums), 133 total, verified 0
   mismatches against the project.
+
+### v0.4.0 — Graphics overhaul + commercialization (2026-12-13)
+
+Manu's verdict: Babaji pictures "still way too AI slop graphics…
+2019 graphics"; "remove all the AI slop… make it more
+commercialized… we have to be guys who will actually able to sell
+this."
+
+**Slop audit** (`SLOP-AUDIT-V040.md`): every visual asset viewed and
+scored. Pre-overhaul: medallion/front/calm 3/10, Sat Kriya 3/10,
+Antar Naad 3/10, store icon 3/10, feature graphic 4/10, masks
+2–4/10. Cross-cutting: identity drift (≥4 different Babajis),
+plastic gold, malformed hands/feet, 414px softness, unfaithful
+masks.
+
+**Generation route closed:** text-to-image generation of new Babaji
+portraiture was refused by the media tool (2026-12-13); per the
+refusal's standing instruction it was not retried or routed around.
+Pivot: restoration-and-recomposition pipeline
+(`artwork-v040/build_artwork.py`) — the most natural existing
+source (fusion hero) segmented and recomposed as a 1600px temple
+medallion with a code-drawn lotus halo; poses re-treated as
+antique-brass duotones on temple grounds (moon disc for Antar
+Naad); faithful silhouette masks regenerated; anchors re-measured
+(FRONT crown 0.157, nose 0.251, heart 0.497/0.470, navel 0.624,
+fillBase 0.860); Manu's uploaded medallion restored as
+`art_classic` and surfaced in Settings ("The classic medallion").
+
+**Slop panel (5 judges × 3 rounds):**
+- Round 1: J1 3.5, J2 3.8, J3 3.0, J4 4.5, J5 4.5 → **avg 3.86**
+- Round 2 (lotus halo, calm/peak split, icon crop, seamless
+  frames): J1 5.0, J2 4.5, J3 5.0, J4 4.9, J5 4.9 → **avg 4.86**
+- Round 3 (full-figure icon, feature text clear, tofu fixed,
+  library hands uncropped, Antar Naad tabs removed): J1 5.6,
+  J3 5.0, J5 5.0 → **avg 5.2**. Judges converged on legitimizing
+  the gold backdrop sheet as a deliberate prabhavali arch —
+  applied (pointed aureole arch + gold border, sheet darkened
+  inside it, left tab removed) plus paywall text-overflow fix;
+  final verification judge scores in the delivery report.
+- Honest ceiling: the panel's ≥9 target was NOT reached. The
+  restoration ceiling is the source material itself — identity
+  drift between the photoreal hero and the two illustrated poses,
+  and source-level hand/face detail, cannot be fixed without
+  regeneration (refused) or commissioned artwork. Three attempts
+  to excise the gold backdrop sheet behind the hero each damaged
+  hair/shoulders worse (documented in the pipeline). Recommended
+  next step: commission one consistent photoreal master set, or
+  Manu-approved generation route.
+
+**Commercialization:** temple-door paywall (arched `art_peak` hero,
+benefit art strip, explicit trial terms; prices remain
+Play-sourced only); final 512 icon + 1024×500 feature graphic;
+5 screenshot marketing frames from real artwork/copy (no emulator
+available — device captures still required at submission);
+onboarding trust line + larger medallion; adaptive launcher icon
+from new art + legacy mipmaps; temple-dark splash (values-v31);
+widget medallion; share-card ring aligned; listing final pass
+(benefit-led short description, v0.4.0 what's-new).
+
+**CI fix (runs #68–#86):** workflow Gradle pin fixed to 8.11.1 by
+parent; run #86's 49/49 test failures root-caused to the org.json
+classpath-sort hack snapshotting the test classpath at
+configuration time (app classes missing on clean builds). Fixed
+with execution-time reorder (`doFirst`) in `app/build.gradle.kts`;
+`gradle/wrapper/gradle-wrapper.properties` added (8.11.1).
+Verified clean-environment: 78/78 PASS.
+
+**Build verification:**
+- Unit tests **78/78 PASS**, `lintRelease` clean,
+  `:app:assembleRelease` BUILD SUCCESSFUL.
+- Signed APK: `~/workspace/your_files/kriya-breathing/KriyaBreathing-v0.4.0.apk`
+  (83,082,139 bytes; SHA-256
+  `632a3d5abd69aa21e3b80fc949f6a5d8cddf809ae602929991a0cab3ddb6014a`;
+  versionCode 5, versionName 0.4.0, targetSdk 36; apksigner OK,
+  cert SHA-256 a1214b61… same key as v0.2.0/v0.3.0 — installs as
+  update).
+- Note: the shared local Gradle home
+  (`~/workspace/android-toolchain/gradle-home`) has a corrupted
+  worker cache (test executors die with resultProcessor NPE);
+  builds used the clean `~/workspace/kriya-clean-ci/.guh` home.
+  CI (fresh env) is unaffected.
+- Web mirror: new portrait in assets-data.js, icons refreshed,
+  SW cache `kriya-breathing-v12`.
+- Staging synced; push lists `push-list-v040-a01..a03.txt`
+  (33 files) + web `push-list-v040-01.txt`; notes in
+  `PUSH-NOTES-v040.md`. Store-asset PNGs stay local for Play
+  Console. Not pushed (parent handles).
