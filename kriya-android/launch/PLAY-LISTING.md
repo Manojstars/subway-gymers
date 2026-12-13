@@ -1,4 +1,4 @@
-# Play Store Listing — Kriya Breathing (draft for Manu's approval)
+# Play Store Listing — Kriya Breathing (final pass v0.4.0, 2026-12-13)
 
 All copy respects the panel rules: free tier genuinely complete, no
 medical claims, initiation boundary stated plainly, no guru-imitation
@@ -12,7 +12,7 @@ Alternatives if Manu prefers: `Kriya Breathing — Pranayama` (27),
 the two strongest search intents (kriya + meditation).
 
 ## Short description (≤80 chars)
-`Kriya yoga & pranayama with a silent meditation timer. Daily sitting free.` *(75 chars)*
+`Babaji breathes with you — guided Kriya, pranayama & a free daily sitting.` *(76 chars)*
 
 ## Full description (≤4,000 chars)
 
@@ -82,8 +82,9 @@ health professional with any concerns.
 testimonial lines only once real reviews exist.)*
 
 ## Feature bullets (for the listing's "What's new" / promo text)
-- Babaji breathes with you — the golden figure now breathes in
-  time with your session
+- New in v0.4.0: a restored golden portrait of Kriyaba — the
+  breathing figure, medallion, icon and every screen reborn in
+  temple light; Babaji breathes with you, in time with your session
 - Premium: annual ₹1,999 (7-day trial for new subscribers),
   monthly ₹299, Founding Lifetime ₹4,999 for the first 500 members
 - Learn Stages 2–4, the full kriya library, talks with transcripts,

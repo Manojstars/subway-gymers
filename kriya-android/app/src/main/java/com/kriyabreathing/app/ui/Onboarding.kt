@@ -68,7 +68,7 @@ fun OnboardingScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(28.dp))
-        Medallion(sizeDp = 150, breathing = true)
+        Medallion(sizeDp = 184, breathing = true)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(3) { i ->
@@ -91,6 +91,12 @@ fun OnboardingScreen(
                 Text(
                     "Babaji breathes with you, breath by breath. What brings you to the cushion?",
                     fontSize = 15.sp, color = KriyaColors.BodyBrown, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Text(
+                    "No account needed · Your diary stays on this phone · Free daily sitting, forever",
+                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp)
                 )
                 goals.forEach { (label, hint) ->

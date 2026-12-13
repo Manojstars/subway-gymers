@@ -86,11 +86,13 @@ object ShareCards {
             canvas.clipPath(clip)
             canvas.drawBitmap(art, null, dst, Paint(Paint.ANTI_ALIAS_FLAG))
             canvas.restore()
+            // v0.4.0 artwork carries its own engraved ring at 0.485 of
+            // the square; draw on that radius so the two read as one.
             val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE; strokeWidth = 8f
+                style = Paint.Style.STROKE; strokeWidth = 6f
                 color = android.graphics.Color.rgb(240, 192, 74)
             }
-            canvas.drawCircle(w / 2f, 430f, r, ring)
+            canvas.drawCircle(w / 2f, 430f, r * 0.97f, ring)
         }
         // Blessing text, wrapped.
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

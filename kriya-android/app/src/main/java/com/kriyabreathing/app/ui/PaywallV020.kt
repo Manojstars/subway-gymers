@@ -123,21 +123,25 @@ fun PaywallV020Screen(
             androidx.compose.material3.Icon(KriyaIcons.Back, contentDescription = null, tint = KriyaColors.BodyBrown)
         }
 
-        // Kriyaba darshan header (medallion, presented as a medallion).
+        // Temple-door hero: Kriyaba at the peak of the breath, framed as
+        // an archway — the door Premium opens, never a gate on the free path.
+        val archShape = RoundedCornerShape(
+            topStart = 110.dp, topEnd = 110.dp, bottomStart = 18.dp, bottomEnd = 18.dp
+        )
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Image(
-                painter = painterResource(R.drawable.art_front),
-                contentDescription = "Kriyaba, seated in meditation",
+                painter = painterResource(R.drawable.art_peak),
+                contentDescription = "Kriyaba, seated in meditation at the peak of the breath",
                 modifier = Modifier
-                    .size(150.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, KriyaColors.GoldIcon, CircleShape),
+                    .size(width = 230.dp, height = 230.dp)
+                    .clip(archShape)
+                    .border(2.dp, KriyaColors.GoldIcon, archShape),
                 contentScale = ContentScale.Crop
             )
         }
         Text(
-            "Kriya Breathing Premium",
-            fontSize = 26.sp,
+            "Walk the full path",
+            fontSize = 28.sp,
             fontWeight = FontWeight.SemiBold,
             color = KriyaColors.HeadingBrown,
             textAlign = TextAlign.Center,
@@ -146,7 +150,7 @@ fun PaywallV020Screen(
                 .padding(top = 16.dp)
         )
         Text(
-            "Depth for the path you already walk.",
+            "Kriya Breathing Premium — depth for the path you already walk.",
             fontSize = 15.sp,
             color = KriyaColors.Ochre,
             textAlign = TextAlign.Center,
@@ -185,6 +189,7 @@ fun PaywallV020Screen(
                 onDone = onBack
             )
         } else {
+            BenefitArtStrip()
             FeatureList()
 
             Spacer(Modifier.height(20.dp))
@@ -277,6 +282,47 @@ fun PaywallV020Screen(
 }
 
 // ---------------------------------------------------------------- sections
+
+/** The three artwork worlds Premium deepens — shown, not just listed. */
+@Composable
+private fun BenefitArtStrip() {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        listOf(
+            R.drawable.art_front to "Every kriya, guided",
+            R.drawable.art_satkriya to "Sat Kriya & levels",
+            R.drawable.art_antarnaad to "Antar Naad journeys"
+        ).forEach { (res, label) ->
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(res),
+                    contentDescription = label,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(104.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(1.dp, KriyaColors.GoldIcon, RoundedCornerShape(14.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                Text(
+                    label,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = KriyaColors.BodyBrown,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 5.dp)
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun FeatureList() {
@@ -474,6 +520,19 @@ private fun PurchaseButton(
             Spacer(Modifier.size(10.dp))
         }
         Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (selected.kind == PlanKind.ANNUAL && selected.trialNote != null) {
+        Text(
+            "7 days free. Cancel in Google Play before the trial ends and " +
+                "you pay nothing; otherwise the annual price begins on day 8.",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = KriyaColors.Ochre,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        )
     }
     Text(
         "Payment is handled by Google Play. Cancel anytime in Play — " +

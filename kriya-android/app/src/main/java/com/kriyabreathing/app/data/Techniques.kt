@@ -29,23 +29,24 @@ data class Anchors(
 )
 
 fun anchorsFor(art: Artwork): Anchors = when (art) {
-    // Measured on Manu's square medallion artwork (2026-12-11):
-    // crown of the head ~0.10, face/nose ~0.22, heart centre ~0.48,
-    // navel ~0.635, lotus-cloth base ~0.93.
+    // Re-measured on the v0.4.0 artwork (2026-12-13) with overlay
+    // verification (artwork-v040/final/debug_*_anchors.png):
+    // FRONT re-measured 2026-12-13 after panel-iteration artwork:
+    // crown 0.157, nose 0.251, heart-light 0.470, navel 0.624.
     Artwork.FRONT -> Anchors(
-        navel = 0.50f to 0.635f, heart = 0.50f to 0.480f, crown = 0.50f to 0.100f,
-        nose = 0.50f to 0.220f,
-        fillBase = 0.930f, fillTop = 0.380f
+        navel = 0.50f to 0.624f, heart = 0.497f to 0.470f, crown = 0.50f to 0.157f,
+        nose = 0.50f to 0.251f,
+        fillBase = 0.860f, fillTop = 0.370f
     )
     Artwork.SATKRIYA -> Anchors(
-        navel = 0.50f to 0.628f, heart = 0.50f to 0.508f, crown = 0.50f to 0.045f,
-        nose = 0.50f to 0.160f,
-        fillBase = 0.955f, fillTop = 0.455f
+        navel = 0.50f to 0.648f, heart = 0.50f to 0.505f, crown = 0.50f to 0.057f,
+        nose = 0.50f to 0.367f,
+        fillBase = 0.940f, fillTop = 0.430f
     )
     Artwork.ANTARNAAD -> Anchors(
-        navel = 0.50f to 0.685f, heart = 0.50f to 0.543f, crown = 0.50f to 0.255f,
-        nose = 0.50f to 0.340f,
-        fillBase = 0.925f, fillTop = 0.495f
+        navel = 0.50f to 0.620f, heart = 0.50f to 0.500f, crown = 0.50f to 0.275f,
+        nose = 0.50f to 0.345f,
+        fillBase = 0.812f, fillTop = 0.440f
     )
 }
 

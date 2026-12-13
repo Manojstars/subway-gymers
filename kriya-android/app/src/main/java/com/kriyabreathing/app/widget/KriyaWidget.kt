@@ -14,8 +14,12 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.layout.Column
+import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.size
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -24,6 +28,7 @@ import androidx.glance.text.FontStyle
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import com.kriyabreathing.app.R
 import com.kriyabreathing.app.data.Quotes
 import com.kriyabreathing.app.data.SitTogether
 import com.kriyabreathing.app.platform.DeepLinks
@@ -58,10 +63,18 @@ private fun WidgetContent(quoteText: String, sitLabel: String, countdown: String
         verticalAlignment = Alignment.Top,
         horizontalAlignment = Alignment.Start
     ) {
-        Text(
-            text = "Kriya Breathing",
-            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                provider = ImageProvider(R.drawable.art_front),
+                contentDescription = "Kriyaba medallion",
+                modifier = GlanceModifier.size(40.dp)
+            )
+            Spacer(GlanceModifier.size(8.dp))
+            Text(
+                text = "Kriya Breathing",
+                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            )
+        }
         Spacer(GlanceModifier.height(6.dp))
         Text(
             text = quoteText,

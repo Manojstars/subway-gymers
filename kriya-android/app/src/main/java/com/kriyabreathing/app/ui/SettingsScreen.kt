@@ -2,6 +2,7 @@ package com.kriyabreathing.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -32,7 +34,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -333,6 +338,39 @@ fun SettingsScreen(
                     checked = debugPreviewOn,
                     onCheckedChange = onToggleDebugPreview
                 )
+            }
+        }
+
+        // The classic medallion: the face Kriyaba first wore in this app,
+        // kept here in honour of the original darshan (v0.4.0 artwork pass).
+        SectionTitle("The classic medallion")
+        SettingsCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(R.drawable.art_classic),
+                    contentDescription = "The classic medallion portrait of Kriyaba",
+                    modifier = Modifier
+                        .size(84.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, KriyaColors.GoldIcon, CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(
+                        "Kriyaba, as first seen",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KriyaColors.HeadingBrown
+                    )
+                    Text(
+                        "The medallion that began Kriya Breathing. The breathing " +
+                            "figure now wears a restored portrait; this classic " +
+                            "darshan remains here, unchanged in spirit.",
+                        fontSize = 13.sp,
+                        color = KriyaColors.BodyBrown,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
 

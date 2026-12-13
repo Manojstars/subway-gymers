@@ -13,8 +13,8 @@ android {
         applicationId = "com.kriyabreathing.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.4.0"
     }
 
     // Release signing uses ONE stable key (see RELEASE_SIGNING.md).
@@ -79,11 +79,19 @@ android {
             // against a working parser (on-device the framework
             // org.json is used and behaves the same).
             all {
-                it.classpath = files(
-                    it.classpath.files.sortedBy { f ->
-                        if (f.name.startsWith("json-")) 0 else 1
-                    }
-                )
+                // Reorder at EXECUTION time: assigning classpath during
+                // configuration snapshots it before AGP adds the app
+                // classes, which made every unit test fail with
+                // NoClassDefFoundError on clean (CI) builds — CI run #86
+                // (49/49 failed); warm local builds masked it. Fixed
+                // 2026-12-13, verified 78/78 on a clean-environment run.
+                it.doFirst {
+                    it.classpath = files(
+                        it.classpath.files.sortedBy { f ->
+                            if (f.name.startsWith("json-")) 0 else 1
+                        }
+                    )
+                }
             }
         }
     }
