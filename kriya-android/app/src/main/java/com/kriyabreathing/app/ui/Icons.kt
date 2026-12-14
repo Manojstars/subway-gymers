@@ -90,6 +90,7 @@ object KriyaIcons {
 
     val Back: ImageVector = icon("back") { line("M15 5 L8 12 L15 19") }
     val Forward: ImageVector = icon("forward") { line("M9 5 L16 12 L9 19") }
+    val Breathe: ImageVector = icon("breathe") { line("M12 4 a8 8 0 1 1 0 16 a8 8 0 1 1 0 -16 M7 12 C9 9.5 11 9.5 12 12 C13 14.5 15 14.5 17 12 M12 8.5 a3.5 3.5 0 1 1 0 7 a3.5 3.5 0 1 1 0 -7") }
     val Home: ImageVector = icon("home") { line("M4 11 L12 4 L20 11 M6 9.5 V20 H18 V9.5 M10 20 V14 H14 V20") }
     val Library: ImageVector = icon("library") { line("M5 4 H9 V20 H5 Z M11 4 H15 V20 H11 Z M17.5 5 L20.5 6 L17 19.5 L14.5 18.5 Z") }
     val Learn: ImageVector = icon("learn") { line("M12 5 C9 3.5 6 3.5 4 4.5 V19 C6 18 9 18 12 19.5 C15 18 18 18 20 19 V4.5 C18 3.5 15 3.5 12 5 Z M12 5 V19.5") }

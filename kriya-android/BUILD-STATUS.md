@@ -523,3 +523,83 @@ button / screen off → session continues (foreground service, by
 design) with Pause/End in the notification. Swipe from recents →
 everything stops terminally, nothing restarts. Force-stop →
 process killed by Android; service does not resurrect.
+
+## v0.5.0 — Navigation + onboarding redesign (2026-12-14)
+
+Manu's direction: before choosing what to do, the app asks who you
+are — after optional Google login, "what shall we call you", your
+age, stored — then loads into three sections: Breathe, Learn,
+Connect. Design brief: `DESIGN-BRIEF-V050.md`.
+
+**Welcome flow** (`ui/WelcomeFlow.kt`, replaces the v0.2.0
+choice-first onboarding; `Onboarding.kt` tombstoned): breathing
+medallion → Sign in with Google (primary) / Continue without
+account (honest: practice fully free either way) → "What shall
+Kriyaba call you?" (prefilled from Google, editable, Prefer-not-
+to-say path) → age **band** picker (Under 18 / 18–24 … 65+ /
+Prefer not to say; "a range, never your birth date") → Under-18
+DPDP notice step → "What brings you to Kriya?" (Calm mind /
+Deeper meditation / Learn the path / Daily discipline, skippable)
+→ "Welcome, {name}" → Breathe.
+
+**Profile** (`data/Profile.kt`, `Prefs.profile`): name, age band,
+intention, Google sub seam; stored as TokenVault ciphertext
+(AES-256-GCM) in DataStore; editable in Settings → Profile;
+erased by account deletion / delete-all-data. Returning users
+skip the flow; v0.4.x users see it once as migration (prefilled
+from Google profile; practice history untouched).
+Personalization: time-of-day greeting with name; Today's Sitting
+fallback + Breathe shelf order follow intention; 55+ and under-18
+profiles get gentler defaults (Energizing last, caution practices
+last, shorter default sits).
+
+**Age/DPDP handling:** under-18 band → account sign-in and
+Premium purchase closed with guardian-consent copy (welcome,
+Account screen, paywall all show the notice; signing in then
+declaring under-18 signs the device out); free practice fully
+available; nothing stored beyond local preferences. No fake
+consent flow. Privacy policy + Data Safety draft updated.
+
+**Three-section IA** (bottom nav: Breathe · Learn · Connect;
+Settings/Profile via header name chip on every section):
+- Breathe: greeting + Today's Sitting, quote, adaptive plan,
+  techniques by shelf (Foundations / Energizing / Deepening /
+  Stillness, intention-ordered), Sit in Silence, Sadhana
+  routines, 40-Day Sankalpa, initiation-only info entries.
+- Learn: path Stages 1–4, Teachings talks, Ask the KB, Sacred
+  Calendar, Posture & preparation classes.
+- Connect (new `ui/ConnectScreens.kt`): Sit Together (next-sit
+  countdown), Satsang Library, Spiritual Diary + Reflect,
+  Your Journey (7-day average + weekly view), presence
+  reminders, share today's blessing.
+- Global: session player, completion chain, paywall, settings,
+  account — reachable from all sections. Deep links remapped
+  (old actions still land correctly; new open_breathe/learn/
+  connect), widget → Breathe, shortcuts gain Learn + Connect.
+  `IaMap` + `IaMappingTest` assert every route is mapped —
+  nothing from v0.4.0 was dropped.
+
+**Verification:** unit tests **107/107 PASS** (19 new:
+ProfileLogicTest 16 — codec, migration decisions, age gate,
+greeting, ordering; IaMappingTest 3), `lintRelease` clean (Hindi
+translations added for new strings), `:app:assembleRelease`
+BUILD SUCCESSFUL. Clean-environment run (fresh Gradle home; the
+sandbox's local-maven mirror init script only substitutes for
+blocked network — the v0.4.0 classpath fix lives in
+build.gradle.kts, so CI behaviour is proven). Signed APK:
+`~/workspace/your_files/kriya-breathing/KriyaBreathing-v0.5.0.apk`
+(83,102,619 bytes; SHA-256
+`c31d2d42c52e1fcec763734b66930a04799aa7803e25f2a588f6884df4e39089`;
+versionCode 7, versionName 0.5.0 — code 7 because v0.4.1 took 6;
+targetSdk 36; apksigner OK, cert a1214b61… same key — installs
+as update).
+
+**Web mirror:** same welcome flow (localStorage profile) +
+Breathe/Learn/Connect nav + hash routes (old hashes remapped);
+SW cache `kriya-breathing-v13`; node --check clean; 75-check
+logic harness green. Push list `push-list-v050-01.txt`.
+
+**Staging:** Android `push-list-v050-a01.txt` (26 files),
+notes in `PUSH-NOTES-v050.md`. Not pushed (parent handles).
+Manu-side items unchanged: phone test, OAuth publish, Play
+Console, voice licence, keystore backup, artwork decision.

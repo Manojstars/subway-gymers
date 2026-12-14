@@ -81,7 +81,7 @@ private fun WidgetContent(quoteText: String, sitLabel: String, countdown: String
             maxLines = 4,
             style = TextStyle(fontSize = 13.sp, fontStyle = FontStyle.Italic),
             modifier = GlanceModifier.fillMaxWidth()
-                .clickable(actionStartActivity(DeepLinks.intent(context, DeepLinks.ACTION_HOME)))
+                .clickable(actionStartActivity(DeepLinks.intent(context, DeepLinks.ACTION_BREATHE)))
         )
         Spacer(GlanceModifier.height(10.dp))
         Text(

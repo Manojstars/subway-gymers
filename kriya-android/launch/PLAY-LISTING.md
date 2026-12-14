@@ -1,4 +1,4 @@
-# Play Store Listing — Kriya Breathing (final pass v0.4.0, 2026-12-13)
+# Play Store Listing — Kriya Breathing (final pass v0.5.0, 2026-12-14)
 
 All copy respects the panel rules: free tier genuinely complete, no
 medical claims, initiation boundary stated plainly, no guru-imitation
@@ -82,6 +82,12 @@ health professional with any concerns.
 testimonial lines only once real reviews exist.)*
 
 ## Feature bullets (for the listing's "What's new" / promo text)
+- New in v0.5.0: Kriyaba greets you by name. A gentle welcome asks
+  what to call you, your age range, and what brings you to Kriya —
+  then the app opens into three calm sections: Breathe (your daily
+  sitting and every guided kriya), Learn (the path, talks, the
+  Sacred Calendar), and Connect (sit together, your diary, your
+  journey). Your profile stays on your phone, always.
 - New in v0.4.0: a restored golden portrait of Kriyaba — the
   breathing figure, medallion, icon and every screen reborn in
   temple light; Babaji breathes with you, in time with your session

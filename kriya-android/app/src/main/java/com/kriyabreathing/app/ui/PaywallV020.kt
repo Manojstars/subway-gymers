@@ -77,8 +77,40 @@ import com.kriyabreathing.app.billing.PremiumAccess
 fun PaywallV020Screen(
     onBack: () -> Unit,
     billingManager: BillingManager? = null,
-    onPremiumUnlocked: () -> Unit = {}
+    onPremiumUnlocked: () -> Unit = {},
+    under18Restricted: Boolean = false
 ) {
+    if (under18Restricted) {
+        // DPDP: Premium purchase needs a parent or guardian's
+        // consent for under-18 practitioners. Free practice is
+        // complete; no purchase surface is shown.
+        Column(
+            Modifier.fillMaxSize().background(KriyaColors.Cream)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(40.dp))
+            Medallion(sizeDp = 160, breathing = true)
+            Text(
+                "Premium needs a guardian", fontFamily = KriyaFonts.Display,
+                fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
+                color = KriyaColors.HeadingBrown, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 18.dp)
+            )
+            Text(
+                "For practitioners under 18, Premium and accounts need a parent or " +
+                    "guardian's consent under India's DPDP Act. Your free practice is " +
+                    "complete — every daily sitting, the Foundations path, and your diary " +
+                    "are yours. When a guardian is with you, they can help you open Premium.",
+                fontSize = 15.sp, color = KriyaColors.BodyBrown,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp)
+            )
+            Spacer(Modifier.height(24.dp))
+            GoldPrimaryButton("Back to practice") { onBack() }
+            Spacer(Modifier.height(24.dp))
+        }
+        return
+    }
     val context = LocalContext.current
     val activity = context as? Activity
     val billingState: BillingState = rememberBillingState(billingManager)

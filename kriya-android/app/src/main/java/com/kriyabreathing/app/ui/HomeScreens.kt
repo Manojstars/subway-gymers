@@ -90,7 +90,8 @@ fun todaysSitting(
     weekDays: List<DayStat>,
     userRoutines: List<SavedRoutine>,
     completedLessons: Set<String>,
-    onboardingDone: Boolean
+    onboardingDone: Boolean,
+    profile: com.kriyabreathing.app.data.UserProfile? = null
 ): TodaysSitting {
     if (!onboardingDone || totalSessions == 0) {
         return TodaysSitting(
@@ -137,14 +138,25 @@ fun todaysSitting(
             "Open today's lesson", "", 0, isLesson = true
         )
     }
+    val (pickId, pickMinutes) = com.kriyabreathing.app.data.ProfileLogic.intentionPick(profile)
+    val pick = runCatching { Techniques.byIdOrSilence(pickId) }.getOrNull()
     return TodaysSitting(
-        "Today's sitting", "Hong-Sau — let the breath learn you again.",
-        "Begin today's sit", "hong_sau", 5
+        "Today's sitting",
+        when (profile?.intention) {
+            com.kriyabreathing.app.data.Intention.CALM_MIND -> "Sitali — cool the mind, soften the breath."
+            com.kriyabreathing.app.data.Intention.DEEPER_MEDITATION -> "Hong-Sau, longer — let the breath learn you deeply."
+            com.kriyabreathing.app.data.Intention.LEARN_PATH -> "Hong-Sau — the foundation of the path."
+            com.kriyabreathing.app.data.Intention.DAILY_DISCIPLINE -> "Eight Stroke — today's steady offering."
+            null -> "Hong-Sau — let the breath learn you again."
+        },
+        "Begin today's sit", pick?.id ?: "hong_sau", pickMinutes
     )
 }
 
 @Composable
-fun HomeScreen(
+fun BreatheScreen(
+    profile: com.kriyabreathing.app.data.UserProfile? = null,
+    onProfile: () -> Unit = {},
     totalSessions: Int,
     totalMinutes: Int,
     onTechnique: (Technique) -> Unit,
@@ -174,8 +186,16 @@ fun HomeScreen(
     goalOverride: String? = null
 ) {
     val context = LocalContext.current
-    val today = remember(totalSessions, weekDays, userRoutines, completedLessons, onboardingDone) {
-        todaysSitting(totalSessions, weekDays, userRoutines, completedLessons, onboardingDone)
+    val today = remember(totalSessions, weekDays, userRoutines, completedLessons, onboardingDone, profile) {
+        todaysSitting(totalSessions, weekDays, userRoutines, completedLessons, onboardingDone, profile)
+    }
+    val greeting = remember(profile) {
+        com.kriyabreathing.app.data.ProfileLogic.greeting(java.time.LocalTime.now().hour, profile)
+    }
+    val orderedGuided = remember(profile) {
+        com.kriyabreathing.app.data.ProfileLogic.categoryOrder(profile).flatMap { category ->
+            com.kriyabreathing.app.data.ProfileLogic.orderedTechniques(Techniques.guided, category, profile)
+        }
     }
     val goal = goalOverride ?: remember { UiPrefs.goal(context) }
 
@@ -183,31 +203,22 @@ fun HomeScreen(
         Modifier.fillMaxSize().background(KriyaColors.Cream)
             .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.End
-        ) {
-            IconButton(
-                onClick = onSettings,
-                modifier = Modifier.semantics { contentDescription = "Settings and about" }
-            ) {
-                Icon(KriyaIcons.Settings, contentDescription = null, tint = KriyaColors.BodyBrown)
-            }
-        }
+        SectionHeader(
+            title = "Breathe",
+            subtitle = greeting,
+            profileName = profile?.displayName.orEmpty(),
+            onProfile = onProfile
+        )
 
         // ---- The medallion, presented as a medallion ----
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Medallion(sizeDp = 186, breathing = true)
         }
         Text(
-            "Kriya Breathing", fontFamily = KriyaFonts.Display, fontSize = 30.sp,
+            "Babaji breathes with you.",
+            fontFamily = KriyaFonts.Display, fontSize = 22.sp,
             fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-        )
-        Text(
-            "Learn the ways of Kriyaba — Babaji breathes with you.",
-            fontSize = 14.sp, color = KriyaColors.SecondaryBrown, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
         )
         if (totalSessions > 0) {
             Text(
@@ -266,8 +277,6 @@ fun HomeScreen(
         }
 
         QuoteCard(quote)
-        CalendarStrip(onCalendar)
-        if (totalSessions > 0) WeeklyView(weekDays)
         AdaptivePlanCard(goal, weekDays, onPlan, completedLessons)
 
         // ---- Sit now shelf: artwork tiles, horizontally browsable ----
@@ -280,7 +289,7 @@ fun HomeScreen(
             Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(Techniques.guided) { t ->
+            items(orderedGuided) { t ->
                 val locked = PremiumGate.isLocked(t) && !(t.id == "sat_kriya" && !UiPrefs.satKriyaTasteUsed(context))
                 Card(
                     modifier = Modifier.width(148.dp).clickable { if (locked) onPaywall() else onTechnique(t) },
@@ -318,16 +327,6 @@ fun HomeScreen(
                 Modifier.weight(1f)
             ) { onSilence() }
             DeepenTile(
-                KriyaIcons.People, "Sit Together", "Sun dawn · Wed evening",
-                Modifier.weight(1f)
-            ) { onSitTogether() }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DeepenTile(
-                KriyaIcons.Library, "Satsang Library", "Every sitting & talk",
-                Modifier.weight(1f)
-            ) { onLibrary() }
-            DeepenTile(
                 KriyaIcons.Path, "Sadhana routines", "Morning & evening arcs",
                 Modifier.weight(1f)
             ) { onRoutines() }
@@ -338,19 +337,9 @@ fun HomeScreen(
                 Modifier.weight(1f)
             ) { onSankalpa() }
             DeepenTile(
-                KriyaIcons.Question, "Ask the library", "Cited answers",
+                KriyaIcons.Sunrise, "Your plan", "A path that adapts to you",
                 Modifier.weight(1f)
-            ) { onAskKb() }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DeepenTile(
-                KriyaIcons.Bell, "Presence", "Gentle reminders",
-                Modifier.weight(1f)
-            ) { onPresence() }
-            DeepenTile(
-                KriyaIcons.Chart, "Your journey", "Offerings & weeks",
-                Modifier.weight(1f)
-            ) { onStats() }
+            ) { onPlan() }
         }
 
         // ---- Premium temple-door strip ----
@@ -369,27 +358,30 @@ fun HomeScreen(
             }
         }
 
-        // ---- All kriyas by tradition ----
-        for (section in Section.entries) {
-            SectionTitle(section.title)
+        // ---- All kriyas by Breathe shelf (v0.5.0 IA) ----
+        for (category in com.kriyabreathing.app.data.ProfileLogic.categoryOrder(profile)) {
+            SectionTitle(category.title)
             Text(
-                when (section) {
-                    Section.KUNDALINI -> "Guided kriyas from the Kundalini tradition, easiest first."
-                    Section.YOGANANDA -> "One guided technique — the rest are taught by a teacher, and honoured here."
-                    Section.SATYANANDA -> "Preparations and awareness kriyas from the Satyananda tradition."
-                    Section.CLASSICAL -> "Classical breath and gaze practices, kept gentle and safe."
-                    Section.LAHIRI -> "Practices from Lahiri Mahasaya's householder tradition."
-                },
+                category.subtitle,
                 fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
-            Techniques.guided.filter { it.section == section }.forEach { t ->
-                TechniqueRow(t, onTechnique, onPaywall)
-            }
-            if (section == Section.YOGANANDA) {
-                Techniques.infoEntries.forEach { e -> InfoRow(e, onInfo) }
+            com.kriyabreathing.app.data.ProfileLogic
+                .orderedTechniques(Techniques.guided, category, profile)
+                .forEach { t -> TechniqueRow(t, onTechnique, onPaywall) }
+            if (category == com.kriyabreathing.app.data.BreatheCategory.STILLNESS) {
+                TechniqueRow(Techniques.silence, { onSilence() }, onPaywall)
             }
         }
+
+        // ---- Initiation-only practices: honoured, taught by a teacher ----
+        SectionTitle("Learned from a teacher")
+        Text(
+            "These practices are transmitted by a teacher, never assembled from an app. Read what they are, and how to learn them properly.",
+            fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        Techniques.infoEntries.forEach { e -> InfoRow(e, onInfo) }
 
         Spacer(Modifier.height(18.dp))
         Text(

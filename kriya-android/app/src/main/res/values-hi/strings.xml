@@ -3,6 +3,8 @@
     <string name="app_name">Kriya Breathing</string>
     <string name="tab_home">होम</string>
     <string name="tab_library">पुस्तकालय</string>
+    <string name="tab_breathe">श्वास</string>
+    <string name="tab_connect">जुड़ें</string>
     <string name="tab_learn">सीखें</string>
     <string name="tab_diary">डायरी</string>
     <string name="notification_rationale_title">सूचनाएँ अनुमति दें?</string>
@@ -47,6 +49,10 @@
     <string name="shortcut_hongsau_long">3-मिनट की Hong-Sau बैठक शुरू करें</string>
     <string name="shortcut_silence_short">मौन में बैठें</string>
     <string name="shortcut_silence_long">कटोरे के साथ मौन में बैठें</string>
+    <string name="shortcut_learn_short">सीखें</string>
+    <string name="shortcut_learn_long">सीखने का मार्ग जारी रखें</string>
+    <string name="shortcut_connect_short">जुड़ें</string>
+    <string name="shortcut_connect_long">साथ बैठें और आपकी डायरी</string>
     <string name="shortcut_together_short">साथ बैठें</string>
     <string name="shortcut_together_long">अगली साझा बैठक देखें</string>
     <string name="account_title">खाता</string>

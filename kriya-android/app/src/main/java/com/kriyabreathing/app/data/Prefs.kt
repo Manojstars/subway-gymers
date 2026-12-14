@@ -290,6 +290,37 @@ class Prefs(private val context: Context) {
 
     // ============================================================ v0.2.0
 
+    // ------------------------------------------------------ Profile (v0.5.0)
+    /**
+     * Practitioner profile (name, age band, intention, Google sub),
+     * stored as TokenVault ciphertext (AES-256-GCM, Keystore key) —
+     * the same protection as the diary and the entitlement token.
+     * Undecryptable/absent reads as null; the welcome flow then runs.
+     */
+    val profile: Flow<UserProfile?> =
+        context.dataStore.data.map { prefs ->
+            val stored = prefs[PROFILE_V050] ?: return@map null
+            val plain = com.kriyabreathing.app.billing.TokenVault.decrypt(stored)
+                ?: return@map null
+            ProfileCodec.decode(plain)
+        }
+
+    suspend fun saveProfile(profile: UserProfile) {
+        val cipher = com.kriyabreathing.app.billing.TokenVault
+            .encrypt(ProfileCodec.encode(profile))
+        context.dataStore.edit { prefs ->
+            if (cipher != null) prefs[PROFILE_V050] = cipher
+            // The v0.5.0 welcome supersedes the v0.2.0 onboarding flag.
+            prefs[ONBOARDING_COMPLETE] = profile.welcomeComplete
+        }
+    }
+
+    /** Erases the profile (account deletion). Practice data is kept
+     *  unless delete-all-data is chosen. */
+    suspend fun clearProfile() {
+        context.dataStore.edit { it.remove(PROFILE_V050) }
+    }
+
     // --------------------------------------------------------- Onboarding
     val onboardingComplete: Flow<Boolean> =
         context.dataStore.data.map { it[ONBOARDING_COMPLETE] ?: false }
@@ -568,6 +599,8 @@ class Prefs(private val context: Context) {
         private val WINBACK_BODY = stringPreferencesKey("winback_body")
         private val INTROSPECTION_TITLE = stringPreferencesKey("introspection_title")
         private val INTROSPECTION_BODY = stringPreferencesKey("introspection_body")
+        // v0.5.0 — TokenVault ciphertext of the practitioner profile
+        private val PROFILE_V050 = stringPreferencesKey("profile_v050")
         private val PREMIUM_TIER = stringPreferencesKey("premium_tier")
         private val PREMIUM_EXPIRY_AT = longPreferencesKey("premium_expiry_at")
         private val PREMIUM_SOURCE = stringPreferencesKey("premium_source")

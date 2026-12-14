@@ -27,6 +27,10 @@ object DeepLinks {
     const val ACTION_SIT_TOGETHER = "open_sit_together"
     const val ACTION_DIARY = "open_diary"
     const val ACTION_SESSION = "open_session"
+    // v0.5.0 three-section IA (Breathe / Learn / Connect)
+    const val ACTION_BREATHE = "open_breathe"
+    const val ACTION_LEARN = "open_learn"
+    const val ACTION_CONNECT = "open_connect"
 
     fun intent(
         context: Context,

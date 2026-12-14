@@ -53,6 +53,13 @@ object DayLogMath {
         }
     }
 
+    /** Gentle 7-day rolling average of practice minutes per day. */
+    fun sevenDayAverageMinutes(days: List<DayStat>): Double {
+        val last7 = days.takeLast(7)
+        if (last7.isEmpty()) return 0.0
+        return last7.sumOf { it.minutes }.toDouble() / last7.size
+    }
+
     fun satOn(days: Map<String, DayStat>, date: LocalDate): Boolean =
         (days[date.toString()]?.sittings ?: 0) > 0
 

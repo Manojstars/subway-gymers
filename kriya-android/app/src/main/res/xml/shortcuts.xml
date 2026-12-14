@@ -51,4 +51,32 @@
         </intent>
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
+    <shortcut
+        android:shortcutId="learn_path"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_learn_short"
+        android:shortcutLongLabel="@string/shortcut_learn_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.kriyabreathing.app"
+            android:targetClass="com.kriyabreathing.app.MainActivity">
+            <extra android:name="open_action" android:value="open_learn" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="connect"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_connect_short"
+        android:shortcutLongLabel="@string/shortcut_connect_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.kriyabreathing.app"
+            android:targetClass="com.kriyabreathing.app.MainActivity">
+            <extra android:name="open_action" android:value="open_connect" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
 </shortcuts>

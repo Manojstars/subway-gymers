@@ -10,6 +10,17 @@ uploaded. No analytics, no ads SDKs; the cotax entitlement mirror
 is still off. Submit **Variant A** for the launch build; switch to
 **Variant B** in the same release that enables the cotax mirror.
 
+## v0.5.0 note — practitioner profile
+
+The welcome flow collects, **on-device only**: preferred name,
+age band (range, never date of birth), and practice intention.
+Stored encrypted (AES-256-GCM), never transmitted, never shared,
+excluded from backup. Play Data Safety: still "no data collected"
+in Play's sense (nothing leaves the device); declare the local
+profile under personal info only if Play's form requires local-only
+storage disclosure at submission time. Under-18 band: account and
+purchases disabled without parent/guardian consent (DPDP).
+
 ## What the app holds, and where
 
 | Data | Where it lives | Leaves device? |

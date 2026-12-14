@@ -62,7 +62,8 @@ fun AccountScreen(
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    under18Restricted: Boolean = false
 ) {
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
@@ -74,6 +75,28 @@ fun AccountScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {
+        if (under18Restricted) {
+            androidx.compose.material3.Card(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
+                shape = RoundedCornerShape(Tokens.RadiusCard)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "Accounts need a guardian", fontFamily = KriyaFonts.Display,
+                        fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                        color = KriyaColors.HeadingBrown
+                    )
+                    Text(
+                        "For practitioners under 18, creating an account needs a parent or " +
+                            "guardian's consent under India's DPDP Act. Your practice needs " +
+                            "no account at all — it is complete and free on this phone.",
+                        fontSize = 14.sp, color = KriyaColors.BodyBrown,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+            }
+        }
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -188,7 +211,12 @@ fun AccountScreen(
 
             else -> {
                 AccountCard {
-                    if (!isConfigured) {
+                    if (under18Restricted) {
+                        Text(
+                            "Sign-in stays closed until a parent or guardian helps you set it up.",
+                            fontSize = 14.sp, lineHeight = 20.sp, color = KriyaColors.BodyBrown
+                        )
+                    } else if (!isConfigured) {
                         Text(
                             stringResource(R.string.account_not_configured),
                             fontSize = 14.sp, lineHeight = 20.sp, color = KriyaColors.BodyBrown

@@ -11,7 +11,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -70,7 +72,9 @@ import com.kriyabreathing.app.ui.CautionScreen
 import com.kriyabreathing.app.ui.CompletionScreen
 import com.kriyabreathing.app.ui.DetailScreen
 import com.kriyabreathing.app.ui.DiaryScreen
-import com.kriyabreathing.app.ui.HomeScreen
+import com.kriyabreathing.app.ui.BreatheScreen
+import com.kriyabreathing.app.ui.ConnectScreen
+import com.kriyabreathing.app.ui.WelcomeFlowScreen
 import com.kriyabreathing.app.ui.InfoScreen
 import com.kriyabreathing.app.ui.KriyaColors
 import com.kriyabreathing.app.ui.KriyaIcons
@@ -78,7 +82,6 @@ import com.kriyabreathing.app.ui.KriyaTheme
 import com.kriyabreathing.app.ui.LearnHomeScreen
 import com.kriyabreathing.app.ui.LessonScreen
 import com.kriyabreathing.app.ui.LibraryScreen
-import com.kriyabreathing.app.ui.OnboardingScreen
 import com.kriyabreathing.app.ui.PaywallV020Screen
 import com.kriyabreathing.app.ui.PlanStep
 import com.kriyabreathing.app.ui.PostureClassScreen
@@ -98,7 +101,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private sealed interface Screen {
-    data object Home : Screen
+    data object Breathe : Screen
+    data object Connect : Screen
     data object Library : Screen
     data object Learn : Screen
     data object Diary : Screen
@@ -113,7 +117,7 @@ private sealed interface Screen {
     data object Presence : Screen
     data class LessonDetail(val lesson: Lesson) : Screen
     data class TalkDetail(val talk: Talk) : Screen
-    data class PostureClass(val technique: Technique) : Screen
+    data class PostureClass(val technique: Technique, val fromLearn: Boolean = true) : Screen
     data object SitTogether : Screen
     data object Sankalpa : Screen
     data object Stats : Screen
@@ -125,10 +129,9 @@ private sealed interface Screen {
 }
 
 private enum class Tab(@StringRes val labelRes: Int, val icon: ImageVector) {
-    HOME(R.string.tab_home, KriyaIcons.Home),
-    LIBRARY(R.string.tab_library, KriyaIcons.Library),
+    BREATHE(R.string.tab_breathe, KriyaIcons.Breathe),
     LEARN(R.string.tab_learn, KriyaIcons.Learn),
-    DIARY(R.string.tab_diary, KriyaIcons.Diary)
+    CONNECT(R.string.tab_connect, KriyaIcons.People)
 }
 
 class MainActivity : ComponentActivity() {
@@ -267,6 +270,15 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     val sitTogetherReminder by prefs.sitTogetherReminder.collectAsState(initial = false)
     val completedLessons by prefs.completedLessons.collectAsState(initial = emptySet())
     val onboardingComplete by prefs.onboardingComplete.collectAsState(initial = UiPrefs.onboardingDone(context))
+    // v0.5.0 practitioner profile (name, age band, intention).
+    // Sentinel createdAt=-1 marks "not loaded yet" so the welcome
+    // flow never flashes for returning practitioners.
+    val profile by prefs.profile.collectAsState(
+        initial = com.kriyabreathing.app.data.UserProfile(createdAtMillis = -1L)
+    )
+    val profileLoaded = profile?.createdAtMillis != -1L
+    var welcomeSignInError by remember { mutableStateOf<String?>(null) }
+    var welcomeSigningIn by remember { mutableStateOf(false) }
     val goal by prefs.goal.collectAsState(initial = "")
     val preferredSitTime by prefs.preferredSitTime.collectAsState(initial = "07:00")
     val hapticsEnabled by prefs.hapticsEnabled.collectAsState(initial = true)
@@ -294,7 +306,8 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     val sankalpaStartAt by prefs.sankalpaStartAt.collectAsState(initial = 0L)
     val funnel by prefs.funnel.collectAsState(initial = null)
 
-    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    var screen by remember { mutableStateOf<Screen>(Screen.Breathe) }
+    var settingsReturn by remember { mutableStateOf<Screen>(Screen.Breathe) }
     var runCounter by remember { mutableIntStateOf(0) }
     var recordedRun by remember { mutableIntStateOf(-1) }
     var routineQueue by remember { mutableStateOf<List<Pair<Technique, SessionOptions>>>(emptyList()) }
@@ -400,7 +413,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                 if (!talk.isFreeShelf && !PremiumGate.premiumUnlocked) screen = Screen.Paywall
                 else screen = Screen.TalkDetail(talk)
             }
-            is LibraryAction.PostureClass -> screen = Screen.PostureClass(Techniques.guidedById(action.techniqueId))
+            is LibraryAction.PostureClass -> screen = Screen.PostureClass(Techniques.guidedById(action.techniqueId), fromLearn = false)
             is LibraryAction.RoutineAction -> beginRoutine(action.routine)
         }
     }
@@ -424,6 +437,8 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
             DeepLinks.ACTION_SILENCE -> screen = Screen.Silence
             DeepLinks.ACTION_SIT_TOGETHER -> screen = Screen.SitTogether
             DeepLinks.ACTION_DIARY -> screen = Screen.Diary
+            DeepLinks.ACTION_CONNECT -> screen = Screen.Connect
+            DeepLinks.ACTION_LEARN -> screen = Screen.Learn
             DeepLinks.ACTION_SESSION -> {
                 // Extras can come from any app: validate the id against
                 // the shipped catalogue and clamp the length.
@@ -443,9 +458,9 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                             )
                         )
                     } else screen = Screen.Paywall
-                } else screen = Screen.Home
+                } else screen = Screen.Breathe
             }
-            DeepLinks.ACTION_HOME -> screen = Screen.Home
+            DeepLinks.ACTION_HOME, DeepLinks.ACTION_BREATHE -> screen = Screen.Breathe
         }
         onDeepLinkConsumed()
     }
@@ -460,35 +475,45 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     engine.stop()
                     runCatching { SessionServiceController.stop(context) }
                     routineQueue = emptyList(); routineName = null; restReturn = null
-                    screen = Screen.Home
+                    screen = Screen.Breathe
                 }
                 SessionCommand.DUCK, SessionCommand.UNDUCK -> { /* ambience ducking handled in SessionScreen */ }
             }
         }
     }
 
-    val showOnboarding = !onboardingComplete && totalSessions == 0
+    val welcomeDecision = com.kriyabreathing.app.data.ProfileLogic.welcomeDecision(
+        profile = if (profileLoaded) profile else null,
+        legacyOnboardingComplete = onboardingComplete,
+        totalSessions = totalSessions
+    )
+    val showWelcome = profileLoaded &&
+        welcomeDecision != com.kriyabreathing.app.data.WelcomeDecision.SKIP
+    val under18Restricted = profile?.ageGate ==
+        com.kriyabreathing.app.data.AgeGate.UNDER_18_RESTRICTED
     val currentTab = when (screen) {
-        Screen.Home -> Tab.HOME
-        Screen.Library -> Tab.LIBRARY
+        Screen.Breathe -> Tab.BREATHE
         Screen.Learn -> Tab.LEARN
-        Screen.Diary -> Tab.DIARY
+        Screen.Connect -> Tab.CONNECT
         else -> null
+    }
+    fun openSettings() {
+        settingsReturn = screen
+        screen = Screen.Settings
     }
 
     Scaffold(
         bottomBar = {
-            if (!showOnboarding && currentTab != null) {
+            if (!showWelcome && currentTab != null) {
                 NavigationBar(containerColor = KriyaColors.PaleCream) {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = currentTab == tab,
                             onClick = {
                                 screen = when (tab) {
-                                    Tab.HOME -> Screen.Home
-                                    Tab.LIBRARY -> Screen.Library
+                                    Tab.BREATHE -> Screen.Breathe
                                     Tab.LEARN -> Screen.Learn
-                                    Tab.DIARY -> Screen.Diary
+                                    Tab.CONNECT -> Screen.Connect
                                 }
                             },
                             icon = {
@@ -520,25 +545,69 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
             contentAlignment = Alignment.TopCenter
         ) {
         Box(Modifier.fillMaxSize().widthIn(max = 640.dp)) {
-            if (showOnboarding) {
-                OnboardingScreen(
-                    onArmReminder = { time -> armDailyReminder(time) },
-                    onBeginTaster = {
-                        beginSession(Techniques.guidedById("hong_sau"), SessionOptions(minutes = 3))
-                    },
-                    onSkip = { screen = Screen.Home },
-                    onPersist = { g, time ->
+            if (!profileLoaded) {
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    com.kriyabreathing.app.ui.Medallion(sizeDp = 160, breathing = true)
+                }
+            } else if (showWelcome) {
+                WelcomeFlowScreen(
+                    decision = welcomeDecision,
+                    signedInName = accountProfile?.name,
+                    googleSub = accountProfile?.sub,
+                    signInConfigured = googleSignIn.isConfigured,
+                    signInInProgress = welcomeSigningIn,
+                    signInError = welcomeSignInError,
+                    onSignIn = {
+                        welcomeSigningIn = true
+                        welcomeSignInError = null
                         scope.launch {
-                            if (g.isNotBlank()) prefs.setGoal(g)
-                            prefs.setPreferredSitTime(time)
-                            prefs.setOnboardingComplete(true)
+                            when (val r = googleSignIn.signIn()) {
+                                is com.kriyabreathing.app.account.GoogleSignInManager.Result.Success -> {
+                                    accountStore.save(r.profile)
+                                    accountState = com.kriyabreathing.app.account.AccountReducer.reduce(
+                                        accountState,
+                                        com.kriyabreathing.app.account.AccountEvent.SignInSucceeded(r.profile)
+                                    )
+                                }
+                                is com.kriyabreathing.app.account.GoogleSignInManager.Result.NotConfigured ->
+                                    welcomeSignInError = "Google sign-in is not available right now. Continue without an account — nothing is lost."
+                                is com.kriyabreathing.app.account.GoogleSignInManager.Result.Failure ->
+                                    welcomeSignInError = "Sign-in did not complete. Try again, or continue without an account — your practice is complete either way."
+                            }
+                            welcomeSigningIn = false
                         }
-                        UiPrefs.setGoal(context, g)
-                        UiPrefs.setSitTime(context, time)
+                    },
+                    onFinish = { finished ->
+                        scope.launch {
+                            val toSave = finished.copy(
+                                googleSub = if (finished.ageGate ==
+                                    com.kriyabreathing.app.data.AgeGate.UNDER_18_RESTRICTED
+                                ) null else (accountProfile?.sub ?: finished.googleSub)
+                            )
+                            prefs.saveProfile(toSave)
+                            toSave.intention?.let { prefs.setGoal(it.label) }
+                            if (toSave.ageGate ==
+                                com.kriyabreathing.app.data.AgeGate.UNDER_18_RESTRICTED &&
+                                accountProfile != null
+                            ) {
+                                // DPDP: under-18 accounts need a guardian.
+                                googleSignIn.signOut()
+                                accountStore.clear()
+                                accountState = com.kriyabreathing.app.account.AccountState.SignedOut
+                            }
+                        }
+                        UiPrefs.setOnboardingDone(context, true)
+                        screen = Screen.Breathe
                     }
                 )
             } else when (val s = screen) {
-                is Screen.Home -> HomeScreen(
+                is Screen.Breathe -> BreatheScreen(
+                    profile = profile,
+                    onProfile = { openSettings() },
                     totalSessions = totalSessions,
                     totalMinutes = totalMinutes,
                     onTechnique = { openTechnique(it) },
@@ -548,10 +617,10 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     onSilence = { screen = Screen.Silence },
                     onRoutines = { screen = Screen.Routines },
                     onLearn = { screen = Screen.Learn },
-                    onDiary = { screen = Screen.Diary },
-                    onPresence = { screen = Screen.Presence },
-                    onLibrary = { screen = Screen.Library },
-                    onSitTogether = { screen = Screen.SitTogether },
+                    onDiary = { screen = Screen.Connect },
+                    onPresence = { screen = Screen.Connect },
+                    onLibrary = { screen = Screen.Connect },
+                    onSitTogether = { screen = Screen.Connect },
                     userRoutines = userRoutines,
                     completedLessons = completedLessons,
                     onboardingDone = onboardingComplete,
@@ -562,12 +631,38 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     onStats = { screen = Screen.Stats },
                     onPlan = { screen = Screen.Plan },
                     onAskKb = { screen = Screen.AskKb() },
-                    onSettings = { screen = Screen.Settings },
+                    onSettings = { openSettings() },
                     goalOverride = goal.ifBlank { null }
                 )
 
+                is Screen.Connect -> ConnectScreen(
+                    profile = profile,
+                    onProfile = { openSettings() },
+                    totalSessions = totalSessions,
+                    totalMinutes = totalMinutes,
+                    weekDays = weekDays,
+                    diaryCount = diaryEntries.size,
+                    quote = com.kriyabreathing.app.data.Quotes.forToday(),
+                    onSitTogether = { screen = Screen.SitTogether },
+                    onLibrary = { screen = Screen.Library },
+                    onDiary = { screen = Screen.Diary },
+                    onJourney = { screen = Screen.Stats },
+                    onPresence = { screen = Screen.Presence },
+                    onShareBlessing = {
+                        val q = com.kriyabreathing.app.data.Quotes.forToday()
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "A blessing from Kriyaba")
+                            putExtra(Intent.EXTRA_TEXT, "\u201C${q.text}\u201D\n— Kriyaba, via Kriya Breathing")
+                        }
+                        runCatching {
+                            context.startActivity(Intent.createChooser(intent, "Share blessing"))
+                        }
+                    }
+                )
+
                 is Screen.Detail -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Breathe }
                     val cautionDone by prefs.cautionDone(s.technique.id).collectAsState(initial = true)
                     DetailScreen(
                         technique = s.technique,
@@ -576,7 +671,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                 screen = Screen.Caution(s.technique, options)
                             } else beginSession(s.technique, options)
                         },
-                        onBack = { screen = Screen.Home }
+                        onBack = { screen = Screen.Breathe }
                     )
                 }
 
@@ -682,21 +777,22 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                 }
 
                 is Screen.Info -> {
-                    BackHandler { screen = Screen.Home }
-                    InfoScreen(entry = s.entry, onBack = { screen = Screen.Home })
+                    BackHandler { screen = Screen.Breathe }
+                    InfoScreen(entry = s.entry, onBack = { screen = Screen.Breathe })
                 }
 
                 is Screen.Paywall -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Breathe }
                     PaywallV020Screen(
-                        onBack = { screen = Screen.Home },
+                        onBack = { screen = Screen.Breathe },
                         billingManager = billingManager,
-                        onPremiumUnlocked = { screen = Screen.Home }
+                        onPremiumUnlocked = { screen = Screen.Breathe },
+                        under18Restricted = under18Restricted
                     )
                 }
 
                 is Screen.Complete -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Breathe }
                     CompletionScreen(
                         techniqueName = s.techniqueName,
                         seconds = s.seconds,
@@ -706,7 +802,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                 paywallAfterComplete = false
                                 UiPrefs.setPaywallAfterThirdShown(context)
                                 screen = Screen.Paywall
-                            } else screen = Screen.Home
+                            } else screen = Screen.Breathe
                         },
                         onSaveNote = { note ->
                             scope.launch {
@@ -733,25 +829,25 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                 }
 
                 is Screen.Silence -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Breathe }
                     SilenceScreen(
                         lastMinutes = silenceMinutes,
                         onBegin = { minutes ->
                             scope.launch { prefs.setSilenceMinutes(minutes) }
                             beginSession(Techniques.silence, SessionOptions(minutes = minutes))
                         },
-                        onBack = { screen = Screen.Home }
+                        onBack = { screen = Screen.Breathe }
                     )
                 }
 
                 is Screen.Routines -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Breathe }
                     RoutinesScreen(
                         userRoutines = userRoutines,
                         onRun = { beginRoutine(it) },
                         onSaveRoutine = { scope.launch { prefs.saveRoutine(it) } },
                         onDeleteRoutine = { scope.launch { prefs.deleteRoutine(it) } },
-                        onBack = { screen = Screen.Home }
+                        onBack = { screen = Screen.Breathe }
                     )
                 }
 
@@ -760,14 +856,14 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         entries = diaryEntries,
                         onDelete = { scope.launch { prefs.deleteDiaryEntry(it) } },
                         onDeleteAll = { scope.launch { prefs.deleteAllDiary() } },
-                        onBack = { screen = Screen.Home },
+                        onBack = { screen = Screen.Connect },
                         weekDays = weekDays,
                         completedLessons = completedLessons
                     )
                 }
 
                 is Screen.Presence -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Connect }
                     PresenceScreen(
                         initialOn = presenceOn,
                         initialTimes = presenceTimes,
@@ -778,9 +874,9 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                 ensureNotificationPermission()
                                 PresenceReminders.schedule(context, times)
                             } else PresenceReminders.cancelAll(context)
-                            screen = Screen.Home
+                            screen = Screen.Connect
                         },
-                        onBack = { screen = Screen.Home }
+                        onBack = { screen = Screen.Connect }
                     )
                 }
 
@@ -790,8 +886,12 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         onLesson = { screen = Screen.LessonDetail(it) },
                         onTalk = { screen = Screen.TalkDetail(it) },
                         onPaywall = { screen = Screen.Paywall },
-                        onBack = { screen = Screen.Home },
-                        onAskKb = { screen = Screen.AskKb() }
+                        onBack = { screen = Screen.Breathe },
+                        onAskKb = { screen = Screen.AskKb() },
+                        profile = profile,
+                        onProfile = { openSettings() },
+                        onCalendar = { screen = Screen.Calendar },
+                        onPosture = { screen = Screen.PostureClass(it, fromLearn = true) }
                     )
                 }
 
@@ -851,23 +951,24 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                 }
 
                 is Screen.Library -> {
+                    BackHandler { screen = Screen.Connect }
                     LibraryScreen(
                         onEntry = { openLibraryEntry(it) },
-                        onBack = { screen = Screen.Home }
+                        onBack = { screen = Screen.Connect }
                     )
                 }
 
                 is Screen.PostureClass -> {
-                    BackHandler { screen = Screen.Library }
+                    BackHandler { screen = if (s.fromLearn) Screen.Learn else Screen.Library }
                     PostureClassScreen(
                         technique = s.technique,
                         onPractise = { tech -> openTechnique(tech) },
-                        onBack = { screen = Screen.Library }
+                        onBack = { screen = if (s.fromLearn) Screen.Learn else Screen.Library }
                     )
                 }
 
                 is Screen.SitTogether -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Connect }
                     SitTogetherScreen(
                         reminderOn = sitTogetherReminder,
                         onToggleReminder = { on ->
@@ -888,15 +989,15 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                 )
                             )
                         },
-                        onBack = { screen = Screen.Home }
+                        onBack = { screen = Screen.Connect }
                     )
                 }
 
                 is Screen.Sankalpa -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Breathe }
                     SankalpaScreen(
-                        onBeginSit = { screen = Screen.Home },
-                        onBack = { screen = Screen.Home },
+                        onBeginSit = { screen = Screen.Breathe },
+                        onBack = { screen = Screen.Breathe },
                         prefsOfferings = sankalpaOfferings,
                         prefsStartAtMillis = sankalpaStartAt,
                         onStartSankalpa = {
@@ -912,22 +1013,22 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                 }
 
                 is Screen.Stats -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Connect }
                     StatsScreen(
                         totalSessions = totalSessions,
                         totalMinutes = totalMinutes,
                         weekDays = weekDays,
                         diaryCount = diaryEntries.size,
                         lessonsCompleted = completedLessons.size,
-                        onSitNow = { screen = Screen.Home },
-                        onBack = { screen = Screen.Home },
+                        onSitNow = { screen = Screen.Breathe },
+                        onBack = { screen = Screen.Connect },
                         funnel = funnel,
                         sankalpaOfferings = sankalpaOfferings
                     )
                 }
 
                 is Screen.Calendar -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Learn }
                     CalendarScreen(
                         onSitWithDay = { day ->
                             val tech = day.techniqueId?.let {
@@ -935,12 +1036,12 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                             }
                             if (tech != null) openTechnique(tech) else screen = Screen.Silence
                         },
-                        onBack = { screen = Screen.Home }
+                        onBack = { screen = Screen.Learn }
                     )
                 }
 
                 is Screen.Plan -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = Screen.Breathe }
                     AdaptivePlanScreen(
                         goal = goal,
                         weekDays = weekDays,
@@ -953,9 +1054,9 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                         SessionOptions(minutes = step.minutes, fadeLevel = step.fadeLevel)
                                     )
                                 } else screen = Screen.Paywall
-                            } else screen = Screen.Home
+                            } else screen = Screen.Breathe
                         },
-                        onBack = { screen = Screen.Home },
+                        onBack = { screen = Screen.Breathe },
                         completedLessonIds = completedLessons
                     )
                 }
@@ -966,7 +1067,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                 }
 
                 is Screen.Settings -> {
-                    BackHandler { screen = Screen.Home }
+                    BackHandler { screen = settingsReturn }
                     SettingsScreen(
                         isPremium = PremiumGate.premiumUnlocked,
                         voiceOn = voiceOn,
@@ -1012,7 +1113,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                 com.kriyabreathing.app.notifications.SitTogetherReminder
                                     .cancel(context)
                             }
-                            screen = Screen.Home
+                            screen = Screen.Breathe
                         },
                         onRestorePurchases = { billingManager?.restorePurchases() },
                         onOpenPaywall = { screen = Screen.Paywall },
@@ -1026,9 +1127,24 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                 scope.launch { prefs.setLanguage(code) }
                             }
                         },
-                        onBack = { screen = Screen.Home },
+                        onBack = { screen = settingsReturn },
                         debugPreviewOn = PremiumAccess.debugPreviewEnabled(context),
-                        onToggleDebugPreview = { PremiumAccess.setDebugPreview(context, it) }
+                        onToggleDebugPreview = { PremiumAccess.setDebugPreview(context, it) },
+                        profile = profile,
+                        onSaveProfile = { updated ->
+                            scope.launch {
+                                prefs.saveProfile(updated)
+                                updated.intention?.let { prefs.setGoal(it.label) }
+                                if (updated.ageGate ==
+                                    com.kriyabreathing.app.data.AgeGate.UNDER_18_RESTRICTED &&
+                                    accountProfile != null
+                                ) {
+                                    googleSignIn.signOut()
+                                    accountStore.clear()
+                                    accountState = com.kriyabreathing.app.account.AccountState.SignedOut
+                                }
+                            }
+                        }
                     )
                 }
 
@@ -1095,9 +1211,10 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                 accountState,
                                 com.kriyabreathing.app.account.AccountEvent.AccountDeleted
                             )
-                            screen = Screen.Home
+                            screen = Screen.Breathe
                         },
-                        onBack = { screen = Screen.Settings }
+                        onBack = { screen = Screen.Settings },
+                        under18Restricted = under18Restricted
                     )
                 }
             }

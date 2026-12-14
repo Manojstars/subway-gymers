@@ -9,10 +9,16 @@
     <string name="shortcut_hongsau_long">Begin a 3-minute Hong-Sau sitting</string>
     <string name="shortcut_silence_short">Sit in Silence</string>
     <string name="shortcut_silence_long">Sit in Silence with the bowl</string>
+    <string name="shortcut_learn_short">Learn</string>
+    <string name="shortcut_learn_long">Continue the Learn path</string>
+    <string name="shortcut_connect_short">Connect</string>
+    <string name="shortcut_connect_long">Sit Together and your diary</string>
     <string name="shortcut_together_short">Sit Together</string>
     <string name="shortcut_together_long">See the next shared sitting</string>
     <!-- Navigation + Settings (v0.3.0 compliance surface) -->
     <string name="tab_home">Home</string>
+    <string name="tab_breathe">Breathe</string>
+    <string name="tab_connect">Connect</string>
     <string name="tab_library">Library</string>
     <string name="tab_learn">Learn</string>
     <string name="tab_diary">Diary</string>

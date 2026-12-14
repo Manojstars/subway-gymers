@@ -81,7 +81,9 @@ fun SettingsScreen(
     onSetLanguage: (String) -> Unit = {},
     onBack: () -> Unit,
     debugPreviewOn: Boolean = false,
-    onToggleDebugPreview: (Boolean) -> Unit = {}
+    onToggleDebugPreview: (Boolean) -> Unit = {},
+    profile: com.kriyabreathing.app.data.UserProfile? = null,
+    onSaveProfile: (com.kriyabreathing.app.data.UserProfile) -> Unit = {}
 ) {
     val context = LocalContext.current
     var confirmDeleteDiary by remember { mutableStateOf(false) }
@@ -135,6 +137,86 @@ fun SettingsScreen(
         LinkRow(stringResource(R.string.settings_terms)) { open(EntitlementConfig.TERMS_URL) }
         LinkRow(stringResource(R.string.settings_support)) { open(EntitlementConfig.SUPPORT_PAGE_URL) }
         LinkRow(stringResource(R.string.settings_support_email)) { open(EntitlementConfig.SUPPORT_URL) }
+
+        // ------------------------------------------------------ Profile (v0.5.0)
+        SectionTitle("Profile")
+        SettingsCard {
+            var editName by remember(profile?.preferredName) {
+                mutableStateOf(profile?.preferredName.orEmpty())
+            }
+            var editBand by remember(profile?.ageBand) {
+                mutableStateOf(profile?.ageBand ?: com.kriyabreathing.app.data.AgeBand.UNSPECIFIED)
+            }
+            var editIntention by remember(profile?.intention) {
+                mutableStateOf(profile?.intention)
+            }
+            Text(
+                "What Kriyaba calls you, your age range, and what brought you here. Stored only on this phone.",
+                fontSize = 13.sp, color = KriyaColors.BodyBrown
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = editName,
+                onValueChange = { editName = it },
+                label = { Text("Your name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+            )
+            Text(
+                "Age range", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                color = KriyaColors.HeadingBrown, modifier = Modifier.padding(top = 14.dp)
+            )
+            com.kriyabreathing.app.data.AgeBand.entries.forEach { band ->
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.RadioButton(
+                        selected = editBand == band,
+                        onClick = { editBand = band }
+                    )
+                    Text(band.label, fontSize = 14.sp, color = KriyaColors.BodyBrown)
+                }
+            }
+            if (editBand == com.kriyabreathing.app.data.AgeBand.UNDER_18) {
+                Text(
+                    "Under 18: account and Premium stay closed without a parent or guardian's consent. Free practice is complete.",
+                    fontSize = 12.sp, color = KriyaColors.Ochre, modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+            Text(
+                "What brings you to Kriya", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                color = KriyaColors.HeadingBrown, modifier = Modifier.padding(top = 14.dp)
+            )
+            com.kriyabreathing.app.data.Intention.entries.forEach { option ->
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.RadioButton(
+                        selected = editIntention == option,
+                        onClick = { editIntention = option }
+                    )
+                    Text(option.label, fontSize = 14.sp, color = KriyaColors.BodyBrown)
+                }
+            }
+            TextButton(
+                onClick = {
+                    onSaveProfile(
+                        (profile ?: com.kriyabreathing.app.data.UserProfile()).copy(
+                            preferredName = editName.trim(),
+                            ageBand = editBand,
+                            intention = editIntention,
+                            googleSub = if (editBand == com.kriyabreathing.app.data.AgeBand.UNDER_18) null
+                                else profile?.googleSub,
+                            welcomeComplete = true
+                        )
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) {
+                Text("Save profile", color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+        }
 
         // ------------------------------------------------------ Account (optional)
         SectionTitle(stringResource(R.string.settings_account))

@@ -859,7 +859,11 @@ fun LearnHomeScreen(
     onTalk: (Talk) -> Unit,
     onPaywall: () -> Unit,
     onBack: () -> Unit,
-    onAskKb: () -> Unit = {}
+    onAskKb: () -> Unit = {},
+    profile: com.kriyabreathing.app.data.UserProfile? = null,
+    onProfile: () -> Unit = {},
+    onCalendar: () -> Unit = {},
+    onPosture: (com.kriyabreathing.app.data.Technique) -> Unit = {}
 ) {
     val reducedMotion = rememberReducedMotion()
     var pulse by remember { mutableStateOf(1f) }
@@ -880,15 +884,61 @@ fun LearnHomeScreen(
         Modifier.fillMaxSize().background(KriyaColors.Cream)
             .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
-        BackTopBar("Learn", onBack)
+        SectionHeader(
+            title = "Learn",
+            subtitle = "Walk the path in order",
+            profileName = profile?.displayName.orEmpty(),
+            onProfile = onProfile
+        )
         Text(
-            "Walk the path in order — read, listen, practise, reflect. Foundations are free, always.",
+            "Read, listen, practise, reflect. Foundations are free, always.",
             fontSize = 14.sp, color = KriyaColors.BodyBrown,
             modifier = Modifier.padding(top = 4.dp)
         )
         TextButton(onClick = onAskKb, modifier = Modifier.padding(top = 6.dp)) {
             androidx.compose.material3.Icon(KriyaIcons.Question, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(17.dp))
             Text("  Ask the library", color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold)
+        }
+
+        androidx.compose.material3.Card(
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clickable { onCalendar() },
+            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
+            shape = RoundedCornerShape(Tokens.RadiusCard)
+        ) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(KriyaIcons.Calendar, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(24.dp))
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text("Sacred Calendar", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown)
+                    Text("Festivals, moon days and the year's sacred rhythm", fontSize = 12.sp, color = KriyaColors.BodyBrown)
+                }
+                androidx.compose.material3.Icon(KriyaIcons.Forward, contentDescription = "Open Sacred Calendar", tint = KriyaColors.Ochre)
+            }
+        }
+
+        Text(
+            "Posture & preparation", fontFamily = KriyaFonts.Display, fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
+            modifier = Modifier.padding(top = 22.dp)
+        )
+        Text(
+            "Sit well before you breathe well — a short class for each practice.",
+            fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        com.kriyabreathing.app.data.Techniques.guided.take(6).forEach { tech ->
+            androidx.compose.material3.Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onPosture(tech) },
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tech.name, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown, fontSize = 15.sp)
+                        Text("Posture & preparation class", fontSize = 12.sp, color = KriyaColors.SecondaryBrown)
+                    }
+                    androidx.compose.material3.Icon(KriyaIcons.Forward, contentDescription = "Open posture class for ${tech.name}", tint = KriyaColors.Ochre)
+                }
+            }
         }
 
         LearnContent.stages.forEach { stage ->

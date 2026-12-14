@@ -2,7 +2,7 @@
 
 *Publishable page: `launch/privacy/index.html`, live at
 https://manojstars.github.io/subway-gymers/kriya-breathing/privacy/
-Keep this file and the page in sync. Last synced: 13 December 2026.*
+Keep this file and the page in sync. Last synced: 14 December 2026 (v0.5.0 practitioner profile).*
 
 **Effective date:** 13 December 2026
 **App:** Kriya Breathing (`com.kriyabreathing.app`)
@@ -28,6 +28,15 @@ there is nothing for us to sell, share, or leak.
   does not leave the phone through Google backup either.
 - **Your Premium status** — a small on-device record re-derived from
   Google Play whenever Play is reachable.
+- **Your practitioner profile** — the name Kriyaba calls you, your
+  age **band** (a range such as 35–44, never a birth date), and
+  what brought you to Kriya. Asked once in the welcome flow, stored
+  encrypted on-device (AES-256-GCM), used only to greet you and
+  order your sittings. Editable in Settings → Profile; erased by
+  account deletion or "Delete all my data". Practitioners who
+  state an under-18 age band get free practice with no account and
+  no Premium purchase (parent/guardian consent is required for
+  those under India's DPDP Act).
 - **Your optional Google sign-in profile** — only if you sign in:
   Google account ID, email, display name and profile-photo URL,
   stored on-device so the app can show your account and recognise
