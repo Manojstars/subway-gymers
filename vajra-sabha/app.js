@@ -6,57 +6,59 @@ const inr = n => "₹" + n.toLocaleString("en-IN");
 
 const SIZES = ["S","M","L","XL","XXL"];
 const PRODUCTS = [
- {id:"p01", name:"Indra Vajra Tee — Black", cat:"tshirts", price:1249, mrp:1499, img:"assets/p01-tee-vajra-black.webp", tag:"Hero",
+ {id:"p01", name:"Indra Vajra Tee — Black", cat:"tshirts", price:1249, mrp:1499, img:"p01-tee-vajra-black", tag:"Hero",
   story:"वज्र — Indra raises the thunderbolt that freed the rivers. Our launch hero, printed large on storm black.",
   options:{Size:SIZES, Colour:["Black","Charcoal","Deep Navy"]}, details:"240 GSM combed cotton · Large front DTG print · Pre-shrunk, bio-washed"},
- {id:"p02", name:"Monsoon Emblem Tee — White", cat:"tshirts", price:1249, mrp:1499, img:"assets/p02-tee-vajra-white.webp", tag:"",
+ {id:"p02", name:"Monsoon Emblem Tee — White", cat:"tshirts", price:1249, mrp:1499, img:"p02-tee-vajra-white", tag:"",
   story:"इन्द्र — the Monsoon God medallion: bolt and rain inside one ring, set on cloud white.",
   options:{Size:SIZES, Colour:["White","Black"]}, details:"240 GSM combed cotton · Centre-chest medallion print · Pre-shrunk, bio-washed"},
- {id:"p03", name:"Airavat Oversized Tee", cat:"tshirts", price:1499, mrp:1799, img:"assets/p03-tee-airavat-oversized.webp", tag:"Premium",
+ {id:"p03", name:"Airavat Oversized Tee", cat:"tshirts", price:1499, mrp:1799, img:"p03-tee-airavat-oversized", tag:"Premium",
   story:"ऐरावत — the king beside the white elephant who carries the rain. Oversized, regal, unhurried.",
   options:{Size:SIZES, Colour:["Black","Deep Navy"]}, details:"260 GSM heavyweight cotton · Oversized drop-shoulder fit · Large front print"},
- {id:"p04", name:"Indra Sabha Tee — Back Print", cat:"tshirts", price:1499, mrp:1799, img:"assets/p04-tee-sabha-back.webp", tag:"",
+ {id:"p04", name:"Indra Sabha Tee — Back Print", cat:"tshirts", price:1499, mrp:1799, img:"p04-tee-sabha-back", tag:"",
   story:"सभा — the court of Indra in gold arch lines, worn across the back. Small emblem at the chest.",
   options:{Size:SIZES, Colour:["Deep Navy","Black"]}, details:"240 GSM combed cotton · Full back print + chest emblem · Pre-shrunk, bio-washed"},
- {id:"p05", name:"Indra Vajra Hoodie", cat:"hoodies", price:2249, mrp:2699, img:"assets/p05-hoodie-vajra.webp", tag:"Hero",
+ {id:"p05", name:"Indra Vajra Hoodie", cat:"hoodies", price:2249, mrp:2699, img:"p05-hoodie-vajra", tag:"Hero",
   story:"वज्र — the strike across the back, emblem at the heart. Built for thunder-season evenings.",
   options:{Size:SIZES, Colour:["Black","Charcoal"]}, details:"400 GSM fleece · Poster back print · Kangaroo pocket, gold-tipped drawcords"},
- {id:"p06", name:"Airavat Oversized Hoodie", cat:"hoodies", price:2499, mrp:2999, img:"assets/p06-hoodie-airavat.webp", tag:"Premium",
+ {id:"p06", name:"Airavat Oversized Hoodie", cat:"hoodies", price:2499, mrp:2999, img:"p06-hoodie-airavat", tag:"Premium",
   story:"ऐरावत — Sabha Editions heavyweight hoodie with the Airavat King across the back.",
   options:{Size:SIZES, Colour:["Charcoal","Black"]}, details:"420 GSM fleece · Oversized fit · Poster back print, ribbed cuffs"},
- {id:"p07", name:"Sahasraksh Sweatshirt", cat:"hoodies", price:1799, mrp:2199, img:"assets/p07-sweatshirt-eyes.webp", tag:"",
+ {id:"p07", name:"Sahasraksh Sweatshirt", cat:"hoodies", price:1799, mrp:2199, img:"p07-sweatshirt-eyes", tag:"",
   story:"सहस्राक्ष — the Thousand-Eyed. A field of watching eyes in gold and teal on monsoon teal fleece.",
   options:{Size:SIZES, Colour:["Monsoon Teal","Black"]}, details:"360 GSM fleece · Chest print · Ribbed collar and cuffs"},
- {id:"p08", name:"Vajra Strike Poster — A3", cat:"artwork", price:749, mrp:999, img:"assets/p08-poster-vajra-a3.webp", tag:"Bestseller pick",
+ {id:"p08", name:"Vajra Strike Poster — A3", cat:"artwork", price:749, mrp:999, img:"p08-poster-vajra-a3", tag:"Bestseller pick",
   story:"वज्र — the launch artwork as a wall print. Lightning you can hang.",
   options:{Size:["A4","A3","12×18 in"]}, details:"300 GSM matte art paper · Archival inks · Ships rolled in a tube"},
- {id:"p09", name:"Indra Sabha Poster — 18×24", cat:"artwork", price:999, mrp:1299, img:"assets/p09-poster-sabha.webp", tag:"",
+ {id:"p09", name:"Indra Sabha Poster — 18×24", cat:"artwork", price:999, mrp:1299, img:"p09-poster-sabha", tag:"",
   story:"सभा — the court arches and throne, drawn in gold line. A quiet, regal wall.",
   options:{Size:["12×18 in","18×24 in"]}, details:"300 GSM matte art paper · Archival inks · Ships rolled in a tube"},
- {id:"p10", name:"Vajra Strike — Framed A3", cat:"artwork", price:1499, mrp:1899, img:"assets/p10-framed-vajra.webp", tag:"",
+ {id:"p10", name:"Vajra Strike — Framed A3", cat:"artwork", price:1499, mrp:1899, img:"p10-framed-vajra", tag:"",
   story:"वज्र — framed and ready to hang, with a gallery mat that lets the storm breathe.",
   options:{Frame:["Walnut","Black","Gold edge"]}, details:"A3 print, gallery mat · Solid frame, acrylic glaze · Hanging hardware fitted"},
- {id:"p11", name:"Airavat King Canvas — 16×20", cat:"artwork", price:1999, mrp:2499, img:"assets/p11-canvas-airavat.webp", tag:"Premium",
+ {id:"p11", name:"Airavat King Canvas — 16×20", cat:"artwork", price:1999, mrp:2499, img:"p11-canvas-airavat", tag:"Premium",
   story:"ऐरावत — the king and his elephant on gallery canvas. The Sabha's centrepiece.",
   options:{Size:["12×16 in","16×20 in","20×28 in"]}, details:"Gallery-wrapped canvas · Fade-resistant inks · Ready to hang"},
- {id:"p12", name:"Vajra Strike Metal Poster", cat:"artwork", price:1499, mrp:1899, img:"assets/p12-metal-vajra.webp", tag:"Collector",
+ {id:"p12", name:"Vajra Strike Metal Poster", cat:"artwork", price:1499, mrp:1899, img:"p12-metal-vajra", tag:"Collector",
   story:"वज्र — printed on brushed metal so the lightning catches real light as you pass.",
   options:{Size:["A4","A3"]}, details:"Brushed aluminium print · Magnetic mount included · Collector finish"},
- {id:"p13", name:"Indra Emblem Mug — 11oz", cat:"accessories", price:499, mrp:649, img:"assets/p13-mug.webp", tag:"",
+ {id:"p13", name:"Indra Emblem Mug — 11oz", cat:"accessories", price:499, mrp:649, img:"p13-mug", tag:"",
   story:"इन्द्र — morning coffee under the monsoon emblem. The court's smallest throne.",
   options:{Colour:["Storm Navy","White"]}, details:"11oz ceramic · Dishwasher-safe print · Gift box included"},
- {id:"p14", name:"Sabha Tote", cat:"accessories", price:599, mrp:799, img:"assets/p14-tote.webp", tag:"",
+ {id:"p14", name:"Sabha Tote", cat:"accessories", price:599, mrp:799, img:"p14-tote", tag:"",
   story:"सभा — carry the court with you. Heavyweight canvas, emblem front, room for a monsoon of books.",
   options:{Colour:["Natural","Black"]}, details:"12oz canvas · Reinforced handles · Inner pocket"},
- {id:"p15", name:"Vajra Phone Case", cat:"accessories", price:699, mrp:899, img:"assets/p15-phonecase.webp", tag:"",
+ {id:"p15", name:"Vajra Phone Case", cat:"accessories", price:699, mrp:899, img:"p15-phonecase", tag:"",
   story:"वज्र — the strike wrapped around your phone, camera-safe and drop-tested at launch.",
   options:{Model:["iPhone 15","iPhone 16","Galaxy S24","Pixel 8","OnePlus 12"]}, details:"Matte hard case · Raised camera guard · Wireless-charging friendly"},
- {id:"p16", name:"Sticker Pack — Set of 4", cat:"accessories", price:299, mrp:399, img:"assets/p16-stickers.webp", tag:"Basket builder",
+ {id:"p16", name:"Sticker Pack — Set of 4", cat:"accessories", price:299, mrp:399, img:"p16-stickers", tag:"Basket builder",
   story:"वज्र · ऐरावत · सहस्राक्ष — four die-cut stickers: emblem, strike, king and the watching eyes.",
   options:{Pack:["Set of 4"]}, details:"Waterproof vinyl · Matte finish · Laptop, bottle, journal ready"},
 ];
 const CATS = [["all","All pieces"],["tshirts","T-Shirts"],["hoodies","Hoodies & Sweats"],["artwork","Artwork & Posters"],["accessories","Accessories"]];
 const byId = id => PRODUCTS.find(p => p.id === id);
+const assetUrl = key => (window.VS_ASSETS && window.VS_ASSETS[key]) || "";
+$$("img[data-asset]").forEach(im => { im.src = assetUrl(im.dataset.asset); });
 
 /* ---------- state ---------- */
 let cart = [];
@@ -108,7 +110,7 @@ function renderGrid(){
   }
   grid.innerHTML = list.map(p => `
     <article class="card">
-      <div class="thumb">${p.tag?`<span class="tag">${p.tag}</span>`:""}<img src="${p.img}" alt="${p.name}" loading="lazy"></div>
+      <div class="thumb">${p.tag?`<span class="tag">${p.tag}</span>`:""}<img src="${assetUrl(p.img)}" alt="${p.name}" loading="lazy"></div>
       <div class="body">
         <h3>${p.name}</h3>
         <p class="story">${p.story.split("—")[1]?.trim().split(".")[0] || ""}.</p>
@@ -138,7 +140,7 @@ function openProduct(id, focusAdd=false){
     <div class="opt-label"><span>${k}</span>${k==="Size"&&p.cat!=="artwork"?'<a href="#help" class="small" id="pdSizeGuide">Size guide</a>':""}</div>
     <div class="opts" data-opt="${k}">${vals.map(v => `<button class="opt" data-val="${v}" aria-pressed="${pdState.opts[k]===v}">${SWATCH[v]?`<span class="sw" style="background:${SWATCH[v]}"></span>`:""}${v}</button>`).join("")}</div>`).join("");
   $("#pdContent").innerHTML = `
-    <div class="media"><img src="${p.img}" alt="${p.name}">${p.tag?`<span class="tag">${p.tag}</span>`:""}</div>
+    <div class="media"><img src="${assetUrl(p.img)}" alt="${p.name}">${p.tag?`<span class="tag">${p.tag}</span>`:""}</div>
     <div class="info">
       <div class="eyebrow">${CATS.find(c=>c[0]===p.cat)[1]}</div>
       <h3 id="pdTitle">${p.name}</h3>
@@ -203,7 +205,7 @@ function renderCart(){
   }
   box.innerHTML = cart.map((i, idx) => { const p = byId(i.id); return `
     <div class="cart-item">
-      <img src="${p.img}" alt="${p.name}">
+      <img src="${assetUrl(p.img)}" alt="${p.name}">
       <div><h4>${p.name}</h4>
         <div class="small muted">${Object.entries(i.opts).map(([k,v])=>`${k}: ${v}`).join(" · ")}</div>
         <div style="display:flex; gap:12px; align-items:center; margin-top:8px">
@@ -245,7 +247,7 @@ function showView(id){
 function renderSummary(){
   $("#summaryItems").innerHTML = cart.length ? cart.map(i => { const p = byId(i.id); return `
     <div style="display:grid; grid-template-columns:56px 1fr auto; gap:12px; align-items:center">
-      <img src="${p.img}" alt="" style="width:56px; height:68px; object-fit:cover; border-radius:10px">
+      <img src="${assetUrl(p.img)}" alt="" style="width:56px; height:68px; object-fit:cover; border-radius:10px">
       <div><strong style="font-size:14px">${p.name}</strong><div class="small muted">${Object.values(i.opts).join(" · ")} × ${i.qty}</div></div>
       <strong>${inr(p.price*i.qty)}</strong></div>`; }).join("")
     : `<p class="muted">Your cart is empty. <a href="#shop" id="sumShop">Browse the drop</a></p>`;

@@ -7,7 +7,7 @@
 <meta name="description" content="Demo storefront for VAJRA SABHA: Indra Dev merchandise — Vajra tees, Airavat hoodies, Sabha artwork and posters. Ancient Thunder, Worn Today. Demo store: no real orders yet.">
 <meta property="og:title" content="VAJRA SABHA — Ancient Thunder, Worn Today">
 <meta property="og:description" content="Indra Dev merch demo store: tees, hoodies, artwork and posters from the court of the thunder god.">
-<meta property="og:image" content="assets/og-image.webp">
+<meta property="og:image" content="https://manojstars.github.io/subway-gymers/vajra-sabha/og.svg">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F1B2E'/%3E%3Cpath d='M34 6 L16 36 H29 L24 58 L48 26 H35 Z' fill='%23E9C25C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,7 +56,7 @@
 
   <!-- HERO -->
   <section class="hero">
-    <img class="bg" src="assets/hero-vajra.webp" alt="Indra raising the Vajra, gold lightning radiating through monsoon storm clouds">
+    <img class="bg" data-asset="hero-vajra" src="" alt="Indra raising the Vajra, gold lightning radiating through monsoon storm clouds">
     <div class="wrap hero-inner">
       <div class="dev-big">इन्द्र · देवाधिपति</div>
       <h1>Ancient Thunder,<br><em>Worn Today.</em></h1>
@@ -83,9 +83,9 @@
         <p>Every design begins as original artwork drawn for this house — no calendar art, no copies. Pick a door.</p></div>
       </div>
       <div class="collections">
-        <a class="col-card" href="#shop" data-cat-link="tshirts"><img src="assets/c-tshirts.webp" alt="Black tee with the Vajra Strike artwork"><span class="cap"><span class="count">4 pieces</span><h3>T-Shirts</h3><p>Hero prints and back-print court art</p></span></a>
-        <a class="col-card" href="#shop" data-cat-link="hoodies"><img src="assets/c-hoodies.webp" alt="Black hoodie with the Monsoon God emblem"><span class="cap"><span class="count">3 pieces</span><h3>Hoodies &amp; Sweats</h3><p>Storm-weight layers, poster backs</p></span></a>
-        <a class="col-card" href="#shop" data-cat-link="artwork"><img src="assets/c-artwork.webp" alt="Airavat King art print"><span class="cap"><span class="count">5 pieces</span><h3>Artwork &amp; Posters</h3><p>Prints, framed art, canvas, metal</p></span></a>
+        <a class="col-card" href="#shop" data-cat-link="tshirts"><img data-asset="c-tshirts" src="" alt="Black tee with the Vajra Strike artwork"><span class="cap"><span class="count">4 pieces</span><h3>T-Shirts</h3><p>Hero prints and back-print court art</p></span></a>
+        <a class="col-card" href="#shop" data-cat-link="hoodies"><img data-asset="c-hoodies" src="" alt="Black hoodie with the Monsoon God emblem"><span class="cap"><span class="count">3 pieces</span><h3>Hoodies &amp; Sweats</h3><p>Storm-weight layers, poster backs</p></span></a>
+        <a class="col-card" href="#shop" data-cat-link="artwork"><img data-asset="c-artwork" src="" alt="Airavat King art print"><span class="cap"><span class="count">5 pieces</span><h3>Artwork &amp; Posters</h3><p>Prints, framed art, canvas, metal</p></span></a>
         <a class="col-card art" href="#shop" data-cat-link="accessories"><span class="motif">वज्र</span><span class="cap"><span class="count">4 pieces</span><h3>Accessories</h3><p>Mugs, totes, cases, stickers</p></span></a>
       </div>
     </div>
@@ -151,17 +151,17 @@
       </div>
       <div class="chapters">
         <article class="chapter">
-          <img src="assets/story-vajra.webp" alt="Indra raising the Vajra amid lightning">
+          <img data-asset="story-vajra" src="" alt="Indra raising the Vajra amid lightning">
           <div class="pad"><div class="dev">वज्र — the thunderbolt</div><h3>The weapon made of sacrifice</h3>
           <p>When the serpent Vritra dammed the rivers of the world, the sage Dadhichi gave his bones so the gods could forge a weapon no asura could withstand. Indra took the Vajra, broke the dam, and released the waters. Every storm since is that release, remembered.</p></div>
         </article>
         <article class="chapter">
-          <img src="assets/story-airavat.webp" alt="Indra standing beside Airavat, the white elephant">
+          <img data-asset="story-airavat" src="" alt="Indra standing beside Airavat, the white elephant">
           <div class="pad"><div class="dev">ऐरावत — the white elephant</div><h3>The mount that carries the rain</h3>
           <p>Airavat rose from the churning of the ocean — white as monsoon cloud, bearing Indra across the sky. When Airavat walks, the clouds gather. Our Airavat King artwork pairs the king with his oldest friend.</p></div>
         </article>
         <article class="chapter">
-          <img src="assets/story-emblem.webp" alt="Monsoon God emblem: gold Vajra bolt with teal rain lines">
+          <img data-asset="story-emblem" src="" alt="Monsoon God emblem: gold Vajra bolt with teal rain lines">
           <div class="pad"><div class="dev">सहस्राक्ष — the thousand-eyed</div><h3>The king who watches</h3>
           <p>Indra's Sabha is where the Devas assemble — a court of music, counsel and judgment. Sahasraksh, the Thousand-Eyed, misses nothing. Our emblem puts the bolt and the rain inside one ring: the court, carried with you.</p></div>
         </article>
@@ -297,6 +297,7 @@
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="assets-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

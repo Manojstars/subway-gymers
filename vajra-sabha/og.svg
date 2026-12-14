@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#0F1B2E"/>
+  <g stroke="#1FB6A6" stroke-width="3" opacity="0.35">
+    <path d="M120 60 l-14 70M240 30 l-14 70M980 50 l-14 70M1090 90 l-14 70M860 20 l-14 70M60 220 l-14 70M1140 240 l-14 70"/>
+  </g>
+  <circle cx="600" cy="235" r="150" fill="none" stroke="#E9C25C" stroke-width="3"/>
+  <path d="M622 120 L540 265 H600 L575 360 L685 225 H618 Z" fill="#E9C25C"/>
+  <text x="600" y="470" text-anchor="middle" font-family="Georgia, serif" font-size="72" font-weight="bold" fill="#F2EFE6" letter-spacing="6">VAJRA SABHA</text>
+  <text x="600" y="530" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" fill="#E9C25C">Ancient Thunder, Worn Today.</text>
+</svg>
