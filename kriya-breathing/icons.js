@@ -48,7 +48,9 @@ const ICON_PATHS = {
   flame2: '<path d="M12 3.2c.6 3.4-1.8 5-3.2 6.8C7.3 11.9 6.4 13.6 6.4 15.6a5.6 5.6 0 0 0 11.2 0c0-1.5-.5-2.7-1.2-4-.5 1-1.2 1.7-2.1 2.1.3-2.9-.6-7.4-2.3-10.5z"/>',
   nostril: '<path d="M8 4v9a4 4 0 0 0 8 0V4"/><path d="M8 17c-2 1-2 3 0 3.5M16 17c2 1 2 3 0 3.5"/>',
   sound: '<path d="M4 10v4h3.5L13 19V5L7.5 10z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
-  sparkle: '<path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z"/>'
+  sparkle: '<path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z"/>',
+  users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.8-3 2.8-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.8 15.3c1.4.7 2.4 2.1 2.9 4.2"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1-3.4 3.6-5 7-5s6 1.6 7 5"/>'
 };
 function icon(name, cls){
   return `<svg class="ic ${cls||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${name}"></use></svg>`;

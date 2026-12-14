@@ -468,3 +468,46 @@ body.in-session #bottom-nav{display:none}
 .word-chip{width:auto;min-width:64px;padding:0 12px}
 #onboard-overlay{z-index:90}
 #bottom-nav button:focus-visible{outline-offset:-2px}
+
+/* ================= v0.5.0: Breathe / Learn / Connect + welcome flow ================= */
+.section-topbar{padding-top:16px}
+.section-title-left{text-align:left;font-family:var(--font-display);font-size:24px;font-weight:700;padding-left:6px}
+.section-intro{font-size:13.5px;line-height:1.65;color:var(--brown-body);margin:2px 2px 16px}
+.breathe-greeting{font-family:var(--font-display);font-size:18px;font-weight:600;color:var(--ochre);margin:4px 0 2px}
+/* Profile chip (header name/avatar — opens Profile & settings, never a 4th tab) */
+.profile-chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1.5px solid var(--taupe);background:var(--paper);color:var(--brown);font-size:12.5px;font-weight:600;box-shadow:0 3px 10px oklch(52% .09 74 / .12);max-width:170px}
+.profile-chip .pc-face{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--gold-grad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;overflow:hidden}
+.profile-chip .pc-face img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-chip .pc-face .ic{width:16px;height:16px}
+.profile-chip .pc-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-hero .profile-chip{position:absolute;top:12px;left:12px;z-index:3}
+.home-hero{padding-top:58px}
+/* Welcome flow */
+.wf-emblem{animation:babaji-idle 12s ease-in-out infinite;transform-origin:50% 82%}
+@media (prefers-reduced-motion: reduce){.wf-emblem{animation:none}}
+.wf-step-label{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--ochre);font-weight:700;margin-bottom:6px}
+.wf-name-input{width:100%;border:1.5px solid var(--taupe);border-radius:14px;padding:13px 15px;font-family:inherit;font-size:16px;color:var(--brown-body);background:var(--cream-pale);margin-top:14px;text-align:center}
+.wf-name-input:focus{outline:2px solid var(--gold-2);outline-offset:1px;border-color:transparent}
+.wf-age-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 4px}
+.wf-age-grid .onboard-opt{text-align:center;padding:13px 8px;font-size:14.5px}
+.wf-age-grid .onboard-opt.wide{grid-column:1/-1}
+.wf-note{font-size:12.5px;line-height:1.6;color:var(--brown-soft);margin-top:10px}
+.wf-guardian{background:var(--gold-tint);border:1px solid var(--gold-2);border-radius:14px;padding:13px 15px;margin-top:14px;text-align:left}
+.wf-guardian p{font-size:13px;line-height:1.65}
+.wf-google-host{min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:16px;gap:8px}
+.wf-finish-name{font-family:var(--font-display);font-size:26px;color:var(--brown);margin-bottom:6px}
+.wf-hint{font-size:12.5px;color:var(--error);font-weight:600;margin-top:8px;min-height:16px}
+/* Category note + hub + profile form */
+.cat-note{font-size:12.5px;color:var(--ochre);font-weight:600;margin:2px 2px 6px}
+.hub-head{margin:4px 2px 10px}
+.hub-head h2{font-size:19px;font-weight:600;color:var(--brown)}
+.profile-form label{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--brown-soft);margin:14px 0 6px}
+.profile-form input[type=text],.profile-form select{width:100%;border:1.5px solid var(--taupe);border-radius:12px;padding:11px 13px;font-family:inherit;font-size:14.5px;background:var(--paper);color:var(--brown-body)}
+.profile-form input[type=text]:focus,.profile-form select:focus{outline:2px solid var(--gold-2);outline-offset:1px;border-color:transparent}
+.sankalpa-mini{text-align:left}
+.sankalpa-mini .sk-line{font-family:var(--font-display);font-size:17px;color:var(--brown);line-height:1.5}
+@media (max-width:400px){
+  .home-hero .profile-chip{max-width:118px}
+  .home-controls .pill-toggle{padding:6px 9px;font-size:11px}
+  .wf-age-grid .onboard-opt{font-size:13.5px;padding:12px 6px}
+}

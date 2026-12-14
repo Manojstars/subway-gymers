@@ -21,6 +21,7 @@
   <!-- ============ HOME ============ -->
   <section id="view-home" class="view active">
     <header class="home-hero">
+      <button class="profile-chip" data-profile-chip aria-label="Your profile and settings"></button>
       <div class="home-controls">
         <button class="pill-toggle" id="lang-toggle" aria-label="Language / भाषा">EN · हिन्दी</button>
         <button class="pill-toggle" id="theme-toggle" aria-label="Theme"></button>
@@ -30,8 +31,9 @@
         <div class="medallion-bloom" aria-hidden="true"></div>
       </div>
       <div class="hero-text">
-        <div class="eyebrow">KRIYA YOGA · BREATHWORK</div>
+        <div class="eyebrow">BREATHE · KRIYA YOGA BREATHWORK</div>
         <h1>Kriya <span class="gold-word">Breathing</span></h1>
+        <p id="breathe-greeting" class="breathe-greeting hidden"></p>
         <p>Ancient breath, guided gently — <strong>Kriyaba</strong> breathes with you. You follow his breath.</p>
       </div>
       <img id="hero-img" class="hero-backdrop" alt="" aria-hidden="true">
@@ -50,6 +52,8 @@
     </div>
 
     <div id="home-extras"></div>
+
+    <div id="breathe-sankalpa"></div>
 
     <main id="home-lists"></main>
 
@@ -219,7 +223,7 @@
   <!-- ============ DIARY ============ -->
   <section id="view-diary" class="view">
     <header class="topbar">
-      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <button class="icon-btn" data-nav="connect" aria-label="Back to Connect"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
       <div class="topbar-title">Your diary</div>
       <div class="topbar-right"></div>
     </header>
@@ -232,7 +236,7 @@
         <p class="presence-status" id="diary-tools-status"></p>
         <div id="weekly-summary"></div>
       </div>
-      <div class="card presence-card">
+      <div class="card presence-card" id="presence-card">
         <h2 class="card-title">Presence reminders</h2>
         <p>A gentle bell at times you choose — pause, breathe, remember Babaji. Reminders ring while the app is open or installed.</p>
         <label class="toggle-row"><input type="checkbox" id="presence-on"> <span>Remind me gently</span></label>
@@ -249,12 +253,15 @@
 
   <!-- ============ LEARN ============ -->
   <section id="view-learn" class="view">
-    <header class="topbar">
-      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
-      <div class="topbar-title">Learn</div>
-      <div class="topbar-right"></div>
+    <header class="topbar section-topbar">
+      <div class="topbar-title section-title-left">Learn</div>
+      <div class="topbar-right"><button class="profile-chip" data-profile-chip aria-label="Your profile and settings"></button></div>
     </header>
-    <main class="page-body" id="learn-body"></main>
+    <main class="page-body">
+      <p class="section-intro">A gentle path, lesson by lesson — read, listen, practise, reflect. Ask the Knowledge Base, follow the Sacred Calendar, and prepare your seat with posture cards.</p>
+      <div id="learn-hub"></div>
+      <div id="learn-body"></div>
+    </main>
   </section>
 
   <!-- ============ LESSON ============ -->
@@ -280,7 +287,7 @@
   <!-- ============ SATSANG LIBRARY ============ -->
   <section id="view-library" class="view">
     <header class="topbar">
-      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <button class="icon-btn" data-nav="connect" aria-label="Back to Connect"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
       <div class="topbar-title">Satsang Library</div>
       <div class="topbar-right"></div>
     </header>
@@ -314,7 +321,7 @@
   <!-- ============ SIT TOGETHER ============ -->
   <section id="view-together" class="view">
     <header class="topbar">
-      <button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <button class="icon-btn" data-nav="connect" aria-label="Back to Connect"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
       <div class="topbar-title">Sit Together</div>
       <div class="topbar-right"></div>
     </header>
@@ -378,14 +385,26 @@
   </section>
 
 
+  <!-- ============ CONNECT ============ -->
+  <section id="view-connect" class="view">
+    <header class="topbar section-topbar">
+      <div class="topbar-title section-title-left">Connect</div>
+      <div class="topbar-right"><button class="profile-chip" data-profile-chip aria-label="Your profile and settings"></button></div>
+    </header>
+    <main class="page-body">
+      <p class="section-intro">We sit together — one silence, many hearts. Shared sits, the Satsang Library, your diary and reflections, and the journey you are building.</p>
+      <div id="connect-body"></div>
+    </main>
+  </section>
+
   <!-- ============ YOUR JOURNEY ============ -->
   <section id="view-journey" class="view">
-    <header class="topbar"><button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Your journey</div><div class="topbar-right"></div></header>
+    <header class="topbar"><button class="icon-btn" data-nav="connect" aria-label="Back to Connect"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Your journey</div><div class="topbar-right"></div></header>
     <main class="page-body" id="journey-body"></main>
   </section>
   <!-- ============ ASK THE KB ============ -->
   <section id="view-ask" class="view">
-    <header class="topbar"><button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Ask the Knowledge Base</div><div class="topbar-right"></div></header>
+    <header class="topbar"><button class="icon-btn" data-nav="learn" aria-label="Back to Learn"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Ask the Knowledge Base</div><div class="topbar-right"></div></header>
     <main class="page-body">
       <div class="card"><h2 class="card-title">Ask, and read the sources</h2><p>Searches the bundled Kriya Knowledge Base excerpts on this device. Answers are cited excerpts — never a chatbot, never Babaji impersonated. Initiation-only topics return a closed-door card.</p></div>
       <input type="search" id="ask-input" class="lib-search" placeholder="e.g. What is Hong-Sau? · chakras · householder" aria-label="Ask the knowledge base">
@@ -395,7 +414,7 @@
   </section>
   <!-- ============ SACRED CALENDAR ============ -->
   <section id="view-calendar" class="view">
-    <header class="topbar"><button class="icon-btn" data-nav="home" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Sacred Calendar</div><div class="topbar-right"></div></header>
+    <header class="topbar"><button class="icon-btn" data-nav="learn" aria-label="Back to Learn"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><div class="topbar-title">Sacred Calendar</div><div class="topbar-right"></div></header>
     <main class="page-body" id="calendar-body"></main>
   </section>
   <!-- ============ PAYWALL ============ -->
@@ -425,16 +444,15 @@
   <!-- ============ ONBOARDING ============ -->
   <div id="onboard-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Welcome">
     <div class="overlay-card onboard-card">
-      <img id="onboard-emblem" class="complete-emblem" alt="Kriyaba medallion">
+      <img id="onboard-emblem" class="complete-emblem wf-emblem" alt="Kriyaba medallion, breathing gently">
       <div id="onboard-body"></div>
     </div>
   </div>
   <!-- ============ BOTTOM NAV ============ -->
   <nav id="bottom-nav" aria-label="Main">
-    <button data-bnav="home"><svg class="ic" viewBox="0 0 24 24"><use href="#i-home"/></svg><span>Home</span></button>
-    <button data-bnav="library"><svg class="ic" viewBox="0 0 24 24"><use href="#i-book"/></svg><span>Library</span></button>
+    <button data-bnav="breathe"><svg class="ic" viewBox="0 0 24 24"><use href="#i-wind"/></svg><span>Breathe</span></button>
     <button data-bnav="learn"><svg class="ic" viewBox="0 0 24 24"><use href="#i-learn"/></svg><span>Learn</span></button>
-    <button data-bnav="diary"><svg class="ic" viewBox="0 0 24 24"><use href="#i-diary"/></svg><span>Diary</span></button>
+    <button data-bnav="connect"><svg class="ic" viewBox="0 0 24 24"><use href="#i-users"/></svg><span>Connect</span></button>
   </nav>
   <!-- ============ CAUTION MODAL ============ -->
   <div id="caution-modal" class="overlay hidden">

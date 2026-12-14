@@ -54,6 +54,16 @@ function onGoogleCredential(resp){
   if(!prof) return;
   store.set('account-profile', prof);
   funnel('account_signed_in');
+  if(typeof WF !== 'undefined' && WF.active){
+    WF.googleSub = prof.sub;
+    if(!WF.name) WF.name = prof.name || '';
+    WF.step = 1;
+    renderWelcome();
+    return;
+  }
+  const p = getProfile();
+  if(p){ p.googleSub = prof.sub; saveProfile(p); }
+  paintProfileChip();
   renderJourneyView();
 }
 function initGoogleSignIn(host){
@@ -65,15 +75,95 @@ function initGoogleSignIn(host){
 function signOutAccount(){
   store.set('account-profile', null);
   try{ if(window.google && google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){}
+  const p = getProfile();
+  if(p && p.googleSub){ delete p.googleSub; saveProfile(p); }
+  paintProfileChip();
   renderJourneyView();
 }
 async function deleteAccountAndData(){
-  // Go-Live A3: erase the account and every local trace on this device.
+  // Go-Live A3: erase the account and every local trace on this device,
+  // including the v0.5.0 welcome profile (kb-profile-v050).
   store.set('account-profile', null);
+  try{ localStorage.removeItem('kb-profile-v050'); }catch(e){}
   try{ Object.keys(localStorage).filter(k=>k.startsWith('kb-')).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   try{ await new Promise(res=>{ const r = indexedDB.deleteDatabase('kriya-breathing'); r.onsuccess=r.onerror=r.onblocked=()=>res(); }); }catch(e){}
   try{ if(window.google && google.accounts) google.accounts.id.disableAutoSelect(); }catch(e){}
   location.reload();
+}
+/* ---------------- v0.5.0 profile (welcome flow) ----------------
+   Stored in localStorage 'kb-profile-v050' as {name, ageBand, intention,
+   googleSub?}. Local-only: nothing here leaves the device. Age is a band,
+   never a birth date. Under-18 (DPDP): no account, no Premium purchase —
+   free practice only, with local preferences. */
+const AGE_BANDS = [
+  {v:'under18', t:'Under 18'}, {v:'18-24', t:'18–24'}, {v:'25-34', t:'25–34'},
+  {v:'35-44', t:'35–44'}, {v:'45-54', t:'45–54'}, {v:'55-64', t:'55–64'},
+  {v:'65+', t:'65+'}, {v:'unspecified', t:'Prefer not to say'}
+];
+const INTENTIONS = [
+  {v:'calm', t:'Calm mind', d:'A quieter, steadier mind'},
+  {v:'deeper', t:'Deeper meditation', d:'Go further within — Hong-Sau and the deepening practices first'},
+  {v:'learn', t:'Learn the path', d:'Understand Kriya, step by step — foundations first'},
+  {v:'daily', t:'Daily discipline', d:'A steady daily sitting — short daily sits first'}
+];
+function getProfile(){ const p = store.get('profile-v050', null); return (p && typeof p==='object' && 'ageBand' in p) ? p : null; }
+function saveProfile(p){ store.set('profile-v050', p); }
+function isUnder18(){ const p = getProfile(); return !!p && p.ageBand==='under18'; }
+function isSenior(){ const p = getProfile(); return !!p && (p.ageBand==='55-64' || p.ageBand==='65+'); }
+function profileName(){ const p = getProfile(); return p && p.name ? String(p.name).trim() : ''; }
+function firstNameOf(name){ const n = String(name||'').trim(); return n ? n.split(/\s+/)[0] : ''; }
+function greetingText(){
+  const h = new Date().getHours();
+  const part = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  const fn = firstNameOf(profileName());
+  return fn ? part + ', ' + fn : part;
+}
+function ageBandLabel(v){ const b = AGE_BANDS.find(x=>x.v===v); return b ? b.t : 'Prefer not to say'; }
+function intentionLabel(v){ const i = INTENTIONS.find(x=>x.v===v); return i ? i.t : 'Not set'; }
+const GUARDIAN_COPY = 'Under India’s DPDP Act, an account and Premium need a parent or guardian’s consent, so those stay off for now. Your free practice is fully available with no account — we store only your local preferences on this device.';
+function paintProfileChip(){
+  document.querySelectorAll('[data-profile-chip]').forEach(chip=>{
+    const acct = accountProfile();
+    const name = profileName() || (acct && acct.name) || '';
+    const fn = firstNameOf(name);
+    const face = acct && acct.avatarUrl
+      ? `<span class="pc-face"><img src="${esc(acct.avatarUrl)}" alt=""></span>`
+      : `<span class="pc-face">${fn ? esc(fn[0].toUpperCase()) : icon('user')}</span>`;
+    chip.innerHTML = face + `<span class="pc-name">${esc(fn || 'Profile')}</span>`;
+    chip.setAttribute('aria-label', fn ? ('Profile and settings for ' + fn) : 'Your profile and settings');
+  });
+  const g = $('#breathe-greeting');
+  if(g){
+    if(getProfile()){ g.textContent = greetingText(); g.classList.remove('hidden'); }
+    else g.classList.add('hidden');
+  }
+  const fp = $('#foot-premium');
+  if(fp) fp.classList.toggle('hidden', isUnder18());
+}
+function openProfileSettings(){
+  show('journey');
+  setTimeout(()=>{ const el = $('#profile-card'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 380);
+}
+function mountGoogleButton(host){
+  if(!host) return;
+  if(isUnder18()){ host.innerHTML = ''; return; }
+  let tries = 0;
+  const attempt = ()=>{
+    if(!host.isConnected) return;
+    if(initGoogleSignIn(host)) return;
+    if(++tries < 9){ setTimeout(attempt, 400); return; }
+    host.innerHTML = '<p class="wf-note" style="text-align:center">Google sign-in isn’t available right now — you can continue without an account. Your practice is fully free either way.</p>';
+  };
+  attempt();
+}
+/* Gentler defaults for 55+: shortest offered length/count, gentlest level. */
+function gentleDefault(t, o){
+  if(!isSenior() || !o) return o ? o.def : undefined;
+  if(o.key==='minutes' || o.key==='breaths' || o.key==='level'){
+    const nums = (o.choices||[]).map(c=>c.v).filter(v=>typeof v==='number');
+    if(nums.length) return Math.min(...nums);
+  }
+  return o.def;
 }
 function getLang(){ return store.get('lang','en')==='hi' ? 'hi' : 'en'; }
 function setLang(l){
@@ -171,7 +261,7 @@ function parasOf(x){
 }
 function techById(id){ return TECHNIQUES.find(t=>t.id===id) || null; }
 function techName(id){ const t = techById(id); if(t) return t.name; if(id==='silence') return 'Sit in Silence'; if(id==='together') return 'Sit Together'; const i = INFO.find(x=>x.id===id); return i? i.name : id; }
-function defaultOptsFor(t){ const o={}; (t.options||[]).forEach(x=>o[x.key]=x.def); return o; }
+function defaultOptsFor(t){ const o={}; (t.options||[]).forEach(x=>o[x.key]=gentleDefault(t, x)); return o; }
 function saveDiary(entry){
   const d = store.get('diary', []);
   d.unshift({ at: entry.at||Date.now(), techName: entry.techName||'Practice', seconds: entry.seconds||0, note: String(entry.note||'').trim() });
@@ -466,17 +556,43 @@ const INFO = [
    learn:'Within the Kriya path, from a teacher, after Kriya initiation.' }
 ];
 
-/* ---------------- Navigation ---------------- */
+/* ---------------- Navigation: Breathe / Learn / Connect (v0.5.0) ----------------
+   Exactly three primary tabs. Every pre-v0.5.0 view maps into one section:
+   Breathe: home (today's sitting + techniques + silence/routines/sankalpa
+     entries), detail, session, silence, routines, info (teacher-only notes
+     listed under Deepening).
+   Learn: learn (path + talks), lesson, talk, ask, calendar, posture.
+   Connect: connect, together, library, diary, journey (stats, plan,
+     settings & profile), paywall (reached from profile/settings & gates).
+   Settings/Profile opens from the header name/avatar chip — not a tab. */
+const SECTION_OF = {
+  home:'breathe', detail:'breathe', session:'breathe', silence:'breathe', routines:'breathe', info:'breathe',
+  learn:'learn', lesson:'learn', talk:'learn', ask:'learn', calendar:'learn', posture:'learn',
+  connect:'connect', together:'connect', library:'connect', diary:'connect', journey:'connect', paywall:'connect'
+};
+const VIEW_HASH = {
+  home:'#/breathe', detail:'#/breathe', session:'#/breathe', silence:'#/breathe/silence', routines:'#/breathe/routines', info:'#/breathe',
+  learn:'#/learn', lesson:'#/learn', talk:'#/learn', ask:'#/learn/ask', calendar:'#/learn/calendar', posture:'#/learn/posture',
+  connect:'#/connect', together:'#/connect/together', library:'#/connect/library', diary:'#/connect/diary', journey:'#/connect/journey', paywall:'#/premium'
+};
+let currentView = 'home';
 function show(view){
+  if(view==='breathe') view = 'home';
+  const el = $('#view-'+view);
+  if(!el) view = 'home';
+  currentView = view;
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   $('#view-'+view).classList.add('active');
   window.scrollTo(0,0);
   document.body.classList.toggle('in-session', view==='session');
+  const section = SECTION_OF[view] || 'breathe';
   document.querySelectorAll('#bottom-nav button').forEach(b=>{
-    const map={home:'home',library:'library',learn:'learn',diary:'diary',lesson:'learn',talk:'learn',detail:'home',silence:'home',routines:'library',together:'library',posture:'library',journey:'home',ask:'learn',calendar:'home',paywall:'home',info:'home'};
-    b.classList.toggle('on', b.dataset.bnav===(map[view]||'home'));
+    b.classList.toggle('on', b.dataset.bnav===section);
   });
-  if(view==='home'){ renderTodaySitting(); renderSacredStrip(); renderWinback(); renderSunday(); renderHomeExtras(); }
+  try{ if(VIEW_HASH[view] && location.hash!==VIEW_HASH[view]) history.replaceState(null, '', VIEW_HASH[view]); }catch(e){}
+  paintProfileChip();
+  if(view==='home'){ renderTodaySitting(); renderSacredStrip(); renderWinback(); renderSunday(); renderHomeExtras(); renderBreatheSankalpa(); }
+  if(view==='connect') renderConnect();
   if(view==='journey') renderJourneyView();
   if(view==='ask') renderAsk();
   if(view==='calendar') renderCalendar();
@@ -487,7 +603,96 @@ function show(view){
   if(view==='together'){ renderTogether(); startTogetherTick(); }
   else stopTogetherTick();
 }
+/* Hash routes — new section routes, with every old hash landing sensibly:
+   #/home #/library #/diary (pre-v0.5.0 tab names) and #/practice/<id>,
+   #/go/<id> keep working. */
+let pendingDeepGo = null;
+function routeFromHash(){
+  const raw = String(location.hash||'').replace(/^#\/?/, '');
+  if(!raw) return false;
+  const parts = raw.split('/').filter(Boolean);
+  const head = parts[0] || '';
+  if(head==='practice' && parts[1]){ const t = techById(parts[1]); if(t){ openDetail(t.id); return true; } return false; }
+  if(head==='go' && parts[1]){
+    const t = techById(parts[1]); if(!t) return false;
+    if(!getProfile()){ pendingDeepGo = t.id; return true; } // welcome first; practice starts on finish
+    currentOpts = defaultOptsFor(t);
+    if(t.cautionGate && !store.get('caution-'+t.id, false)){ openDetail(t.id); return true; }
+    startSession(t, {...currentOpts});
+    return true;
+  }
+  const joined = parts.join('/');
+  const routes = {
+    'breathe':'home', 'home':'home', 'breathe/routines':'routines', 'routines':'routines',
+    'learn':'learn', 'learn/ask':'ask', 'ask':'ask', 'learn/calendar':'calendar', 'calendar':'calendar', 'learn/posture':'library',
+    'connect':'connect', 'connect/together':'together', 'together':'together',
+    'connect/library':'library', 'library':'library', 'connect/diary':'diary', 'diary':'diary',
+    'connect/journey':'journey', 'journey':'journey', 'settings':'journey', 'profile':'journey'
+  };
+  if(joined==='breathe/silence' || joined==='silence'){ openSilence(); return true; }
+  if(joined==='premium'){ openPaywall('home', null); return true; }
+  if(joined==='learn/posture'){ libState.cat = 'posture'; }
+  if(routes[joined]){ show(routes[joined]); return true; }
+  if(routes[head]){ show(routes[head]); return true; }
+  return false;
+}
+window.addEventListener('hashchange', ()=>{ routeFromHash(); });
 document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{ stopSession(false); stopSilence(false); cancelRoutine(); cancelGathering(); stopChunks(); show(b.dataset.nav); }));
+
+/* ---------------- Breathe categories (v0.5.0) ---------------- */
+const TECH_CATS = [
+  {id:'foundations', title:'Foundations', sub:'Begin here · settle & breathe'},
+  {id:'energizing', title:'Energizing', sub:'Fire & vitality'},
+  {id:'deepening', title:'Deepening', sub:'Concentration & inner sound'},
+  {id:'stillness', title:'Stillness', sub:'Cooling & quiet rest'}
+];
+const TECH_CAT = {
+  'longdeep':'foundations', 'meditation-basics':'foundations', 'segmented':'foundations', 'chakra-anusandhana':'foundations',
+  'eightstroke':'energizing', 'satkriya':'energizing', 'breathoffire':'energizing', 'egoeradicator':'energizing', 'vipareeta-karani':'energizing',
+  'hongsau':'deepening', 'oneminute':'deepening', 'antarnaad':'deepening', 'kirtankriya':'deepening', 'layayoga':'deepening',
+  'trataka':'deepening', 'shambhavi':'deepening', 'sushumna-darshan':'deepening', 'utthan':'deepening', 'om-japa':'deepening',
+  'sitali':'stillness', 'sitkari':'stillness', 'comeback':'stillness', 'prana-ahuti':'stillness', 'swaroopa-darshan':'stillness', 'golden-egg':'stillness'
+};
+function techCategory(t){ return TECH_CAT[t.id] || 'foundations'; }
+function techCategoryLabel(t){ const c = TECH_CATS.find(x=>x.id===techCategory(t)); return c ? c.title : ''; }
+const CAT_ORDER_BY_INTENTION = {
+  calm:['stillness','foundations','deepening','energizing'],
+  deeper:['deepening','stillness','foundations','energizing'],
+  learn:['foundations','deepening','stillness','energizing'],
+  daily:['foundations','stillness','energizing','deepening']
+};
+const TECH_PRIORITY_BY_INTENTION = {
+  calm:['sitali','sitkari','longdeep','comeback','swaroopa-darshan','prana-ahuti','hongsau','meditation-basics','segmented','golden-egg'],
+  deeper:['hongsau','om-japa','shambhavi','oneminute','antarnaad','kirtankriya','trataka','sushumna-darshan','golden-egg','layayoga'],
+  learn:['meditation-basics','longdeep','segmented','chakra-anusandhana','hongsau','trataka','sitali','eightstroke']
+};
+function orderedTechCategories(){
+  const p = getProfile();
+  const order = (p && CAT_ORDER_BY_INTENTION[p.intention]) || TECH_CATS.map(c=>c.id);
+  return order.map(id=>TECH_CATS.find(c=>c.id===id)).filter(Boolean);
+}
+function orderedTechsInCategory(catId){
+  const list = TECHNIQUES.filter(t=>techCategory(t)===catId);
+  const p = getProfile();
+  const intention = p ? p.intention : null;
+  if(intention==='daily'){
+    return list.slice().sort((a,b)=>techLibraryMinutes(a)-techLibraryMinutes(b));
+  }
+  const prio = TECH_PRIORITY_BY_INTENTION[intention] || [];
+  if(!prio.length) return list;
+  const rank = id=>{ const i = prio.indexOf(id); return i===-1 ? 999 : i; };
+  return list.slice().sort((a,b)=>rank(a.id)-rank(b.id));
+}
+function intentionCategoryNote(){
+  const p = getProfile();
+  if(!p || !p.intention) return '';
+  return {
+    calm:'Stillness and the cooling breaths come first, for a calm mind.',
+    deeper:'Hong-Sau and the deepening practices come first, for deeper meditation.',
+    learn:'Foundations come first — the path, step by step.',
+    daily:'Short daily sits come first, for a steady discipline.'
+  }[p.intention] || '';
+}
 
 /* ---------------- Home ---------------- */
 function renderHome(){
@@ -496,17 +701,18 @@ function renderHome(){
   $('#complete-emblem').src = ART.emblem;
   $('#moon-banner-img').src = ART.banner;
   const host = $('#home-lists'); host.innerHTML='';
-  const sections = [
-    {key:'kundalini', title:'Kundalini Kriyas', sub:'3HO · Yogi Bhajan tradition'},
-    {key:'yogananda', title:'The Yogananda Path', sub:'SRF · Ananda lineage'},
-    {key:'satyananda', title:'Bihar School Kriyas', sub:'Satyananda · Kundalini Tantra'},
-    {key:'classical', title:'Classical Breaths', sub:'Hatha texts · published openly'}
-  ];
-  for(const sec of sections){
+  paintProfileChip();
+  // v0.5.0 Breathe categories, ordered by the welcome-flow intention.
+  const cats = orderedTechCategories();
+  cats.forEach((cat, ci)=>{
     const h = document.createElement('div');
-    h.innerHTML = `<div class="section-title"><h2>${sec.title}</h2><span class="sec-sub">${sec.sub}</span></div>`;
+    h.innerHTML = `<div class="section-title"><h2>${cat.title}</h2><span class="sec-sub">${cat.sub}</span></div>`;
     host.appendChild(h);
-    for(const t of TECHNIQUES.filter(x=>x.section===sec.key)){
+    if(ci===0){
+      const note = intentionCategoryNote();
+      if(note){ const n = document.createElement('p'); n.className='cat-note'; n.textContent = note; host.appendChild(n); }
+    }
+    for(const t of orderedTechsInCategory(cat.id)){
       const row = document.createElement('button'); row.className='tech-row';
       row.innerHTML = `<span class="tech-medal">${icon(t.icon)}</span>
         <span class="tech-main"><span class="tech-name">${t.name}</span><br><span class="tech-tag">${t.tag}</span></span>
@@ -514,7 +720,7 @@ function renderHome(){
       row.addEventListener('click',()=>openDetail(t.id));
       host.appendChild(row);
     }
-    if(sec.key==='yogananda'){
+    if(cat.id==='deepening'){
       for(const t of INFO){
         const row = document.createElement('button'); row.className='tech-row';
         row.innerHTML = `<span class="tech-medal info">${icon(t.icon)}</span>
@@ -524,7 +730,7 @@ function renderHome(){
         host.appendChild(row);
       }
     }
-  }
+  });
   // Full-moon banner (approx lunar age from a known new moon, 6 Jan 2000)
   const age = ((Date.now() - Date.UTC(2000,0,6,18,14)) / 864e5) % 29.53059;
   if (age > 13.7 && age < 15.9) $('#moon-banner').classList.remove('hidden');
@@ -555,18 +761,12 @@ function renderHomeExtras(){
       if(sb) sb.addEventListener('click',()=>shareBlessing({quote: hiQ || q.text || q.quote}));
     }
   }
+  // Breathe shortcuts only — Learn and Connect carry their own entries now.
   const cards = [
-    { icon:'sparkle', name:'Satsang Library', tag:'Every practice, talk & quiet sit in one place', go:()=>show('library') },
-    { icon:'moon', name:'Sit Together', tag:nextSitHomeTag(), go:()=>show('together') },
-    { icon:'lotus', name:'Sit in Silence', tag:'Silent sitting with Babaji · 5–60 min', go:()=>openSilence() },
-    { icon:'spine', name:'Sadhana routines', tag:'Morning & evening sequences, one tap', go:()=>show('routines') },
-    { icon:'jyotimudra', name:'Learn', tag:'A gentle path, lesson by lesson', go:()=>show('learn') },
-    { icon:'mahamudra', name:'Your diary', tag:'Reflections from your sittings', go:()=>show('diary') },
-    { icon:'search', name:'Ask the Knowledge Base', tag:'Cited answers from the bundled KB', go:()=>show('ask') },
-    { icon:'calendar', name:'Sacred Calendar', tag:'Ekadashi · full moon · guru days', go:()=>show('calendar') },
-    { icon:'heart', name:'Your journey', tag:'Plan, Sankalpa, stats & settings', go:()=>show('journey') },
-    { icon:'sparkle', name:'Premium', tag:'Depth, never dignity · daily sitting stays free', go:()=>openPaywall('home', null) }
+    { icon:'lotus', name:'Sit in Silence', tag:'Silent sitting with Babaji · 1–60 min', go:()=>openSilence() },
+    { icon:'spine', name:'Sadhana routines', tag:'Morning & evening sequences, one tap', go:()=>show('routines') }
   ];
+  if(!isUnder18()) cards.push({ icon:'sparkle', name:'Premium', tag:'Depth, never dignity · daily sitting stays free', go:()=>openPaywall('home', null) });
   for(const c of cards){
     const b = document.createElement('button'); b.className='home-card-row';
     b.innerHTML = `<span class="tech-medal">${icon(c.icon)}</span>
@@ -578,6 +778,117 @@ function renderHomeExtras(){
   const wk = document.createElement('div'); wk.id='weekly-host'; host.appendChild(wk);
   renderWeekly();
 }
+/* ---------- Breathe: Sankalpa entry (full management lives in Journey) ---------- */
+function renderBreatheSankalpa(){
+  const host = $('#breathe-sankalpa'); if(!host) return;
+  host.style.padding = '14px 16px 0';
+  const sk = sankalpa();
+  const card = document.createElement('div'); card.className='card sankalpa-mini';
+  if(sk){
+    card.innerHTML = `<div class="eyebrow">40-DAY SANKALPA</div>
+      <p class="sk-line">“${esc(sk.intention)}”</p>
+      <div class="sankalpa-bar"><div class="sankalpa-fill" style="width:${Math.min(100, sk.offeredDays.length/40*100)}%"></div></div>
+      <p><strong>${sk.offeredDays.length} of 40 offerings given.</strong> Offerings are counted, never broken.</p>
+      <button class="btn-ghost small" id="breathe-sk-open" style="margin-top:10px">Open in your journey</button>`;
+  } else {
+    card.innerHTML = `<div class="eyebrow">40-DAY SANKALPA</div>
+      <h2 class="card-title">Offer your sitting</h2>
+      <p>Forty days of offering your sitting to an intention — counted as offerings given, never as a chain that can break.</p>
+      <div class="notify-row"><input type="text" id="breathe-sk-intention" placeholder="My intention…" aria-label="Sankalpa intention"><button class="btn-gold small" id="breathe-sk-begin" style="flex:0 0 auto">Begin</button></div>`;
+  }
+  host.innerHTML=''; host.appendChild(card);
+  const begin = card.querySelector('#breathe-sk-begin');
+  if(begin) begin.addEventListener('click',()=>{
+    const intention = card.querySelector('#breathe-sk-intention').value.trim() || 'For the blessing of all beings';
+    store.set('sankalpa', {intention, startedAt:Date.now(), offeredDays:[]});
+    funnel('sankalpa_started');
+    renderBreatheSankalpa();
+  });
+  const open = card.querySelector('#breathe-sk-open');
+  if(open) open.addEventListener('click',()=>show('journey'));
+}
+
+/* ---------- Connect section ---------- */
+function renderConnect(){
+  const host = $('#connect-body'); if(!host) return;
+  host.innerHTML='';
+  paintProfileChip();
+  const cards = [
+    { icon:'moon', name:'Sit Together', tag:nextSitHomeTag(), go:()=>show('together') },
+    { icon:'sparkle', name:'Satsang Library', tag:'Every practice, talk & quiet sit in one place', go:()=>show('library') },
+    { icon:'diary', name:'Diary & Reflect', tag:'Reflections from your sittings, kept on this device', go:()=>show('diary') },
+    { icon:'heart', name:'Your journey', tag:'Stats, weekly plan, Sankalpa, profile & settings', go:()=>show('journey') },
+    { icon:'share', name:'Share a blessing', tag:'Send today’s darshan card to someone you love', go:()=>{
+        const kb=KB(); let quote=null;
+        if(kb && kb.quotes && kb.quotes.length){
+          const qi=dayOfYear(new Date())%kb.quotes.length;
+          quote = (getLang()==='hi' && kb.quotesHi && kb.quotesHi[qi]) ? kb.quotesHi[qi] : kb.quotes[qi].text;
+        }
+        shareBlessing({quote});
+      } },
+    { icon:'bell', name:'Presence reminders', tag:'A gentle bell at times you choose', go:()=>{
+        show('diary');
+        setTimeout(()=>{ const el = $('#presence-card'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);
+      } }
+  ];
+  for(const c of cards){
+    const b = document.createElement('button'); b.className='home-card-row';
+    b.innerHTML = `<span class="tech-medal">${icon(c.icon)}</span>
+      <span class="tech-main"><span class="tech-name">${c.name}</span><br><span class="tech-tag">${esc(c.tag)}</span></span>
+      <span class="tech-meta">Open →</span>`;
+    b.addEventListener('click', c.go);
+    host.appendChild(b);
+  }
+  const wk = document.createElement('div'); wk.id='connect-weekly-host'; host.appendChild(wk);
+  renderWeeklyInto(wk);
+}
+async function renderWeeklyInto(host){
+  if(!host) return;
+  let rows = [];
+  try{ rows = await idbAll('history'); }catch(e){}
+  const card = document.createElement('div'); card.className='card weekly-card';
+  if(!rows.length){
+    card.innerHTML = `<h2 class="card-title">Your week of practice</h2>
+      <p class="empty-note">Whenever you are ready, the cushion is waiting.<br>One sitting is enough to begin again.</p>`;
+    host.innerHTML=''; host.appendChild(card); return;
+  }
+  const mins = Math.round(rows.reduce((a,r)=>a+(r.seconds||0),0)/60);
+  card.innerHTML = `<h2 class="card-title">Your week of practice</h2>
+    <p><strong>${rows.length} sitting${rows.length===1?'':'s'}</strong> · ${mins} minutes with Kriyaba, all time.</p>
+    <button class="btn-ghost small" id="connect-journey-open" style="margin-top:10px">See your full journey</button>`;
+  host.innerHTML=''; host.appendChild(card);
+  const b = card.querySelector('#connect-journey-open');
+  if(b) b.addEventListener('click',()=>show('journey'));
+}
+
+/* ---------- Learn hub (Ask KB, Sacred Calendar, Posture, Talks) ---------- */
+function renderLearnHub(){
+  const host = $('#learn-hub'); if(!host) return;
+  host.innerHTML='';
+  const kb = KB();
+  const cards = [
+    { icon:'search', name:'Ask the Knowledge Base', tag:'Cited answers from the bundled KB', go:()=>show('ask') },
+    { icon:'calendar', name:'Sacred Calendar', tag:'Ekadashi · full moon · guru days', go:()=>show('calendar') },
+    { icon:'spine', name:'Posture & preparation', tag:'Step-by-step seat, hands & preparation for every practice', go:()=>{ libState.cat='posture'; show('library'); } }
+  ];
+  if(kb && Array.isArray(kb.talks) && kb.talks.length){
+    cards.push({ icon:'mic', name:'Talks', tag:'Listen & read — transcripts with listening', go:()=>{
+      const el = $('#learn-talks'); if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    } });
+  }
+  for(const c of cards){
+    const b = document.createElement('button'); b.className='home-card-row';
+    b.innerHTML = `<span class="tech-medal">${icon(c.icon)}</span>
+      <span class="tech-main"><span class="tech-name">${c.name}</span><br><span class="tech-tag">${c.tag}</span></span>
+      <span class="tech-meta">Open →</span>`;
+    b.addEventListener('click', c.go);
+    host.appendChild(b);
+  }
+  const head = document.createElement('div'); head.className='hub-head';
+  head.innerHTML = `<h2>The Learn path</h2>`;
+  host.appendChild(head);
+}
+
 async function renderWeekly(){
   const host = $('#weekly-host'); if(!host) return;
   let rows = [];
@@ -624,18 +935,23 @@ async function renderWeekly(){
 let currentTech = null, currentOpts = {};
 function openDetail(id){
   const t = TECHNIQUES.find(x=>x.id===id); currentTech = t;
-  currentOpts = {}; t.options.forEach(o=>currentOpts[o.key]=o.def);
+  currentOpts = {}; t.options.forEach(o=>currentOpts[o.key]=gentleDefault(t, o));
   $('#detail-name').textContent = t.name;
   $('#detail-title').textContent = t.name;
   $('#detail-eyebrow').textContent = ({kundalini:'KUNDALINI KRIYAS',yogananda:'THE YOGANANDA PATH',satyananda:'BIHAR SCHOOL KRIYAS',classical:'CLASSICAL BREATHS'})[t.section] || 'KRIYA BREATHING';
   const img = $('#detail-img'); img.src = ART[t.art] || ART.neutral; img.style.objectPosition = t.heroPos || 'center 20%';
   $('#detail-chips').innerHTML =
-    `<span class="chip">${t.difficulty}</span><span class="chip">${t.meta}</span><span class="chip plain">${({kundalini:'Kundalini Kriyas',yogananda:'The Yogananda Path',satyananda:'Bihar School',classical:'Classical'})[t.section]||''}</span>${isPremiumTech(t)? '<span class="chip">Premium</span>' : '<span class="chip plain">Free</span>'}`;
+    `<span class="chip">${t.difficulty}</span><span class="chip">${t.meta}</span><span class="chip plain">${esc(techCategoryLabel(t))}</span><span class="chip plain">${({kundalini:'Kundalini Kriyas',yogananda:'The Yogananda Path',satyananda:'Bihar School',classical:'Classical',lahiri:'Lahiri Tradition'})[t.section]||''}</span>${isUnder18() ? '' : (isPremiumTech(t)? '<span class="chip">Premium</span>' : '<span class="chip plain">Free</span>')}`;
   $('#detail-purpose').textContent = t.purpose;
   $('#detail-pattern').textContent = t.pattern;
   $('#detail-caution').innerHTML = '<strong>Take care —</strong> ' + t.caution;
   $('#detail-posture').innerHTML = postureHTML(t.id);
   const host = $('#detail-options'); host.innerHTML='';
+  if(isSenior()){
+    const n = document.createElement('p'); n.className='scale-hint';
+    n.textContent = 'Gentler defaults are on for your age band — the shortest lengths are pre-selected. Change any length freely.';
+    host.appendChild(n);
+  }
   // Flexible scaling (minute-based techniques)
   if(t.options.some(o=>o.key==='minutes')){
     currentOpts.scale = 'standard';
@@ -663,7 +979,7 @@ function openDetail(id){
     g.innerHTML = `<div class="opt-label">${o.label}</div>`;
     const row = document.createElement('div'); row.className='opt-row';
     for(const c of o.choices){
-      const b = document.createElement('button'); b.className='opt-btn'+(c.v===o.def?' sel':''); b.textContent=c.t;
+      const b = document.createElement('button'); b.className='opt-btn'+(c.v===currentOpts[o.key]?' sel':''); b.textContent=c.t;
       b.addEventListener('click',()=>{ currentOpts[o.key]=c.v; row.querySelectorAll('.opt-btn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); if(o.key==='minutes' && host._scalePaint) host._scalePaint(); });
       row.appendChild(b);
     }
@@ -1934,13 +2250,16 @@ for(const t of TECHNIQUES){ if(t.engine && !FACTORIES[t.id]) FACTORIES[t.id] = g
 const FREE_TECHS = new Set(['eightstroke','sitali','hongsau','longdeep']);
 function isPremiumTech(t){ return !!t && !FREE_TECHS.has(t.id) && t.id!=='ldb'; }
 let paywallReturn = null;
+let paywallFrom = 'home';
 function openPaywall(reason, onContinue){
   funnel('paywall_viewed');
   paywallReturn = onContinue || null;
+  paywallFrom = currentView || 'home';
   renderPaywall(reason);
   show('paywall');
 }
 function premiumGate(t, proceed){
+  if(isUnder18()){ funnel('premium_skipped_under18'); proceed(); return; } // no purchase CTAs for under-18; free practice unaffected
   if(!isPremiumTech(t)){ proceed(); return; }
   if(t.id==='satkriya' && !store.get('satkriya-taste-used', false)){
     store.set('satkriya-taste-used', true);
@@ -1955,7 +2274,7 @@ function premiumGate(t, proceed){
 /* ================= Sit in Silence ================= */
 const SIL = { active:false, durSec:600, t0:0, paused:false, pauseStart:0, pausedTotal:0, timer:0, wakeLock:null, segmentMode:false, autoPaused:false,
   theme:null, presetMin:null, together:false, endAtMs:0, joinedAtMs:0, sitLabel:'' };
-function silenceMinutes(){ return store.get('silence-min', 10); }
+function silenceMinutes(){ return store.get('silence-min', isSenior() ? 5 : 10); }
 function openSilence(theme){
   SIL.segmentMode = false; SIL.together = false;
   SIL.theme = theme || null;
@@ -2116,7 +2435,11 @@ function curatedState(){
   const saved = store.get('curated-routines', null);
   return CURATED.map(c=>{
     const s = saved && saved.find(x=>x.id===c.id);
-    return { id:c.id, name:c.name, segments: c.segments.map((seg,i)=>({ ...seg, minutes: (s && s.segments[i] && s.segments[i].minutes) || seg.minutes })) };
+    return { id:c.id, name:c.name, segments: c.segments.map((seg,i)=>{
+      const savedMin = s && s.segments[i] && s.segments[i].minutes;
+      const gentleMin = isSenior() && seg.choices ? Math.min(...seg.choices) : seg.minutes;
+      return { ...seg, minutes: savedMin || gentleMin };
+    }) };
   });
 }
 function saveCurated(state){ store.set('curated-routines', state.map(c=>({id:c.id, segments:c.segments.map(s=>({minutes:s.minutes}))}))); }
@@ -2316,6 +2639,7 @@ function lessonIsPremium(l){ if(l && l.closedDoor) return false; const kb=KB(); 
 function stageIsPremium(stage, idx){ if(stage && stage.free===true) return false; if(stage && stage.premium===true) return true; return idx>0; }
 function lessonReadText(l){ return parasOf(l.read || l.body || l.content || l.text).join('\n\n'); }
 function renderLearn(){
+  renderLearnHub();
   const host = $('#learn-body'); if(!host) return;
   host.innerHTML='';
   const kb = KB();
@@ -2325,11 +2649,16 @@ function renderLearn(){
   }
   kb.stages.forEach((stage, si)=>{
     const wrap = document.createElement('div'); wrap.className='learn-stage';
-    const premium = stageIsPremium(stage, si);
+    const stagePremium = stageIsPremium(stage, si);
+    const premium = stagePremium && !isUnder18(); // under-18: no Premium upsell; free practice unaffected
     wrap.innerHTML = `<div class="learn-stage-head"><h2>${esc(stage.title||('Stage '+(si+1)))}</h2></div>${stage.subtitle? `<p style="font-size:13px;line-height:1.6;color:var(--brown-soft);margin-bottom:6px">${esc(stage.subtitle)}</p>`:''}`;
     if(premium){
       const n = document.createElement('p'); n.className='premium-note';
       n.textContent = 'Premium depth — Stage 1 and your daily sitting stay free. On the web during pre-launch, lessons open with a preview; Premium activates with the Play launch.';
+      wrap.appendChild(n);
+    } else if(stagePremium && isUnder18()){
+      const n = document.createElement('p'); n.className='premium-note';
+      n.textContent = 'Premium needs a parent or guardian’s consent (DPDP), so it stays off for now. Your free practice and Stage 1 are fully yours.';
       wrap.appendChild(n);
     }
     for(const l of (stage.lessons||[])){
@@ -2343,7 +2672,7 @@ function renderLearn(){
     host.appendChild(wrap);
   });
   if(Array.isArray(kb.talks) && kb.talks.length){
-    const wrap = document.createElement('div'); wrap.className='learn-stage';
+    const wrap = document.createElement('div'); wrap.className='learn-stage'; wrap.id='learn-talks';
     wrap.innerHTML = `<div class="learn-stage-head"><h2>Talks</h2><span class="sec-sub" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--brown-soft)">Listen &amp; read</span></div>`;
     for(const t of kb.talks){
       const row = document.createElement('button'); row.className='tech-row';
@@ -2357,6 +2686,7 @@ function renderLearn(){
   }
 }
 function openLesson(l, premium){
+  premium = !!premium && !isUnder18(); // under-18: no Premium purchase path; reading continues free
   funnel('lesson_opened');
   stopChunks();
   $('#lesson-topbar').textContent = l.title||'Lesson';
@@ -2394,7 +2724,7 @@ function openLesson(l, premium){
     if(l.practiseNote){ const n=document.createElement('p'); n.className='practise-note'; n.style.marginTop='10px'; n.textContent=l.practiseNote; pz.appendChild(n); }
   } else {
     const n = document.createElement('p'); n.className='practise-note';
-    n.textContent = l.practiseNote || 'Sit quietly for a few minutes and let this lesson settle. The practices on the home screen are your companions.';
+    n.textContent = l.practiseNote || 'Sit quietly for a few minutes and let this lesson settle. The practices in Breathe are your companions.';
     pz.appendChild(n);
     // Lesson points to the info-only techniques (e.g. Stage 1 final lesson): link them directly
     if(l.practiseNote && /info entries|info-only|learn from a teacher/i.test(l.practiseNote)){
@@ -2622,7 +2952,7 @@ function libCard(e){
   const card = document.createElement('div'); card.className='lib-card';
   const chips = [`<span class="chip">${esc(e.meta || (e.minutes + ' min'))}</span>`,
     `<span class="chip plain">${esc(libCategoryLabel(e.category))}</span>`];
-  if(e.premium) chips.push('<span class="chip">Premium in the Android app</span>');
+  if(e.premium && !isUnder18()) chips.push('<span class="chip">Premium in the Android app</span>');
   if(e.tag) chips.push(`<span class="chip plain">${esc(e.tag)}</span>`);
   card.innerHTML = `<div class="lib-head">
       <span class="tech-medal">${icon(e.icon || 'lotus')}</span>
@@ -2717,8 +3047,10 @@ function postureSteps(t){
     'Begin — when the body feels steady, start the practice and let the guidance carry you.'
   ];
 }
+let postureReturn = 'learn';
 function openPosture(id){
   const t = techById(id); if(!t) return;
+  postureReturn = currentView==='library' ? 'library' : 'learn';
   $('#posture-topbar').textContent = t.name;
   const host = $('#posture-body');
   const steps = postureSteps(t);
@@ -2729,12 +3061,12 @@ function openPosture(id){
     <ol class="posture-steps">${steps.map((s,i)=>`<li><span class="step-num">${i+1}</span><span>${esc(s)}</span></li>`).join('')}</ol>
     <div class="caution-box"><strong>Take care —</strong> ${esc(t.caution)}</div>
     <button class="btn-gold big" id="posture-begin">Open practice</button>
-    <button class="btn-ghost" id="posture-library">Back to the library</button>`;
+    <button class="btn-ghost" id="posture-library">${postureReturn==='library' ? 'Back to the library' : 'Back to Learn'}</button>`;
   host.querySelector('#posture-begin').addEventListener('click',()=>openDetail(t.id));
-  host.querySelector('#posture-library').addEventListener('click',()=>show('library'));
+  host.querySelector('#posture-library').addEventListener('click',()=>show(postureReturn));
   show('posture');
 }
-$('#posture-back').addEventListener('click',()=>show('library'));
+$('#posture-back').addEventListener('click',()=>show(postureReturn));
 
 /* ================= Sit Together =================
    Sunday 6:30 AM IST + Wednesday 7:30 PM IST (Asia/Kolkata, UTC+5:30,
@@ -3059,10 +3391,11 @@ function renderCalendar(){
 function onboardData(){ return store.get('onboard', null); }
 function planForWeek(){
   const ob = onboardData() || {goal:'calm', minutes:10};
-  const base = Math.max(3, Math.min(45, ob.minutes||10));
+  let base = Math.max(3, Math.min(45, ob.minutes||10));
+  if(isSenior()) base = Math.min(base, 10); // gentler defaults for 55+
   const started = store.get('plan-started-at', null);
   const weekIdx = started ? Math.floor((Date.now()-started)/(7*864e5)) : 0;
-  const lengthened = Math.min(45, Math.round(base * Math.pow(1.1, Math.min(weekIdx,8))));
+  const lengthened = Math.min(isSenior() ? 15 : 45, Math.round(base * Math.pow(1.1, Math.min(weekIdx,8))));
   const rotations = {
     calm:['hongsau','longdeep','meditation-basics','swaroopa-darshan','segmented','hongsau',null],
     energy:['eightstroke','satkriya','breathoffire','kirtankriya','eightstroke','segmented',null],
@@ -3298,70 +3631,203 @@ function wrapCanvasText(ctx, text, x, y, maxW, lh){
   if(line) ctx.fillText(line,x,yy);
 }
 
-/* ---------- Onboarding: goal → sit time → 3-min Hong-Sau taster ---------- */
-const OB = {step:0, goal:'calm', minutes:10};
-function maybeOnboard(){
-  if(store.get('onboarded', false)) return;
-  funnel('onboarding_started');
-  $('#onboard-emblem').src = ART.emblem;
-  renderOnboard();
-  $('#onboard-overlay').classList.remove('hidden');
+/* ---------- Welcome flow (v0.5.0): Google (optional) → name → age band →
+   intention → Breathe. Shown when no 'kb-profile-v050' profile exists.
+   Existing users (other kb- keys, no profile) see it once as a migration,
+   prefilled from their stored Google name and legacy goal. Returning
+   users with a profile skip it. Replaces the pre-v0.5.0 goal/sit-time/
+   taster onboarding; the intention maps onto the weekly-plan goal so the
+   adaptive plan keeps working. ---------- */
+const WF = {active:false, step:0, name:'', ageBand:null, intention:null, googleSub:null, migration:false, edit:false};
+function legacyIntentionFromGoal(goal){
+  return {calm:'calm', energy:'daily', devotion:'deeper', concentration:'deeper'}[goal] || null;
 }
-function renderOnboard(){
-  const host = $('#onboard-body'); if(!host) return;
-  const dots = [0,1,2].map(i=>`<i class="${i===OB.step?'on':''}"></i>`).join('');
-  if(OB.step===0){
-    host.innerHTML = `<h2>Welcome, seeker</h2>
-      <p>Three gentle questions, then a short taste of practice. What brings you to the cushion?</p>
-      <div class="onboard-opts">
-        ${[['calm','Calm — a quieter mind'],['energy','Energy — fire and steadiness'],['devotion','Devotion — sit with Babaji'],['concentration','Concentration — a gathered mind']].map(([v,t])=>`<button class="onboard-opt${OB.goal===v?' sel':''}" data-goal="${v}">${t}</button>`).join('')}
-      </div>
-      <div class="onboard-dots">${dots}</div>
-      <button class="btn-gold" id="ob-next">Continue</button>
-      <button class="btn-ghost" id="ob-skip">Skip for now</button>`;
-    host.querySelectorAll('[data-goal]').forEach(b=>b.addEventListener('click',()=>{ OB.goal=b.dataset.goal; renderOnboard(); }));
-    host.querySelector('#ob-next').addEventListener('click',()=>{ OB.step=1; renderOnboard(); });
-  } else if(OB.step===1){
-    host.innerHTML = `<h2>How long can you sit?</h2>
-      <p>Honestly, on an ordinary day. Your weekly plan grows gently from here — missed days soften it, never punish it.</p>
-      <div class="onboard-opts">
-        ${[[5,'5 minutes — a gentle start'],[10,'10 minutes — a steady sit'],[20,'20 minutes — a deep practice']].map(([v,t])=>`<button class="onboard-opt${OB.minutes===v?' sel':''}" data-min="${v}">${t}</button>`).join('')}
-      </div>
-      <div class="onboard-dots">${dots}</div>
-      <button class="btn-gold" id="ob-next">Continue</button>
-      <button class="btn-ghost" id="ob-back">Back</button>`;
-    host.querySelectorAll('[data-min]').forEach(b=>b.addEventListener('click',()=>{ OB.minutes=+b.dataset.min; renderOnboard(); }));
-    host.querySelector('#ob-next').addEventListener('click',()=>{ OB.step=2; renderOnboard(); });
-    host.querySelector('#ob-back').addEventListener('click',()=>{ OB.step=0; renderOnboard(); });
-  } else {
-    host.innerHTML = `<h2>A taste of Hong-Sau</h2>
-      <p>Three minutes of the gentlest practice: do not control the breath — simply watch it, Hong as it flows in, Sau as it flows out. The app first learns your own rhythm, then follows you.</p>
-      <div class="onboard-dots">${dots}</div>
-      <button class="btn-gold" id="ob-taste">Begin the 3-minute taster</button>
-      <button class="btn-ghost" id="ob-finish">Finish without the taster</button>`;
-    host.querySelector('#ob-taste').addEventListener('click',()=>{
-      finishOnboard();
-      funnel('onboarding_taster_started');
-      const t = techById('hongsau');
-      startSession(t, {minutes:3, prep:'no', guidance:'guided', stillSec:30});
-    });
-    host.querySelector('#ob-finish').addEventListener('click',()=>finishOnboard());
-  }
-  const skip = host.querySelector('#ob-skip');
-  if(skip) skip.addEventListener('click',()=>finishOnboard(true));
-}
-function finishOnboard(skipped){
-  store.set('onboard', {goal:OB.goal, minutes:OB.minutes, at:Date.now()});
-  store.set('plan-started-at', Date.now());
+function applyProfileToPlan(profile, resetStart){
+  const goalByIntention = {calm:'calm', deeper:'concentration', learn:'calm', daily:'calm'};
+  const minutesByIntention = {calm:10, deeper:15, learn:10, daily:10};
+  const senior = profile && (profile.ageBand==='55-64' || profile.ageBand==='65+');
+  const minutes = Math.min(minutesByIntention[profile && profile.intention] || 10, senior ? 10 : 45);
+  store.set('onboard', {goal: goalByIntention[profile && profile.intention] || 'calm', minutes, at:Date.now()});
+  if(resetStart || !store.get('plan-started-at', null)) store.set('plan-started-at', Date.now());
   store.set('onboarded', true);
-  funnel(skipped?'onboarding_skipped':'onboarding_completed');
+}
+function hasLegacyLocalData(){
+  try{ return Object.keys(localStorage).some(k=>k.startsWith('kb-') && k!=='kb-profile-v050'); }catch(e){ return false; }
+}
+function openWelcomeFlow(opts){
+  opts = opts || {};
+  const existing = getProfile();
+  const acct = accountProfile();
+  const legacy = onboardData();
+  WF.active = true;
+  WF.edit = !!opts.edit;
+  WF.step = 0;
+  WF.migration = !existing && hasLegacyLocalData();
+  WF.name = (existing && existing.name) || (acct && acct.name) || '';
+  WF.ageBand = existing ? existing.ageBand : null;
+  WF.intention = existing ? (existing.intention || null) : legacyIntentionFromGoal(legacy && legacy.goal);
+  WF.googleSub = (existing && existing.googleSub) || (acct && acct.sub) || null;
+  $('#onboard-emblem').src = ART.emblem;
+  renderWelcome();
+  $('#onboard-overlay').classList.remove('hidden');
+  funnel(WF.migration ? 'welcome_migration_started' : 'welcome_started');
+}
+async function maybeOnboard(){
+  await restoreFromIDB(); // IDB mirror may hold the profile / legacy keys
+  if(getProfile()){ paintProfileChip(); return; }
+  openWelcomeFlow({});
+}
+function wfDots(){
+  const idx = Math.min(WF.step, 4);
+  return [0,1,2,3,4].map(i=>`<i class="${i===idx?'on':''}"></i>`).join('');
+}
+function renderWelcome(){
+  const host = $('#onboard-body'); if(!host) return;
+  const acct = accountProfile();
+  if(WF.step===0){
+    const signedIn = !!acct;
+    host.innerHTML = `<div class="wf-step-label">Welcome</div>
+      <h2>${WF.migration ? 'Welcome back' : 'Welcome to Kriya Breathing'}</h2>
+      <p>${WF.migration
+        ? 'A few gentle questions, so Kriyaba can greet you properly and order your practice around what brings you here. Your sittings, diary and settings stay exactly as they are.'
+        : 'Ancient breath, guided gently. A few gentle questions first, so Kriyaba can greet you properly — then we sit.'}</p>
+      <p style="margin-top:10px">Your practice is <strong>fully free either way</strong> — every free technique, Sit in Silence, Sit Together, Learn Stage 1 and your diary. An account is optional and only gives Premium a restore identity later.</p>
+      ${signedIn
+        ? `<p style="margin-top:14px">Signed in as <strong>${esc(acct.name)}</strong> · ${esc(acct.email)}</p>
+           <button class="btn-gold" id="wf-next">Continue</button>`
+        : `<div class="wf-google-host" id="wf-google"></div>
+           <button class="btn-gold" id="wf-next">Continue without account</button>`}
+      <div class="onboard-dots">${wfDots()}</div>`;
+    if(!signedIn) mountGoogleButton(host.querySelector('#wf-google'));
+    host.querySelector('#wf-next').addEventListener('click',()=>{ WF.step=1; renderWelcome(); });
+  } else if(WF.step===1){
+    host.innerHTML = `<div class="wf-step-label">Your name</div>
+      <h2>What shall Kriyaba call you?</h2>
+      <p>The name you like to be greeted by. It stays on this device.</p>
+      <input type="text" id="wf-name" class="wf-name-input" maxlength="40" autocomplete="given-name" placeholder="Your name" value="${esc(WF.name||'')}" aria-label="What shall Kriyaba call you?">
+      <p class="wf-hint" id="wf-name-hint"></p>
+      <div class="onboard-dots">${wfDots()}</div>
+      <button class="btn-gold" id="wf-next">Continue</button>
+      <button class="btn-ghost" id="wf-prefer-not">Prefer not to say</button>
+      <button class="btn-ghost" id="wf-back">Back</button>`;
+    const input = host.querySelector('#wf-name');
+    setTimeout(()=>{ try{ input.focus(); }catch(e){} }, 60);
+    host.querySelector('#wf-next').addEventListener('click',()=>{
+      const v = input.value.trim().slice(0,40);
+      if(!v){ host.querySelector('#wf-name-hint').textContent = 'Add a name, or choose “Prefer not to say”.'; input.focus(); return; }
+      WF.name = v; WF.step=2; renderWelcome();
+    });
+    host.querySelector('#wf-prefer-not').addEventListener('click',()=>{ WF.name=''; WF.step=2; renderWelcome(); });
+    host.querySelector('#wf-back').addEventListener('click',()=>{ WF.name = input.value.trim().slice(0,40); WF.step=0; renderWelcome(); });
+  } else if(WF.step===2){
+    host.innerHTML = `<div class="wf-step-label">Your age</div>
+      <h2>Your age</h2>
+      <p>We ask for a range, never your birth date. It helps us choose gentler defaults and keep accounts safe. It stays on this device.</p>
+      <div class="wf-age-grid">
+        ${AGE_BANDS.map(b=>`<button class="onboard-opt${WF.ageBand===b.v?' sel':''}${b.v==='unspecified'?' wide':''}" data-age="${b.v}">${b.t}</button>`).join('')}
+      </div>
+      <div class="onboard-dots">${wfDots()}</div>
+      <button class="btn-ghost" id="wf-back">Back</button>`;
+    host.querySelectorAll('[data-age]').forEach(b=>b.addEventListener('click',()=>{
+      WF.ageBand = b.dataset.age;
+      if(WF.ageBand==='under18'){
+        if(accountProfile()) signOutAccount(); // signed in before age was known — an account needs guardian consent (DPDP)
+        WF.googleSub = null;
+        WF.step = 25; // guardian notice
+      } else WF.step = 3;
+      renderWelcome();
+    }));
+    host.querySelector('#wf-back').addEventListener('click',()=>{ WF.step=1; renderWelcome(); });
+  } else if(WF.step===25){
+    host.innerHTML = `<div class="wf-step-label">Your age</div>
+      <h2>A note for younger seekers</h2>
+      <div class="wf-guardian"><p>${esc(GUARDIAN_COPY)}</p></div>
+      <p style="margin-top:12px">Sit, breathe, learn Stage 1, keep a diary — all of it is yours, free, with no account. When a parent or guardian can consent, Premium and an account can be switched on in your profile.</p>
+      <div class="onboard-dots">${wfDots()}</div>
+      <button class="btn-gold" id="wf-free">Continue to free practice</button>
+      <button class="btn-ghost" id="wf-back">Back</button>`;
+    host.querySelector('#wf-free').addEventListener('click',()=>{ WF.intention = WF.intention || null; WF.step=4; renderWelcome(); });
+    host.querySelector('#wf-back').addEventListener('click',()=>{ WF.step=2; renderWelcome(); });
+  } else if(WF.step===3){
+    host.innerHTML = `<div class="wf-step-label">Your intention</div>
+      <h2>What brings you to Kriya?</h2>
+      <p>Your Breathe practices will be ordered around this. Change it any time in your profile.</p>
+      <div class="onboard-opts">
+        ${INTENTIONS.map(i=>`<button class="onboard-opt${WF.intention===i.v?' sel':''}" data-intention="${i.v}">${i.t} — ${i.d}</button>`).join('')}
+      </div>
+      <div class="onboard-dots">${wfDots()}</div>
+      <button class="btn-ghost" id="wf-skip">Skip for now</button>
+      <button class="btn-ghost" id="wf-back">Back</button>`;
+    host.querySelectorAll('[data-intention]').forEach(b=>b.addEventListener('click',()=>{ WF.intention=b.dataset.intention; WF.step=4; renderWelcome(); }));
+    host.querySelector('#wf-skip').addEventListener('click',()=>{ WF.intention=null; WF.step=4; renderWelcome(); });
+    host.querySelector('#wf-back').addEventListener('click',()=>{ WF.step=2; renderWelcome(); });
+  } else {
+    const fn = firstNameOf(WF.name);
+    const line = WF.ageBand==='under18'
+      ? 'Your free practice is ready — no account, nothing to pay. Breathe gently, and stop any practice if you feel dizzy or unwell.'
+      : ({calm:'Stillness and the cooling breaths will come first in Breathe.',
+          deeper:'Hong-Sau and the deepening practices will come first in Breathe.',
+          learn:'Foundations will come first in Breathe, and the Learn path is ready when you are.',
+          daily:'Short daily sits will come first in Breathe — one sitting is enough.'}[WF.intention]
+        || 'Today’s sitting is ready in Breathe. One sitting is enough.');
+    host.innerHTML = `<div class="wf-step-label">Ready</div>
+      <div class="wf-finish-name">Welcome${fn ? ', ' + esc(fn) : ''}</div>
+      <p>${esc(line)}</p>
+      <p style="margin-top:8px">Breathe is your practice, Learn is the path, Connect is where we sit together.</p>
+      <div class="onboard-dots">${wfDots()}</div>
+      <button class="btn-gold" id="wf-begin">Begin in Breathe</button>
+      <button class="btn-ghost" id="wf-back">Back</button>`;
+    host.querySelector('#wf-begin').addEventListener('click', finishWelcome);
+    host.querySelector('#wf-back').addEventListener('click',()=>{ WF.step = WF.ageBand==='under18' ? 25 : 3; renderWelcome(); });
+  }
+}
+function finishWelcome(){
+  const profile = {name: (WF.name||'').trim().slice(0,40), ageBand: WF.ageBand || 'unspecified', intention: WF.intention || null};
+  if(profile.ageBand!=='under18' && WF.googleSub) profile.googleSub = WF.googleSub;
+  saveProfile(profile);
+  applyProfileToPlan(profile, !WF.migration && !WF.edit);
+  funnel(WF.migration ? 'welcome_migration_completed' : 'welcome_completed');
+  WF.active = false;
   $('#onboard-overlay').classList.add('hidden');
-  renderTodaySitting(); renderHomeExtras();
+  renderHome();
+  paintProfileChip();
+  if(pendingDeepGo){
+    const t = techById(pendingDeepGo); pendingDeepGo = null;
+    if(t){
+      currentOpts = defaultOptsFor(t);
+      if(t.cautionGate && !store.get('caution-'+t.id, false)){ openDetail(t.id); return; }
+      startSession(t, {...currentOpts});
+      return;
+    }
+  }
+  if(currentView==='home' || !currentView) show('home'); // lands in Breathe; a deep-linked view underneath is kept
 }
 
 /* ---------- Paywall (annual-first, honest pre-launch) ---------- */
 function renderPaywall(reason){
   const host = $('#paywall-body'); if(!host) return;
+  if(isUnder18()){
+    host.innerHTML = `
+    <div class="pay-hero">
+      <div class="eyebrow" style="color:var(--gold-1)">KRIYA BREATHING PREMIUM</div>
+      <h2>Premium waits for a guardian’s consent</h2>
+      <p>Your daily sitting stays free — always.</p>
+    </div>
+    <div class="card">
+      <h2 class="card-title">A note for younger seekers</h2>
+      <p>${esc(GUARDIAN_COPY)}</p>
+      <p style="margin-top:8px">Nothing here needs payment: your sitting, the free techniques, Sit in Silence, Sit Together, Learn Stage 1 and your diary are fully yours.</p>
+    </div>
+    <button class="btn-gold" id="paywall-continue">Continue to free practice</button>
+    <p class="stop-line">Initiation-only techniques are never sold. Premium or not, they remain info-only — learned from a teacher.</p>`;
+    host.querySelector('#paywall-continue').addEventListener('click',()=>{
+      store.set('premium-web-continue', true);
+      funnel('paywall_continue_free_under18');
+      const cb = paywallReturn; paywallReturn=null;
+      if(cb) cb(); else show('home');
+    });
+    return;
+  }
   const reasonLine = reason==='stage2' ? 'This lesson is part of Premium depth.'
     : reason==='after3' ? 'Three sittings in — your practice is taking root.'
     : reason==='tech' ? 'This practice is part of Premium depth.'
@@ -3419,7 +3885,7 @@ function renderPaywall(reason){
     if(cb) cb(); else show('home');
   });
 }
-$('#paywall-back').addEventListener('click',()=>{ paywallReturn=null; show('home'); });
+$('#paywall-back').addEventListener('click',()=>{ paywallReturn=null; show(paywallFrom==='paywall' ? 'home' : paywallFrom); });
 
 /* ---------- Your Journey: stats, plan, Sankalpa, settings ---------- */
 async function renderJourneyView(){
@@ -3444,6 +3910,21 @@ async function renderJourneyView(){
         <div class="stat-box"><b>${diary.length}</b><span>Diary notes</span></div>
       </div>
     </div>
+    <div class="card profile-form" id="profile-card"><h2 class="card-title">Profile</h2>
+      <p>How Kriyaba greets you, and how your practice is ordered. This stays only on this device — your age is a range, never a birth date.</p>
+      ${(()=>{ const p = getProfile(); return p ? `
+      <label for="profile-name">What shall Kriyaba call you?</label>
+      <input type="text" id="profile-name" maxlength="40" autocomplete="given-name" value="${esc(p.name||'')}" placeholder="Your name (optional)">
+      <label for="profile-age">Your age</label>
+      <select id="profile-age">${AGE_BANDS.map(b=>`<option value="${b.v}"${b.v===p.ageBand?' selected':''}>${b.t}</option>`).join('')}</select>
+      <label for="profile-intention">What brings you to Kriya?</label>
+      <select id="profile-intention"><option value=""${!p.intention?' selected':''}>Not set</option>${INTENTIONS.map(i=>`<option value="${i.v}"${i.v===p.intention?' selected':''}>${i.t}</option>`).join('')}</select>
+      <button class="btn-gold" id="profile-save" style="margin-top:16px">Save profile</button>
+      <p class="presence-status" id="profile-status"></p>
+      ${isUnder18() ? `<div class="wf-guardian"><p>${esc(GUARDIAN_COPY)}</p></div>` : ''}`
+      : `<p style="margin-top:8px">No profile yet — a few gentle questions so Kriyaba can greet you properly.</p>
+      <button class="btn-gold" id="profile-setup" style="margin-top:12px">Set up your profile</button>`; })()}
+    </div>
     <div class="card"><h2 class="card-title">Your weekly plan</h2>
       <p>Built from your goal (${esc(plan.goal)}) and sit time. Week ${plan.weekIdx+1}: sittings lengthen gently to ${plan.lengthened} minutes. ${plan.soften? 'Missed days have softened today\'s sit — begin again kindly.':''} Guidance fades as your sittings accumulate; change it per practice any time.</p>
       <div class="plan-grid">${plan.days.map((d,i)=>`<div class="plan-day${d.isToday?' today':''}${d.past?' done':''}"><b>${dayNames[i]}</b>${d.techId? esc(techName(d.techId).split(' ')[0]) : 'Silence'}<br>${d.minutes} min</div>`).join('')}</div>
@@ -3457,7 +3938,9 @@ async function renderJourneyView(){
       <div class="notify-row"><input type="text" id="sk-intention" placeholder="My intention…" aria-label="Sankalpa intention"><button class="btn-gold small" id="sk-begin" style="flex:0 0 auto">Begin</button></div>`}
     </div>
     <div class="card"><h2 class="card-title">Account <span style="font-weight:500;font-size:12px">(optional)</span></h2>
-      ${(()=>{ const p = accountProfile(); return p ? `
+      ${(()=>{ if(isUnder18()) return `<div class="wf-guardian"><p>${esc(GUARDIAN_COPY)}</p></div>
+      <p style="margin-top:10px">Google sign-in and Premium stay off until a parent or guardian consents. Your free practice needs no account.</p>`;
+      const p = accountProfile(); return p ? `
       <p>Signed in as <strong>${esc(p.name)}</strong> · ${esc(p.email)}</p>
       <p>This Google account is your Premium restore identity. Your diary is never uploaded — it stays on this device.</p>
       <div class="chain-row"><button class="btn-gold small" id="acct-signout">Sign out</button></div>`
@@ -3471,7 +3954,7 @@ async function renderJourneyView(){
       <div class="chain-row"><button class="btn-ghost small" id="set-theme">${icon(isDarkNow()?'sun':'moon')} Theme: ${isDarkNow()?'Dark':'Light'}</button>
       <button class="btn-ghost small" id="set-lang">Language: ${getLang()==='hi'?'हिन्दी':'English'}</button></div>
       <div class="chain-row"><button class="btn-ghost small" id="set-onboard">Redo welcome questions</button>
-      <button class="btn-ghost small" id="set-premium">Premium</button></div>
+      ${isUnder18() ? '' : '<button class="btn-ghost small" id="set-premium">Premium</button>'}</div>
       <p class="stop-line" style="text-align:left"><a href="privacy.html">Privacy</a> · Diary and stats never leave this device.</p>
     </div>
     <div class="card"><h2 class="card-title">Your local counters</h2>
@@ -3492,13 +3975,35 @@ async function renderJourneyView(){
     store.set('theme', isDarkNow()?'light':'dark'); applyTheme(); renderJourneyView();
   });
   host.querySelector('#set-lang').addEventListener('click',()=>setLang(getLang()==='hi'?'en':'hi'));
-  host.querySelector('#set-onboard').addEventListener('click',()=>{ store.set('onboarded', false); OB.step=0; maybeOnboard(); });
-  host.querySelector('#set-premium').addEventListener('click',()=>openPaywall('journey', null));
-  const gBtn = host.querySelector('#g-signin-btn'); if(gBtn) initGoogleSignIn(gBtn);
+  host.querySelector('#set-onboard').addEventListener('click',()=>openWelcomeFlow({edit:true}));
+  const setPremium = host.querySelector('#set-premium');
+  if(setPremium) setPremium.addEventListener('click',()=>openPaywall('journey', null));
+  const profileSave = host.querySelector('#profile-save');
+  if(profileSave) profileSave.addEventListener('click',()=>{
+    const name = host.querySelector('#profile-name').value.trim().slice(0,40);
+    const ageBand = host.querySelector('#profile-age').value;
+    const intention = host.querySelector('#profile-intention').value || null;
+    const prev = getProfile() || {};
+    const next = {name, ageBand, intention};
+    const acct = accountProfile();
+    if(ageBand==='under18'){
+      if(acct) signOutAccount(); // account needs guardian consent (DPDP)
+    } else if(prev.googleSub || acct){
+      next.googleSub = (acct && acct.sub) || prev.googleSub;
+    }
+    saveProfile(next);
+    applyProfileToPlan(next, false);
+    funnel('profile_edited');
+    renderHome(); paintProfileChip(); renderJourneyView();
+    setTimeout(()=>{ const st = $('#profile-status'); if(st) st.textContent = ageBand==='under18' ? 'Saved. Google sign-in and Premium are off — a parent or guardian’s consent is needed for those (DPDP).' : 'Saved on this device.'; }, 60);
+  });
+  const profileSetup = host.querySelector('#profile-setup');
+  if(profileSetup) profileSetup.addEventListener('click',()=>openWelcomeFlow({edit:true}));
+  const gBtn = host.querySelector('#g-signin-btn'); if(gBtn) mountGoogleButton(gBtn);
   const soBtn = host.querySelector('#acct-signout'); if(soBtn) soBtn.addEventListener('click', signOutAccount);
   const delBtn = host.querySelector('#acct-delete');
   if(delBtn) delBtn.addEventListener('click', ()=>{
-    if(confirm('Delete your account and ALL local data on this device? Diary, history, routines and settings will be erased. This cannot be undone. Premium subscriptions are managed by Google Play and are not cancelled by this.')) deleteAccountAndData();
+    if(confirm('Delete your account and ALL local data on this device? Profile, diary, history, routines and settings will be erased. This cannot be undone. Premium subscriptions are managed by Google Play and are not cancelled by this.')) deleteAccountAndData();
   });
 }
 
@@ -3618,6 +4123,7 @@ document.querySelectorAll('#bottom-nav button').forEach(b=>b.addEventListener('c
   stopSession(false); stopSilence(false); cancelRoutine(); cancelGathering(); stopChunks();
   show(b.dataset.bnav);
 }));
+document.querySelectorAll('[data-profile-chip]').forEach(chip=>chip.addEventListener('click', openProfileSettings));
 $('#theme-toggle').addEventListener('click',()=>{ store.set('theme', isDarkNow()?'light':'dark'); applyTheme(); });
 $('#lang-toggle').addEventListener('click',()=>setLang(getLang()==='hi'?'en':'hi'));
 $('#foot-journey').addEventListener('click',()=>show('journey'));
@@ -3666,17 +4172,9 @@ FX.init();
 paintSoundToggle(); paintVoiceToggle();
 applyTheme(); paintLangToggle();
 renderHome();
-restoreFromIDB();
+paintProfileChip();
+restoreFromIDB().then(()=>{ renderHome(); paintProfileChip(); if(/^#\/(go|practice)\//.test(location.hash)) routeFromHash(); });
 handleShortcut();
 tomorrowArmCheck();
+routeFromHash(); // section routes + legacy hashes + #/practice/<id> + #/go/<id> (deferred while welcome is pending)
 setTimeout(maybeOnboard, 600);
-/* Deep links: #/practice/<id> opens a technique, #/go/<id> starts it */
-(function(){
-  const m = location.hash.match(/^#\/(go|practice)\/(\w+)/);
-  if(!m) return;
-  const t = TECHNIQUES.find(x=>x.id===m[2]); if(!t) return;
-  if(m[1]==='practice'){ openDetail(t.id); return; }
-  currentOpts = {}; t.options.forEach(o=>currentOpts[o.key]=o.def);
-  if(t.cautionGate && !store.get('caution-'+t.id, false)){ openDetail(t.id); return; }
-  startSession(t, {...currentOpts});
-})();
