@@ -99,7 +99,7 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
 
     implementation("androidx.core:core-ktx:1.15.0")
@@ -109,18 +109,18 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.datastore:datastore-preferences:1.1.7")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
 
     // v0.2.0 platform layer (Trust/Platform slice):
     // - WorkManager: boot-resilient reminders, win-back, introspection.
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     // - Glance: home-screen widget (quote + Sit now + next group sit).
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.glance:glance:1.1.1")
     // - androidx.media: MediaSessionCompat for the session foreground
     //   service (lock-screen / headset controls). Chosen over media3:
     //   no Player implementation needed for a voice-cue session.
-    implementation("androidx.media:media:1.7.0")
+    implementation("androidx.media:media:1.8.0")
 
     // Play Billing 7 (monetization slice; degrades honestly until Play
     // Console products exist — see launch/BILLING-INTEGRATION.md).
