@@ -106,6 +106,8 @@ object KriyaIcons {
     val Spark: ImageVector = icon("spark") { fill("M12 3 L13.8 10.2 L21 12 L13.8 13.8 L12 21 L10.2 13.8 L3 12 L10.2 10.2 Z") }
     val Share: ImageVector = icon("share") { line("M12 15 V4 M8 7.5 L12 3.5 L16 7.5 M5 12 V20 H19 V12") }
     val Voice: ImageVector = icon("voice") { line("M4 10 V14 H7.5 L12.5 18.5 V5.5 L7.5 10 Z M16 9.5 a4 4 0 0 1 0 5 M18.5 7 a7.5 7.5 0 0 1 0 10") }
+    val Mic: ImageVector = icon("mic") { line("M12 3.5 a3 3 0 0 1 3 3 V11 a3 3 0 0 1 -6 0 V6.5 a3 3 0 0 1 3 -3 Z M5.5 11 a6.5 6.5 0 0 0 13 0 M12 17.5 V21 M8.5 21 H15.5") }
+    val Keyboard: ImageVector = icon("keyboard") { line("M3.5 6.5 H20.5 V17.5 H3.5 Z M6.5 9.5 H7.5 M10.5 9.5 H11.5 M14.5 9.5 H15.5 M18 9.5 H19 M6.5 13 H7.5 M17 13 H18 M9.5 15.8 H14.5") }
     val VoiceOff: ImageVector = icon("voice_off") { line("M4 10 V14 H7.5 L12.5 18.5 V5.5 L7.5 10 Z M16.5 9.5 L21 14 M21 9.5 L16.5 14") }
     val Music: ImageVector = icon("music") { line("M9 18.5 V6 L20 4 V16 M9 18.5 a3 3 0 1 1 -3 -3 a3 3 0 1 1 3 3 M20 16 a3 3 0 1 1 -3 -3 a3 3 0 1 1 3 3") }
     val Calendar: ImageVector = icon("calendar") { line("M4.5 6 H19.5 V20 H4.5 Z M4.5 10 H19.5 M8.5 3.5 V7 M15.5 3.5 V7") }

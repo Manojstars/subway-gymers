@@ -2,7 +2,7 @@
 
 *Publishable page: `launch/privacy/index.html`, live at
 https://manojstars.github.io/subway-gymers/kriya-breathing/privacy/
-Keep this file and the page in sync. Last synced: 15 December 2026 (v0.6.0 Kriya Talk + optional AI companion).*
+Keep this file and the page in sync. Last synced: 15 December 2026 (v0.7.0 voice questions + microphone disclosure).*
 
 **Effective date:** 15 December 2026
 **App:** Kriya Breathing (`com.kriyabreathing.app`)
@@ -71,10 +71,28 @@ with citations, and nothing leaves your phone.
 
 When consent is on and you ask a question:
 
-- The **text you type** and a temporary random session identifier
-  are sent over HTTPS to our Kriyaba server. We do not send your
-  name, email, Google profile, diary, practice history, location,
-  contacts, or device identifiers.
+- The **text of your question** and a temporary random session
+  identifier are sent over HTTPS to our Kriyaba server. We do not
+  send your name, email, Google profile, diary, practice history,
+  location, contacts, or device identifiers.
+
+**Asking by voice (microphone).** You may ask by voice instead of
+typing. Before the microphone is used the first time, the app
+shows a disclosure and asks for the microphone permission; the
+microphone is used only while you are speaking a question, and
+only in Talk with Kriyaba. Your voice is turned into text by your
+phone's speech-recognition service (Android's built-in recognizer,
+preferring on-device recognition where your device offers it).
+Depending on your device and its settings, that service — provided
+by your device maker or Google, not by us — may process your voice
+on its own servers under its own privacy policy. **Kriya Breathing
+does not record, store, or send your audio**; only the recognised
+text reaches the app, and it is then treated exactly like a typed
+question (sent to our server only after your AI consent, or
+answered from the on-device library when consent is off). If you
+decline the microphone permission, typing works exactly as before.
+You can revoke the microphone permission at any time in Android
+Settings → Apps → Kriya Breathing → Permissions.
 - Our server retrieves relevant passages from the Kriya knowledge
   base and sends your question with those passages to AI model
   providers through FreeLLMAPI routing so a reply can be composed.
@@ -169,8 +187,11 @@ app or Android Settings.
 - No selling of personal data. The only sharing is the consented
   AI-question processing and optional reply reports described
   above.
-- No contacts/photos/location/microphone/camera access; those
-  permissions are not requested.
+- No contacts/photos/location/camera access; those permissions
+  are not requested. The microphone permission is requested only
+  for optional voice questions in Talk with Kriyaba, after an
+  in-app disclosure; audio is never recorded, stored or sent by
+  us (see "Asking by voice" above).
 - No network connection required for practice: sittings, lessons,
   recorded talks, diary and library answers work offline. Only the
   optional AI companion needs the internet, and only after consent.
@@ -221,9 +242,13 @@ material changes (e.g. any future off-device data flow) are described
 है; हम आपके भुगतान विवरण नहीं देखते। आप अपनी डायरी कभी भी निर्यात
 कर सकते हैं या ऐप की सेटिंग्स से अपना खाता और सारा डेटा मिटा सकते
 हैं। वैकल्पिक AI साथी “Talk with Kriyaba” केवल आपकी स्पष्ट सहमति के
-बाद आपका टाइप किया प्रश्न हमारे सर्वर और AI सेवा प्रदाताओं को भेजता
+बाद आपका प्रश्न हमारे सर्वर और AI सेवा प्रदाताओं को भेजता
 है; बातचीत का ट्रांसक्रिप्ट सत्र के बाद संग्रहीत नहीं किया जाता, और
-आप सेटिंग्स से यह सहमति कभी भी बंद कर सकते हैं। प्रश्नों के लिए ऊपर
+आप सेटिंग्स से यह सहमति कभी भी बंद कर सकते हैं। आप प्रश्न आवाज़ से
+भी पूछ सकते हैं: माइक्रोफ़ोन पहली बार उपयोग से पहले ऐप में सूचना
+दिखाई जाती है, आपकी आवाज़ आपके फ़ोन की वाक्-पहचान सेवा द्वारा पाठ
+में बदली जाती है, और ऐप आपकी ऑडियो रिकॉर्ड, संग्रहीत या भेजता
+नहीं है — केवल पहचाना गया पाठ उपयोग होता है। प्रश्नों के लिए ऊपर
 दिए गए ईमेल पर लिखें। (यह सारांश सुविधा के लिए है; अंग्रेज़ी पाठ ही
 मान्य है।)
 

@@ -47,7 +47,8 @@ purchases disabled without parent/guardian consent (DPDP).
 | Payment details (card/UPI) | Google Play only — the app never sees them | To Google, under Google's policy |
 | Google account profile (sub, email, name, avatar URL) — only if user signs in | On-device DataStore (`kriya_account`) | Never (v1; sign-in itself is handled by Google Credential Manager) |
 | Kriyaba consent flag + daily free-question counter | On-device DataStore (`kriya_prefs`) | Never |
-| Talk with Kriyaba question text — only after explicit consent | Sent to our Kriyaba server; relevant question + knowledge-base passages forwarded to AI model providers via FreeLLMAPI for reply generation | Yes, only when the user asks with consent on; conversation context in server memory ≤2 h, transcripts not stored in a database |
+| Talk with Kriyaba question text (typed, or recognised from voice by the device speech service) — only after explicit consent | Sent to our Kriyaba server; relevant question + knowledge-base passages forwarded to AI model providers via FreeLLMAPI for reply generation | Yes, only when the user asks with consent on; conversation context in server memory ≤2 h, transcripts not stored in a database |
+| Microphone audio (voice questions) | Processed by the device's speech-recognition service to produce text; the app itself never records, stores, or transmits audio | No — not collected by us (see Variant C v0.7.0 addendum) |
 | Temporary Kriyaba session identifier | Random UUID generated per app session in memory | Yes, to our server with the question; not a persistent device/account ID |
 | Reported AI reply (reply text + reason + optional note + 8-char session prefix) — only if user taps Report | Append-only safety-review file on our server (`reports.jsonl`) | Yes, only on explicit report; no name/email/account identity attached; deleted when no longer needed, ≤12 months |
 | Kriya Talk recorded audio + captions | Bundled in the app (`res/raw`, caption timings in code) | Never |
@@ -103,6 +104,20 @@ that way permanently.
 ## Variant C — v0.6.0 AI chat build (use when Talk with Kriyaba ships)
 
 Start from Variant A for account data, then add:
+
+**v0.7.0 addendum (voice questions + real-time streaming).**
+Replies now stream sentence-by-sentence over the same HTTPS
+endpoint; the data types below are unchanged. Voice questions add
+the microphone (see Permissions): audio is recognised by the
+device's speech service and is **not collected by us** — no audio
+is recorded, stored, or transmitted by the app; only the
+recognised text enters the "Other in-app messages" type below,
+under the same consent rules as typed text. In the Play form:
+**Audio → Voice or sound recordings: NOT collected** (the app
+never captures audio; the device speech service is a platform
+service under the device provider's own declarations — note this
+precisely in the review notes, with the in-app prominent
+disclosure shown before first microphone use).
 
 1. **Collects data?** → Yes.
 2. **Messages → Other in-app messages** (the typed question; a
@@ -187,17 +202,21 @@ purchase token to our server for validation. That is data collection:
 - `WAKE_LOCK` — held only during an active sitting (timeout-capped).
 - `VIBRATE` — gentle session cues.
 - `com.android.vending.BILLING` — Play Billing.
-- `INTERNET` + `ACCESS_NETWORK_STATE` — present in the **merged**
-  manifest, contributed by Google's Play-services libraries
-  (Credential Manager sign-in, Play Billing). In Variant A the app
-  itself makes no first-party network calls. In the v0.6.0 AI
-  build (Variant C) the app also makes first-party HTTPS calls to
-  the Kriyaba server — only after explicit AI consent, for chat
-  questions and user-submitted reply reports. Declared truthfully
-  here (audit M1) — do not claim "no INTERNET permission" for
-  this build. No location, contacts, camera, microphone or
-  storage permissions; Talk with Kriyaba is text-only in this
-  build (no `RECORD_AUDIO`).
+- `INTERNET` + `ACCESS_NETWORK_STATE` — declared by the app
+  itself since v0.7.0 (earlier builds removed INTERNET, which
+  silently broke the AI companion — fixed; do not claim "no
+  INTERNET permission"). First-party HTTPS calls go only to the
+  Kriyaba server, only after explicit AI consent, for chat
+  questions (typed or voice-recognised text) and user-submitted
+  reply reports. Google sign-in and Play Billing use the same
+  permission through Google's libraries.
+- `RECORD_AUDIO` (v0.7.0) — optional voice questions in Talk
+  with Kriyaba. Runtime permission, requested only after an
+  in-app prominent disclosure. Audio is recognised by the
+  device's speech service (on-device recognizer preferred); the
+  app never records, stores, or transmits audio. Microphone
+  feature declared `required=false`. No location, contacts,
+  camera, or storage permissions.
 
 ## SDK inventory (Data Safety asks implicitly via "third parties")
 - Play Billing Library 7.1.1 — Google; processes purchases under

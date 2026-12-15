@@ -82,7 +82,7 @@ import com.kriyabreathing.app.ui.KriyaTalkShelfScreen
 import com.kriyabreathing.app.ui.TalkWithKriyabaScreen
 import com.kriyabreathing.app.ui.KriyaIcons
 import com.kriyabreathing.app.ui.KriyaTheme
-import com.kriyabreathing.app.ui.LearnHomeScreen
+import com.kriyabreathing.app.ui.LearnPathScreen
 import com.kriyabreathing.app.ui.LessonScreen
 import com.kriyabreathing.app.ui.LibraryScreen
 import com.kriyabreathing.app.ui.PaywallV020Screen
@@ -317,6 +317,14 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     val kriyabaConsent by prefs.kriyabaConsent.collectAsState(initial = false)
     val kriyabaUsage by prefs.kriyabaUsage.collectAsState(initial = "" to 0)
     val kriyaTalksHeard by prefs.kriyaTalksHeard.collectAsState(initial = emptySet())
+    // v0.7.0: Learn path progress, talk language, mic disclosure.
+    val completedPathNodes by prefs.completedPathNodes.collectAsState(initial = emptySet())
+    val kriyaTalkLanguage by prefs.kriyaTalkLanguage.collectAsState(
+        initial = com.kriyabreathing.app.data.TalkLanguage.HINDI
+    )
+    val micDisclosureAccepted by prefs.micDisclosureAccepted.collectAsState(initial = false)
+    // Practice path node awaiting its session's natural end.
+    var pendingPracticeNodeId by remember { mutableStateOf<String?>(null) }
 
     var screen by remember { mutableStateOf<Screen>(Screen.Breathe) }
     var settingsReturn by remember { mutableStateOf<Screen>(Screen.Breathe) }
@@ -716,6 +724,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         engine.stop()
                         runCatching { SessionServiceController.stop(context) }
                         routineQueue = emptyList(); routineName = null; restReturn = null
+                        pendingPracticeNodeId = null
                         screen = if (s.technique.id == "silence") Screen.Silence else Screen.Detail(s.technique)
                     }
                     SessionScreen(
@@ -727,6 +736,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         onExit = {
                             runCatching { SessionServiceController.stop(context) }
                             routineQueue = emptyList(); routineName = null; restReturn = null
+                            pendingPracticeNodeId = null
                             screen = if (s.technique.id == "silence") Screen.Silence else Screen.Detail(s.technique)
                         },
                         onFinished = { seconds ->
@@ -736,6 +746,12 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                                 scope.launch {
                                     prefs.recordSession(seconds)
                                     if (sankalpaStartAt > 0L) prefs.addSankalpaOffering()
+                                    // v0.7.0: a practice path node completes
+                                    // when its sitting ends naturally.
+                                    pendingPracticeNodeId?.let { nodeId ->
+                                        prefs.markPathNodeComplete(nodeId)
+                                    }
+                                    pendingPracticeNodeId = null
                                 }
                                 UiPrefs.addSankalpaOffering(context)
                             }
@@ -899,18 +915,27 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                 }
 
                 is Screen.Learn -> {
-                    LearnHomeScreen(
-                        completed = completedLessons,
+                    com.kriyabreathing.app.ui.LearnPathScreen(
+                        completedLessons = completedLessons,
+                        completedNodes = completedPathNodes,
+                        heardKriyaTalks = kriyaTalksHeard,
                         onLesson = { screen = Screen.LessonDetail(it) },
+                        onPractice = { node ->
+                            pendingPracticeNodeId = node.id
+                            node.techniqueId?.let { techId ->
+                                openTechnique(Techniques.byIdOrSilence(techId))
+                            }
+                        },
                         onTalk = { screen = Screen.TalkDetail(it) },
+                        onPlayKriyaTalk = { talk -> screen = Screen.KriyaTalkPlayer(talk) },
+                        onTalkWithKriyaba = { screen = Screen.TalkWithKriyaba },
                         onPaywall = { screen = Screen.Paywall },
                         onBack = { screen = Screen.Breathe },
                         onAskKb = { screen = Screen.AskKb() },
                         profile = profile,
                         onProfile = { openSettings() },
                         onCalendar = { screen = Screen.Calendar },
-                        onPosture = { screen = Screen.PostureClass(it, fromLearn = true) },
-                        onKriyaTalk = { screen = Screen.KriyaTalkShelf }
+                        onPosture = { screen = Screen.PostureClass(it, fromLearn = true) }
                     )
                 }
 
@@ -926,6 +951,10 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         onStopListening = { voice.stopSpeaking() },
                         onPractise = { techniqueId ->
                             voice.stopSpeaking()
+                            // v0.7.0: finishing this sitting completes
+                            // the lesson's practice path node.
+                            pendingPracticeNodeId =
+                                com.kriyabreathing.app.data.LearnPath.practiceNodeId(s.lesson.id)
                             val tech = Techniques.byIdOrSilence(techniqueId)
                             openTechnique(tech)
                         },
@@ -960,11 +989,30 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         LaunchedEffect(s.talk.id) { screen = Screen.Paywall }
                     } else TalkScreen(
                         talk = s.talk,
-                        onListen = { voice.playTalk(s.talk.id, it) },
+                        onListen = { transcript ->
+                            // v0.7.0: listening to the end completes
+                            // the talk's path node.
+                            voice.playTalk(s.talk.id, transcript) {
+                                scope.launch {
+                                    prefs.markPathNodeComplete(
+                                        com.kriyabreathing.app.data.LearnPath.talkNodeId(s.talk.id)
+                                    )
+                                }
+                            }
+                        },
                         onStopListening = { voice.stopSpeaking() },
                         onBack = {
                             voice.stopSpeaking()
                             screen = Screen.Learn
+                        },
+                        completed = com.kriyabreathing.app.data.LearnPath.talkNodeId(s.talk.id) in completedPathNodes,
+                        onToggleComplete = { complete ->
+                            scope.launch {
+                                prefs.setPathNodeComplete(
+                                    com.kriyabreathing.app.data.LearnPath.talkNodeId(s.talk.id),
+                                    complete
+                                )
+                            }
                         }
                     )
                 }
@@ -1113,6 +1161,11 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         },
                         isPremium = PremiumGate.premiumUnlocked,
                         under18Restricted = under18Restricted,
+                        micDisclosureAccepted = micDisclosureAccepted,
+                        onMicDisclosureAccepted = {
+                            scope.launch { prefs.setMicDisclosureAccepted(true) }
+                        },
+                        recognitionHindi = languageCode == "hi",
                         onPaywall = { screen = Screen.Paywall },
                         onBack = {
                             voice.stopSpeaking()
@@ -1129,6 +1182,10 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         LaunchedEffect(s.talk.id) { screen = Screen.Paywall }
                     } else KriyaTalkPlayerScreen(
                         talk = s.talk,
+                        language = kriyaTalkLanguage,
+                        onLanguageChange = { lang ->
+                            scope.launch { prefs.setKriyaTalkLanguage(lang) }
+                        },
                         onSaveReflection = { note ->
                             scope.launch {
                                 prefs.addDiaryEntry(

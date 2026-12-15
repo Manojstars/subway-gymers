@@ -573,6 +573,68 @@ class Prefs(private val context: Context) {
         }
     }
 
+    // ------------------------------------------------ Learn path (v0.7.0)
+    /**
+     * Completed Learn-path nodes beyond lessons: practice nodes
+     * ("practice:<lessonId>") and talk nodes ("talk:<talkId>").
+     * Lessons keep [completedLessons]; Kriya Talks keep
+     * [kriyaTalksHeard]. See [LearnPath] for the unlock rules.
+     */
+    val completedPathNodes: Flow<Set<String>> =
+        context.dataStore.data.map { it[COMPLETED_PATH_NODES] ?: emptySet() }
+
+    suspend fun markPathNodeComplete(nodeId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[COMPLETED_PATH_NODES] = (prefs[COMPLETED_PATH_NODES] ?: emptySet()) + nodeId
+        }
+    }
+
+    suspend fun setPathNodeComplete(nodeId: String, complete: Boolean) {
+        context.dataStore.edit { prefs ->
+            val current = (prefs[COMPLETED_PATH_NODES] ?: emptySet()).toMutableSet()
+            if (complete) current.add(nodeId) else current.remove(nodeId)
+            prefs[COMPLETED_PATH_NODES] = current
+        }
+    }
+
+    // ------------------------------------- Kriya Talk language (v0.7.0)
+    /**
+     * Talk voice+caption language: "en", "hi" or "off". Default
+     * Hindi (Manu's audience; the Hindi voice is the talk's home
+     * voice). "off" hides captions and keeps the last voice.
+     */
+    val kriyaTalkLanguage: Flow<TalkLanguage> =
+        context.dataStore.data.map {
+            when (it[KRIYA_TALK_LANGUAGE]) {
+                "en" -> TalkLanguage.ENGLISH
+                "off" -> TalkLanguage.OFF
+                else -> TalkLanguage.HINDI
+            }
+        }
+
+    suspend fun setKriyaTalkLanguage(language: TalkLanguage) {
+        context.dataStore.edit {
+            it[KRIYA_TALK_LANGUAGE] = when (language) {
+                TalkLanguage.ENGLISH -> "en"
+                TalkLanguage.HINDI -> "hi"
+                TalkLanguage.OFF -> "off"
+            }
+        }
+    }
+
+    // ------------------------------------------- Voice input (v0.7.0)
+    /**
+     * True once the microphone disclosure has been shown and
+     * accepted (Play prominent-disclosure rule). The disclosure is
+     * shown again only if this is false.
+     */
+    val micDisclosureAccepted: Flow<Boolean> =
+        context.dataStore.data.map { it[MIC_DISCLOSURE] ?: false }
+
+    suspend fun setMicDisclosureAccepted(accepted: Boolean) {
+        context.dataStore.edit { it[MIC_DISCLOSURE] = accepted }
+    }
+
     // ------------------------------------------------- Entitlement (cache)
     val entitlement: Flow<EntitlementCache> =
         context.dataStore.data.map { prefs ->
@@ -651,6 +713,9 @@ class Prefs(private val context: Context) {
         private val KRIYABA_Q_DATE = stringPreferencesKey("kriyaba_q_date")
         private val KRIYABA_Q_COUNT = intPreferencesKey("kriyaba_q_count")
         private val KRIYA_TALKS_HEARD = stringSetPreferencesKey("kriya_talks_heard")
+        private val COMPLETED_PATH_NODES = stringSetPreferencesKey("completed_path_nodes")
+        private val KRIYA_TALK_LANGUAGE = stringPreferencesKey("kriya_talk_language")
+        private val MIC_DISCLOSURE = booleanPreferencesKey("mic_disclosure_accepted")
         private val PREMIUM_TIER = stringPreferencesKey("premium_tier")
         private val PREMIUM_EXPIRY_AT = longPreferencesKey("premium_expiry_at")
         private val PREMIUM_SOURCE = stringPreferencesKey("premium_source")

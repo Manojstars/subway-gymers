@@ -178,13 +178,46 @@ class KriyaVoice(context: Context) : VoiceOutput {
      * narrations are English renders).
      */
     fun playTalk(talkId: String, transcript: String) {
-        if (!voiceEnabled) return
+        playTalk(talkId, transcript) {}
+    }
+
+    /**
+     * [playTalk] with a completion callback (v0.7.0: Talk path nodes
+     * complete when the listening finishes). [onDone] fires on the
+     * main thread when narration/TTS ends; it does not fire when
+     * speech is stopped early.
+     */
+    fun playTalk(talkId: String, transcript: String, onDone: () -> Unit) {
+        if (!voiceEnabled) { onDone(); return }
         if (language == ContentLanguage.EN && useRecordedVoice) {
             val resName = "talk_" + talkId.replace('-', '_')
             val res = appContext.resources.getIdentifier(resName, "raw", appContext.packageName)
-            if (res != 0 && playCue(res)) return
+            if (res != 0 && playCueWithDone(res, onDone)) return
         }
-        speakLong(transcript)
+        speakSentences(transcript, onSentence = { _, _ -> }, onDone = onDone)
+    }
+
+    private fun playCueWithDone(res: Int, onDone: () -> Unit): Boolean {
+        return runCatching {
+            stopCue()
+            if (ttsReady) tts.stop()
+            var fired = false
+            cuePlayer = MediaPlayer.create(appContext, res)?.apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                setVolume(volume, volume)
+                setOnCompletionListener {
+                    stopCue()
+                    if (!fired) { fired = true; onDone() }
+                }
+                start()
+            }
+            cuePlayer != null
+        }.getOrDefault(false)
     }
 
     /**
@@ -283,6 +316,128 @@ class KriyaVoice(context: Context) : VoiceOutput {
         // listener's onError path completes the callbacks.
     }
 
+    // ------------------------------------------------- Streaming speech (v0.7.0)
+    // Sentences are enqueued as they stream from the server and
+    // spoken in order; [onStreamSentence] fires as each starts (the
+    // caption follows the voice) and [onStreamDrained] when the
+    // queue empties after [endStream]. Barge-in: [stopSpeaking]
+    // bumps the generation and silences everything.
+    private var streamActive = false
+    private var streamEnded = false
+    private var streamPending = 0
+    private var streamIndex = 0
+    private var streamGeneration = 0
+    private var onStreamSentence: ((Int, String) -> Unit)? = null
+    private var onStreamDrained: (() -> Unit)? = null
+    private val streamSentences = mutableListOf<String>()
+
+    /**
+     * Opens a streaming reply: Kriyaba's warmest voice at a natural
+     * conversational rate (0.95, natural pitch). Device TTS by
+     * design for now — server TTS is a later phase.
+     */
+    fun beginStream(
+        onStreamSentence: (index: Int, sentence: String) -> Unit,
+        onDrained: () -> Unit
+    ) {
+        stopCue()
+        sentenceGeneration += 1
+        streamGeneration = sentenceGeneration
+        streamActive = true
+        streamEnded = false
+        streamPending = 0
+        streamIndex = 0
+        streamSentences.clear()
+        this.onStreamSentence = onStreamSentence
+        onStreamDrained = onDrained
+        onSentence = null
+        onSentencesDone = null
+        if (ttsReady) {
+            installSentenceListener()
+            configureKriyabaVoice(hindi = false)
+        }
+    }
+
+    /** Enqueues one streamed sentence for speech. */
+    fun enqueueStreamSentence(sentence: String) {
+        val text = sentence.trim()
+        if (!streamActive || text.isEmpty()) return
+        val index = streamIndex++
+        streamSentences.add(text)
+        if (!voiceEnabled || !ttsReady) {
+            // Voice off / engine missing: captions still advance.
+            val gen = streamGeneration
+            mainHandler.post {
+                if (gen == streamGeneration && streamActive) {
+                    onStreamSentence?.invoke(index, text)
+                    streamPending = (streamPending - 1).coerceAtLeast(0)
+                    maybeDrainStream()
+                }
+            }
+            streamPending += 1
+            return
+        }
+        configureKriyabaVoice(hindi = text.any { it in '\u0900'..'\u097F' })
+        streamPending += 1
+        tts.speak(
+            text,
+            TextToSpeech.QUEUE_ADD,
+            ttsParams(), "kriyaba-sent-$streamGeneration-$index"
+        )
+    }
+
+    /** Marks the stream complete; drained fires when speech ends. */
+    fun endStream() {
+        if (!streamActive) return
+        streamEnded = true
+        maybeDrainStream()
+    }
+
+    private fun maybeDrainStream() {
+        if (streamActive && streamEnded && streamPending <= 0) {
+            streamActive = false
+            val drained = onStreamDrained
+            onStreamSentence = null
+            onStreamDrained = null
+            configureVoice() // restore the calm cue voice
+            drained?.invoke()
+        }
+    }
+
+    /**
+     * Kriyaba's conversational voice: warmest available voice for
+     * the sentence's language, rate 0.95, natural pitch. A
+     * Devanagari sentence is read with a Hindi voice.
+     */
+    private fun configureKriyabaVoice(hindi: Boolean) {
+        if (!ttsReady) return
+        if (hindi) {
+            val hindiVoice = tts.voices?.filter { it.locale.language == "hi" }
+                ?.maxByOrNull { it.quality }
+            if (hindiVoice != null) {
+                tts.voice = hindiVoice
+                tts.language = hindiVoice.locale
+            } else {
+                tts.language = Locale("hi", "IN")
+            }
+        } else {
+            val voices = tts.voices?.filter { it.locale.language == "en" } ?: emptyList()
+            val chosen = voices
+                .filter { it.locale.country == "IN" && !it.isNetworkConnectionRequired }
+                .maxByOrNull { it.quality }
+                ?: voices.filter { !it.isNetworkConnectionRequired }.maxByOrNull { it.quality }
+                ?: voices.maxByOrNull { it.quality }
+            if (chosen != null) {
+                tts.voice = chosen
+                tts.language = chosen.locale
+            } else {
+                tts.language = Locale("en", "IN")
+            }
+        }
+        tts.setSpeechRate(0.95f)
+        tts.setPitch(1.0f)
+    }
+
     private fun installSentenceListener() {
         if (sentenceListenerInstalled) return
         sentenceListenerInstalled = true
@@ -290,7 +445,12 @@ class KriyaVoice(context: Context) : VoiceOutput {
             override fun onStart(utteranceId: String?) {
                 val (gen, index) = parseSentenceId(utteranceId) ?: return
                 mainHandler.post {
-                    if (gen == sentenceGeneration) {
+                    if (gen != sentenceGeneration) return@post
+                    if (streamActive && gen == streamGeneration) {
+                        onStreamSentence?.invoke(
+                            index, streamSentences.getOrElse(index) { "" }
+                        )
+                    } else {
                         onSentence?.invoke(index, currentSentences.getOrElse(index) { "" })
                     }
                 }
@@ -299,7 +459,11 @@ class KriyaVoice(context: Context) : VoiceOutput {
             override fun onDone(utteranceId: String?) {
                 val (gen, index) = parseSentenceId(utteranceId) ?: return
                 mainHandler.post {
-                    if (gen == sentenceGeneration && index == lastSentenceIndex) {
+                    if (gen != sentenceGeneration) return@post
+                    if (streamActive && gen == streamGeneration) {
+                        streamPending = (streamPending - 1).coerceAtLeast(0)
+                        maybeDrainStream()
+                    } else if (index == lastSentenceIndex) {
                         val done = onSentencesDone
                         onSentence = null; onSentencesDone = null
                         done?.invoke()
@@ -311,7 +475,11 @@ class KriyaVoice(context: Context) : VoiceOutput {
             override fun onError(utteranceId: String?) {
                 val (gen, _) = parseSentenceId(utteranceId) ?: return
                 mainHandler.post {
-                    if (gen == sentenceGeneration) {
+                    if (gen != sentenceGeneration) return@post
+                    if (streamActive && gen == streamGeneration) {
+                        streamPending = (streamPending - 1).coerceAtLeast(0)
+                        maybeDrainStream()
+                    } else {
                         val done = onSentencesDone
                         onSentence = null; onSentencesDone = null
                         done?.invoke()
@@ -359,6 +527,13 @@ class KriyaVoice(context: Context) : VoiceOutput {
         sentenceGeneration += 1
         onSentence = null
         onSentencesDone = null
+        // Barge-in: a live stream is silenced with everything else.
+        streamActive = false
+        streamEnded = false
+        streamPending = 0
+        onStreamSentence = null
+        onStreamDrained = null
+        if (ttsReady) configureVoice()
         stopCue()
         if (ttsReady) tts.stop()
         synchronized(activeStreams) {

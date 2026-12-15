@@ -3,6 +3,8 @@ package com.kriyabreathing.app.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
@@ -137,6 +139,102 @@ class HttpKriyabaTransport(
     }
 }
 
+/** One parsed Server-Sent Event from /api/chat/stream. */
+data class SseEvent(val event: String, val data: String)
+
+/**
+ * Pure SSE line parser (unit-tested): feed lines, get events.
+ * Handles `event:` / `data:` fields, blank-line dispatch, comment
+ * lines and multi-line data. Mirrors the backend's sentence stream
+ * (event: sentence / event: done).
+ */
+class SseParser {
+    private var eventName = "message"
+    private val data = StringBuilder()
+
+    /** Returns a completed event when [line] ends one, else null. */
+    fun feed(line: String): SseEvent? {
+        if (line.isEmpty()) {
+            if (data.isEmpty()) { eventName = "message"; return null }
+            val ev = SseEvent(eventName, data.toString())
+            eventName = "message"
+            data.setLength(0)
+            return ev
+        }
+        if (line.startsWith(":")) return null // comment / keep-alive
+        val colon = line.indexOf(':')
+        val field = if (colon >= 0) line.substring(0, colon) else line
+        var value = if (colon >= 0) line.substring(colon + 1) else ""
+        if (value.startsWith(" ")) value = value.substring(1)
+        when (field) {
+            "event" -> eventName = value
+            "data" -> {
+                if (data.isNotEmpty()) data.append('\n')
+                data.append(value)
+            }
+        }
+        return null
+    }
+}
+
+/**
+ * Streaming transport seam: POSTs [jsonBody] to [path] and delivers
+ * each parsed SSE event to [onEvent] as it arrives. Returns the
+ * HTTP status code. Throws on I/O failure (before or during the
+ * stream). Kept as a seam so retry/consent logic stays JVM-testable.
+ */
+fun interface KriyabaStreamTransport {
+    fun postStream(path: String, jsonBody: String, onEvent: (SseEvent) -> Unit): Int
+}
+
+/** Production streaming transport: HttpURLConnection + SSE parsing. */
+class HttpKriyabaStreamTransport(
+    private val baseUrl: String = KriyabaConfig.BASE_URL
+) : KriyabaStreamTransport {
+    override fun postStream(path: String, jsonBody: String, onEvent: (SseEvent) -> Unit): Int {
+        val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 10_000
+            // Sentences arrive within seconds; the read timeout only
+            // guards a stalled stream (server deadline is 30 s).
+            conn.readTimeout = 45_000
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Accept", "text/event-stream")
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(jsonBody) }
+            val code = conn.responseCode
+            if (code !in 200..299) return code
+            val parser = SseParser()
+            BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    parser.feed(line)?.let(onEvent)
+                }
+            }
+            return code
+        } finally {
+            conn.disconnect()
+        }
+    }
+}
+
+/** Terminal outcome of a streamed question. */
+sealed interface KriyabaStreamResult {
+    /** Stream completed; [reply] is the joined sentences. */
+    data class Online(
+        val reply: String,
+        val serverFallback: Boolean,
+        val filter: String?
+    ) : KriyabaStreamResult
+
+    /** No usable stream (after the one retry) — library answered. */
+    data class Offline(val answer: KbAnswer, val reason: KriyabaOfflineReason) : KriyabaStreamResult
+
+    data object ConsentRequired : KriyabaStreamResult
+    data object CapReached : KriyabaStreamResult
+}
+
 /**
  * One conversation with Kriyaba. [sessionId] is per app session —
  * the server keeps a short in-memory context under it and persists
@@ -144,6 +242,7 @@ class HttpKriyabaTransport(
  */
 class KriyabaClient(
     private val transport: KriyabaTransport = HttpKriyabaTransport(),
+    private val streamTransport: KriyabaStreamTransport = HttpKriyabaStreamTransport(),
     val sessionId: String = UUID.randomUUID().toString()
 ) {
 
@@ -187,6 +286,103 @@ class KriyabaClient(
                 KriyabaResult.Offline(AskKb.answer(q, excerpts), KriyabaOfflineReason.SERVER)
             else -> parseChatReply(responseBody)
                 ?: KriyabaResult.Offline(AskKb.answer(q, excerpts), KriyabaOfflineReason.SERVER)
+        }
+    }
+
+    /**
+     * Asks [question] over the real-time sentence stream (v0.7.0).
+     * Same gates as [ask], in the same order, each before any
+     * network use: consent → free cap → server. [onSentence] is
+     * invoked on the IO dispatcher as each complete, safety-checked
+     * sentence arrives, so the UI can speak sentence 1 while
+     * sentence 3 is still generating.
+     *
+     * Retry rule: one automatic retry when the connection fails
+     * before the first sentence (heals transients). Once a sentence
+     * has been delivered the stream is never restarted — a failure
+     * then completes the reply with the sentences already received,
+     * so speech is never duplicated. The caller records a counted
+     * question only for [KriyabaStreamResult.Online] (the server
+     * composed a reply).
+     */
+    suspend fun askStreaming(
+        question: String,
+        consent: Boolean,
+        storedDate: String,
+        storedCount: Int,
+        today: String,
+        isPremium: Boolean,
+        excerpts: List<KbExcerpt> = ContentPack.kbExcerpts(),
+        onSentence: (String) -> Unit
+    ): KriyabaStreamResult {
+        val q = question.trim()
+        if (q.isEmpty()) return KriyabaStreamResult.Offline(
+            AskKb.answer(q, excerpts), KriyabaOfflineReason.NETWORK
+        )
+        if (!consent) return KriyabaStreamResult.ConsentRequired
+        if (!KriyabaFreeCap.canAsk(storedDate, storedCount, today, isPremium)) {
+            return KriyabaStreamResult.CapReached
+        }
+        val body = JSONObject()
+            .put("session_id", sessionId)
+            .put("message", q)
+            .toString()
+
+        var attempt = 0
+        while (true) {
+            attempt += 1
+            val sentences = mutableListOf<String>()
+            var fallback = false
+            var filter: String? = null
+            var done = false
+            val code = try {
+                withContext(Dispatchers.IO) {
+                    streamTransport.postStream("/api/chat/stream", body) { event ->
+                        when (event.event) {
+                            "sentence" -> {
+                                val text = runCatching {
+                                    JSONObject(event.data).optString("text").trim()
+                                }.getOrDefault("")
+                                if (text.isNotEmpty()) {
+                                    sentences += text
+                                    onSentence(text)
+                                }
+                            }
+                            "done" -> {
+                                done = true
+                                runCatching {
+                                    val json = JSONObject(event.data)
+                                    fallback = json.optBoolean("fallback", false)
+                                    filter = json.optString("filter")
+                                        .takeIf { it.isNotBlank() && it != "null" }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                -1
+            }
+            when {
+                sentences.isNotEmpty() -> return KriyabaStreamResult.Online(
+                    reply = sentences.joinToString(" "),
+                    serverFallback = fallback,
+                    filter = filter
+                )
+                code == 429 -> return KriyabaStreamResult.Offline(
+                    AskKb.answer(q, excerpts), KriyabaOfflineReason.RATE_LIMITED
+                )
+                attempt < 2 -> continue // one retry heals transients
+                code in 200..299 && done -> return KriyabaStreamResult.Offline(
+                    AskKb.answer(q, excerpts), KriyabaOfflineReason.SERVER
+                )
+                code in 200..299 || code > 0 -> return KriyabaStreamResult.Offline(
+                    AskKb.answer(q, excerpts), KriyabaOfflineReason.SERVER
+                )
+                else -> return KriyabaStreamResult.Offline(
+                    AskKb.answer(q, excerpts), KriyabaOfflineReason.NETWORK
+                )
+            }
         }
     }
 

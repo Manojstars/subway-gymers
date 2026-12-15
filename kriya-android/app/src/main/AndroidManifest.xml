@@ -2,14 +2,32 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Privacy truth: the app makes no network calls. Play Billing's
-         transitive datatransport library declares INTERNET for its own
-         telemetry upload; remove it so the shipped app cannot reach
-         the network at all (billing core works via the Play service
-         binding and is unaffected). -->
-    <uses-permission
-        android:name="android.permission.INTERNET"
-        tools:node="remove" />
+    <!-- INTERNET (v0.7.0 fix): required for Talk with Kriyaba's
+         consent-gated HTTPS calls to our Kriyaba server, Google
+         sign-in and Play Billing. Earlier builds removed this
+         permission, which silently broke the AI companion (every
+         question fell back to the on-device library). Practice,
+         lessons, talks and the diary remain fully offline; the
+         only first-party network use is the AI companion, and
+         only after explicit consent (see privacy policy). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Voice questions (v0.7.0): microphone for Talk with Kriyaba.
+         Audio is recognised by the device's speech service; the app
+         never records, stores or sends audio. A prominent
+         disclosure is shown before first use (Play policy). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!-- Speech recognition service visibility (Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <!-- Presence reminders (opt-in): notifications on Android 13+. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

@@ -1,4 +1,26 @@
-# Build status — current: v0.6.1 (versionCode 9), 15 Dec 2026
+# Build status — current: v0.7.0 (versionCode 10), 15 Dec 2026
+
+**v0.7.0 — Learn roadmap + dual voice + voice-first Kriyaba.**
+Learn is now a Duolingo-style winding path (nodes: lessons,
+practices, talks, Kriya Talk woven after the lineage lesson, Talk
+with Kriyaba doorway; progressive unlock with grandfathering;
+practice nodes complete on session end, lessons on read-to-end,
+talks on listen-to-end/marked, Kriya Talk at ≥90%). Kriya Talk
+dual voice: Hindi = Cautious Harbor (62 s), English = Solemn
+Pillar (70 s); toggle switches voice+captions, mid-talk switch
+lands on the same line index; choice persisted, Hindi default.
+Talk with Kriyaba is voice-first: real-time SSE streaming
+(sentences spoken as they arrive, one retry before fallback),
+mic input via device SpeechRecognizer with prominent disclosure
++ RECORD_AUDIO, barge-in, collapsible transcript. **Critical fix:**
+INTERNET permission restored (earlier builds removed it, so the
+AI companion could never reach the server — Manu's 17:43 library
+fallback root cause). Privacy policy + Data Safety updated for
+the microphone. 152 unit tests green (JUnitCore; VM executor
+loopback crash — CI runs the standard task), lintRelease clean.
+Report: `goals/kriya-breathing-app/files/kriya-breathing/V070-ROADMAP-VOICE-REPORT.md`.
+
+# Build status — previous: v0.6.1 (versionCode 9), 15 Dec 2026
 
 **v0.6.1 — Library + Premium density fixes (Manu's phone test).**
 FlowRow chips everywhere (no more squeezed letter-column chips),

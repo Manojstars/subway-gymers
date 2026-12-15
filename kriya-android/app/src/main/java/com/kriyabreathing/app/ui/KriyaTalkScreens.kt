@@ -120,7 +120,8 @@ fun GoldenStage(
     speaking: Boolean,
     bloom: Float,
     modifier: Modifier = Modifier,
-    stageDescription: String
+    stageDescription: String,
+    listening: Boolean = false
 ) {
     val reducedMotion = rememberReducedMotion()
     var frameMs by remember { mutableStateOf(0L) }
@@ -133,7 +134,8 @@ fun GoldenStage(
     // 6-second breathing light cycle (sample math): slow in, slow out.
     val breath = if (reducedMotion) 0.5f else 0.5f - 0.5f * cos(2f * PI.toFloat() * tSec / 6f)
     val auraBase = 0.30f + 0.25f * breath
-    val aura = (auraBase + if (speaking) 0.30f else 0f).coerceIn(0f, 1f)
+    val aura = (auraBase + if (speaking) 0.30f else 0f +
+        if (listening) 0.22f + 0.10f * breath else 0f).coerceIn(0f, 1f)
     val imgScale = if (reducedMotion) 1f else 1f + 0.016f * breath
     val motes = remember { mutableListOf<StageMote>() }
     var lastMs by remember { mutableStateOf(0L) }
@@ -144,7 +146,11 @@ fun GoldenStage(
             .aspectRatio(1080f / 1350f)
             .clip(RoundedCornerShape(topStart = 110.dp, topEnd = 110.dp, bottomStart = 18.dp, bottomEnd = 18.dp))
             .background(DarkTemple.Bg)
-            .border(1.5.dp, DarkTemple.Outline, RoundedCornerShape(topStart = 110.dp, topEnd = 110.dp, bottomStart = 18.dp, bottomEnd = 18.dp))
+            .border(
+                if (listening) 2.5.dp else 1.5.dp,
+                if (listening) DarkTemple.Gold else DarkTemple.Outline,
+                RoundedCornerShape(topStart = 110.dp, topEnd = 110.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+            )
             .semantics { contentDescription = stageDescription }
     ) {
         // Aura behind the head + heart glow, under the artwork's own light.
@@ -539,9 +545,13 @@ fun TalkWithKriyabaScreen(
     onCountedQuestion: () -> Unit,
     isPremium: Boolean,
     under18Restricted: Boolean,
+    micDisclosureAccepted: Boolean,
+    onMicDisclosureAccepted: () -> Unit,
+    recognitionHindi: Boolean,
     onPaywall: () -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now().toString() }
     var items by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
@@ -553,18 +563,32 @@ fun TalkWithKriyabaScreen(
     var bloom by remember { mutableFloatStateOf(0f) }
     var libraryMode by remember { mutableStateOf(false) }
     var reportFor by remember { mutableStateOf<ChatItem.AiReply?>(null) }
+    var showFullTranscript by remember { mutableStateOf(false) }
+    var showTextInput by remember { mutableStateOf(false) }
+    var listening by remember { mutableStateOf(false) }
+    var partialText by remember { mutableStateOf("") }
+    var micNotice by remember { mutableStateOf<Int?>(null) }
+    var showMicDisclosure by remember { mutableStateOf(false) }
+    var streamGeneration by remember { mutableStateOf(0) }
     val listState = rememberLazyListState()
     val remaining = KriyabaFreeCap.remaining(usage.first, usage.second, today, isPremium)
     val showConsent = !consent && !libraryMode
+    val speechInput = remember { com.kriyabreathing.app.voice.SpeechInput(context) }
+    val micAvailable = remember { speechInput.isAvailable() }
+    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
 
-    // Leaving the screen silences the voice (v0.4.1 stop rule also
+    // Leaving the screen silences voice + mic (v0.4.1 stop rule also
     // covers task removal via the guide-voice registry stopper).
     DisposableEffect(Unit) {
-        onDispose { voice.stopSpeaking() }
+        onDispose {
+            voice.stopSpeaking()
+            speechInput.stop()
+        }
     }
 
-    LaunchedEffect(items.size, asking) {
-        val last = items.size - 1
+    val visibleItems = if (showFullTranscript) items else items.takeLast(2)
+    LaunchedEffect(visibleItems.size, asking) {
+        val last = visibleItems.size - 1
         if (last >= 0) listState.animateScrollToItem(last)
     }
 
@@ -584,6 +608,7 @@ fun TalkWithKriyabaScreen(
     }
 
     fun stopSpeaking() {
+        streamGeneration += 1
         voice.stopSpeaking()
         speaking = false
         speakingIndex = -1
@@ -598,6 +623,7 @@ fun TalkWithKriyabaScreen(
         val question = raw.trim()
         if (question.isEmpty() || asking) return
         draft = ""
+        partialText = ""
         stopSpeaking()
         items = items + ChatItem.UserQ(question)
         if (libraryMode || !consent) {
@@ -605,41 +631,151 @@ fun TalkWithKriyabaScreen(
             return
         }
         asking = true
+        val generation = streamGeneration
+        val replyIndex = items.size // the streaming reply lands here
+        var firstSentence = true
+        voice.beginStream(
+            onStreamSentence = { _, sentence -> caption = sentence },
+            onDrained = {
+                speaking = false
+                speakingIndex = -1
+                caption = ""
+            }
+        )
         scope.launch {
-            val result = client.ask(
+            val result = client.askStreaming(
                 question = question,
                 consent = consent,
                 storedDate = usage.first,
                 storedCount = usage.second,
                 today = today,
-                isPremium = isPremium
-            )
-            asking = false
-            when (result) {
-                is KriyabaResult.Online -> {
-                    onCountedQuestion()
-                    val reply = ChatItem.AiReply(result.reply, result.serverFallback)
-                    items = items + reply
-                    bloom = 0.7f
-                    speakReply(items.lastIndex, result.reply)
-                }
-                is KriyabaResult.Offline -> {
-                    val note = when (result.reason) {
-                        KriyabaOfflineReason.RATE_LIMITED -> R.string.kriyaba_ratelimit_note
-                        KriyabaOfflineReason.SERVER -> R.string.kriyaba_server_note
-                        else -> R.string.kriyaba_offline_note
+                isPremium = isPremium,
+                onSentence = { sentence ->
+                    // Arrives on the IO dispatcher; hop to main.
+                    mainHandler.post {
+                        if (generation != streamGeneration) return@post
+                        if (firstSentence) {
+                            firstSentence = false
+                            asking = false
+                            speaking = true
+                            speakingIndex = replyIndex
+                            items = items + ChatItem.AiReply(sentence, false)
+                            bloom = 0.7f
+                        } else {
+                            items = items.mapIndexed { i, item ->
+                                if (i == replyIndex && item is ChatItem.AiReply)
+                                    item.copy(text = item.text + " " + sentence)
+                                else item
+                            }
+                        }
+                        voice.enqueueStreamSentence(sentence)
                     }
-                    items = items + ChatItem.LibraryAnswer(result.answer, note)
                 }
-                KriyabaResult.CapReached -> items = items + ChatItem.CapCard
-                // Consent was revoked while this screen was open:
-                // answer from the library, nothing leaves the phone.
-                KriyabaResult.ConsentRequired -> {
-                    libraryMode = true
-                    addLibraryAnswer(question, R.string.kriyaba_library_mode_banner)
+            )
+            mainHandler.post {
+                if (generation != streamGeneration) return@post
+                asking = false
+                when (result) {
+                    is com.kriyabreathing.app.data.KriyabaStreamResult.Online -> {
+                        onCountedQuestion()
+                        if (firstSentence) {
+                            // Stream completed without a spoken sentence
+                            // (voice off): show the full reply.
+                            items = items + ChatItem.AiReply(result.reply, result.serverFallback)
+                        } else {
+                            items = items.mapIndexed { i, item ->
+                                if (i == replyIndex && item is ChatItem.AiReply)
+                                    item.copy(text = result.reply, serverFallback = result.serverFallback)
+                                else item
+                            }
+                        }
+                        voice.endStream()
+                    }
+                    is com.kriyabreathing.app.data.KriyabaStreamResult.Offline -> {
+                        voice.stopSpeaking()
+                        speaking = false
+                        speakingIndex = -1
+                        caption = ""
+                        val note = when (result.reason) {
+                            KriyabaOfflineReason.RATE_LIMITED -> R.string.kriyaba_ratelimit_note
+                            KriyabaOfflineReason.SERVER -> R.string.kriyaba_server_note
+                            else -> R.string.kriyaba_offline_note
+                        }
+                        items = items + ChatItem.LibraryAnswer(result.answer, note)
+                    }
+                    com.kriyabreathing.app.data.KriyabaStreamResult.CapReached -> {
+                        voice.stopSpeaking()
+                        items = items + ChatItem.CapCard
+                    }
+                    com.kriyabreathing.app.data.KriyabaStreamResult.ConsentRequired -> {
+                        voice.stopSpeaking()
+                        libraryMode = true
+                        addLibraryAnswer(question, R.string.kriyaba_library_mode_banner)
+                    }
                 }
             }
         }
+    }
+
+    fun startListening() {
+        if (!micAvailable) {
+            micNotice = R.string.kriyaba_mic_unavailable
+            showTextInput = true
+            return
+        }
+        stopSpeaking() // barge-in: reply yields to the devotee
+        micNotice = null
+        partialText = ""
+        listening = true
+        speechInput.start(
+            languageTag = com.kriyabreathing.app.voice.SpeechInput.languageTagFor(recognitionHindi),
+            onPartial = { partialText = it },
+            onFinal = { text ->
+                listening = false
+                partialText = ""
+                ask(text)
+            },
+            onError = { error ->
+                listening = false
+                partialText = ""
+                micNotice = when (error) {
+                    android.speech.SpeechRecognizer.ERROR_NO_MATCH,
+                    android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                        R.string.kriyaba_mic_no_match
+                    android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                        R.string.kriyaba_mic_denied
+                    else -> R.string.kriyaba_mic_error
+                }
+            }
+        )
+    }
+
+    val micPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startListening()
+        else {
+            micNotice = R.string.kriyaba_mic_denied
+            showTextInput = true
+        }
+    }
+
+    fun onMicTap() {
+        if (listening) {
+            speechInput.stop()
+            listening = false
+            partialText = ""
+            return
+        }
+        if (!micDisclosureAccepted) {
+            showMicDisclosure = true
+            return
+        }
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            context, android.Manifest.permission.RECORD_AUDIO
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) startListening()
+        else micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
     }
 
     // Blessing bloom decays gently after a reply arrives.
@@ -662,15 +798,20 @@ fun TalkWithKriyabaScreen(
             GoldenStage(
                 speaking = speaking,
                 bloom = bloom,
-                modifier = Modifier.heightIn(max = 300.dp).fillMaxWidth(0.72f),
+                listening = listening,
+                modifier = Modifier.heightIn(max = 280.dp).fillMaxWidth(0.66f),
                 stageDescription = stringResource(
-                    if (speaking) R.string.kriya_talk_stage_speaking
-                    else R.string.kriya_talk_stage_breathing
+                    when {
+                        listening -> R.string.kriyaba_stage_listening
+                        speaking -> R.string.kriya_talk_stage_speaking
+                        else -> R.string.kriya_talk_stage_breathing
+                    }
                 )
             )
         }
 
-        // Caption line follows the spoken sentence.
+        // Caption / status line: spoken sentence, partial transcript,
+        // or the listening state — one quiet line, live for TalkBack.
         Box(
             Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 8.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
@@ -678,6 +819,8 @@ fun TalkWithKriyabaScreen(
         ) {
             Text(
                 when {
+                    listening && partialText.isNotBlank() -> partialText
+                    listening -> stringResource(R.string.kriyaba_mic_listening)
                     speaking && caption.isNotBlank() -> caption
                     asking -> stringResource(R.string.kriyaba_listening)
                     else -> ""
@@ -719,48 +862,63 @@ fun TalkWithKriyabaScreen(
                 }
             }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f).padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (items.isEmpty() && !asking) {
-                    item {
-                        Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            if (items.isEmpty() && !asking && !listening) {
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(
+                        stringResource(R.string.kriyaba_empty_title),
+                        fontFamily = KriyaFonts.Display, fontSize = 19.sp,
+                        fontWeight = FontWeight.SemiBold, color = DarkTemple.Text,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        stringResource(R.string.kriyaba_empty_body),
+                        fontSize = 13.sp, color = DarkTemple.Muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp)
+                    )
+                    listOf(
+                        R.string.kriyaba_suggest_1,
+                        R.string.kriyaba_suggest_2,
+                        R.string.kriyaba_suggest_3
+                    ).forEach { res ->
+                        val suggestion = stringResource(res)
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                                .clickable { ask(suggestion) },
+                            colors = CardDefaults.cardColors(containerColor = DarkTemple.BgRaised),
+                            shape = RoundedCornerShape(Tokens.RadiusPill)
+                        ) {
                             Text(
-                                stringResource(R.string.kriyaba_empty_title),
-                                fontFamily = KriyaFonts.Display, fontSize = 19.sp,
-                                fontWeight = FontWeight.SemiBold, color = DarkTemple.Text,
-                                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                                suggestion, fontSize = 14.sp, color = DarkTemple.Text,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
                             )
-                            Text(
-                                stringResource(R.string.kriyaba_empty_body),
-                                fontSize = 13.sp, color = DarkTemple.Muted,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp)
-                            )
-                            listOf(
-                                R.string.kriyaba_suggest_1,
-                                R.string.kriyaba_suggest_2,
-                                R.string.kriyaba_suggest_3
-                            ).forEach { res ->
-                                val suggestion = stringResource(res)
-                                Card(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                                        .clickable { ask(suggestion) },
-                                    colors = CardDefaults.cardColors(containerColor = DarkTemple.BgRaised),
-                                    shape = RoundedCornerShape(Tokens.RadiusPill)
-                                ) {
-                                    Text(
-                                        suggestion, fontSize = 14.sp, color = DarkTemple.Text,
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
-                                    )
-                                }
-                            }
                         }
                     }
                 }
-                itemsIndexed(items) { index, item ->
+            }
+
+            if (items.size > 2) {
+                TextButton(
+                    onClick = { showFullTranscript = !showFullTranscript },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(
+                        stringResource(
+                            if (showFullTranscript) R.string.kriyaba_hide_conversation
+                            else R.string.kriyaba_show_conversation
+                        ),
+                        color = DarkTemple.Muted, fontSize = 12.sp
+                    )
+                }
+            }
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                itemsIndexed(visibleItems) { visibleIndex, item ->
+                    val index = items.size - visibleItems.size + visibleIndex
                     when (item) {
                         is ChatItem.UserQ -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             Box(
@@ -857,6 +1015,15 @@ fun TalkWithKriyabaScreen(
                 }
             }
 
+            micNotice?.let { noticeRes ->
+                Text(
+                    stringResource(noticeRes),
+                    fontSize = 12.sp, color = DarkTemple.Muted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                )
+            }
+
             Text(
                 if (isPremium) stringResource(R.string.kriyaba_premium_unlimited)
                 else if (consent && !libraryMode) stringResource(
@@ -866,40 +1033,136 @@ fun TalkWithKriyabaScreen(
                 modifier = Modifier.padding(top = 6.dp)
             )
 
+            // Voice-first controls: the microphone is the primary
+            // action; typing is one quiet tap away.
             Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    placeholder = { Text(stringResource(R.string.kriyaba_ask_hint), color = DarkTemple.Muted) },
-                    modifier = Modifier.weight(1f),
-                    maxLines = 3,
-                    shape = RoundedCornerShape(Tokens.RadiusPill),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = DarkTemple.Text,
-                        unfocusedTextColor = DarkTemple.Text,
-                        focusedBorderColor = DarkTemple.Gold,
-                        unfocusedBorderColor = DarkTemple.Outline,
-                        cursorColor = DarkTemple.Gold
-                    )
-                )
-                Spacer(Modifier.width(10.dp))
-                Button(
-                    onClick = { ask(draft) },
-                    enabled = draft.isNotBlank() && !asking,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = DarkTemple.Gold, contentColor = DarkTemple.OnGold,
-                        disabledContainerColor = DarkTemple.BgCard, disabledContentColor = DarkTemple.Muted
-                    ),
-                    shape = RoundedCornerShape(Tokens.RadiusPill),
-                    modifier = Modifier.heightIn(min = 48.dp)
+                IconButton(
+                    onClick = { showTextInput = !showTextInput },
+                    modifier = Modifier.size(52.dp)
                 ) {
-                    Text(stringResource(R.string.kriyaba_ask), fontWeight = FontWeight.SemiBold)
+                    Icon(
+                        KriyaIcons.Keyboard,
+                        contentDescription = stringResource(R.string.kriyaba_type_instead),
+                        tint = DarkTemple.Muted, modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(Modifier.width(18.dp))
+                Button(
+                    onClick = { onMicTap() },
+                    enabled = !asking,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (listening) DarkTemple.GoldDeep else DarkTemple.Gold,
+                        contentColor = DarkTemple.OnGold,
+                        disabledContainerColor = DarkTemple.BgCard,
+                        disabledContentColor = DarkTemple.Muted
+                    ),
+                    shape = CircleShape,
+                    modifier = Modifier.size(76.dp)
+                        .semantics {
+                            contentDescription = if (listening) "Listening, tap to stop" else "Tap to speak"
+                        }
+                ) {
+                    Icon(
+                        KriyaIcons.Mic,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Spacer(Modifier.width(70.dp))
+            }
+            Text(
+                stringResource(
+                    when {
+                        listening -> R.string.kriyaba_mic_stop
+                        speaking -> R.string.kriyaba_speaking_now
+                        else -> R.string.kriyaba_mic_talk
+                    }
+                ),
+                fontSize = 12.sp, color = DarkTemple.Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = if (showTextInput) 6.dp else 16.dp)
+            )
+
+            if (showTextInput) {
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        placeholder = { Text(stringResource(R.string.kriyaba_ask_hint), color = DarkTemple.Muted) },
+                        modifier = Modifier.weight(1f),
+                        maxLines = 3,
+                        shape = RoundedCornerShape(Tokens.RadiusPill),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = DarkTemple.Text,
+                            unfocusedTextColor = DarkTemple.Text,
+                            focusedBorderColor = DarkTemple.Gold,
+                            unfocusedBorderColor = DarkTemple.Outline,
+                            cursorColor = DarkTemple.Gold
+                        )
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Button(
+                        onClick = { ask(draft) },
+                        enabled = draft.isNotBlank() && !asking,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DarkTemple.Gold, contentColor = DarkTemple.OnGold,
+                            disabledContainerColor = DarkTemple.BgCard, disabledContentColor = DarkTemple.Muted
+                        ),
+                        shape = RoundedCornerShape(Tokens.RadiusPill),
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.kriyaba_ask), fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
+    }
+
+    if (showMicDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showMicDisclosure = false },
+            containerColor = DarkTemple.BgRaised,
+            title = {
+                Text(
+                    stringResource(R.string.kriyaba_mic_disclosure_title),
+                    fontFamily = KriyaFonts.Display, color = DarkTemple.Text
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.kriyaba_mic_disclosure_body),
+                    fontSize = 14.sp, color = DarkTemple.Text
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showMicDisclosure = false
+                    onMicDisclosureAccepted()
+                    val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                        context, android.Manifest.permission.RECORD_AUDIO
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    if (granted) startListening()
+                    else micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                }) {
+                    Text(
+                        stringResource(R.string.kriyaba_mic_disclosure_continue),
+                        color = DarkTemple.Gold, fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMicDisclosure = false }) {
+                    Text(stringResource(R.string.kriyaba_mic_disclosure_cancel), color = DarkTemple.Muted)
+                }
+            }
+        )
     }
 
     reportFor?.let { reply ->
@@ -918,7 +1181,6 @@ fun TalkWithKriyabaScreen(
         )
     }
 }
-
 
 @Composable
 private fun LibraryAnswerCard(item: ChatItem.LibraryAnswer) {
@@ -1066,11 +1328,19 @@ private fun ReportReplyDialog(
 
 // ------------------------------------------------------------------ Player
 
-private enum class CaptionMode { ENGLISH, HINDI, OFF }
-
+/**
+ * Kriya Talk player (v0.7.0 dual voice). The language toggle
+ * switches voice track and captions together; a mid-talk switch
+ * jumps to the same line index in the new track. Off hides
+ * captions and keeps the last voice (Hindi by default). Listening
+ * to ≥90% marks the talk heard. Swipe-away stops playback
+ * instantly (v0.4.1 rule, via ActiveSessionRegistry).
+ */
 @Composable
 fun KriyaTalkPlayerScreen(
     talk: KriyaTalk,
+    language: com.kriyabreathing.app.data.TalkLanguage,
+    onLanguageChange: (com.kriyabreathing.app.data.TalkLanguage) -> Unit,
     onSaveReflection: (String) -> Unit,
     onSitWithThis: (String) -> Unit,
     onHeard: (String) -> Unit,
@@ -1078,51 +1348,119 @@ fun KriyaTalkPlayerScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val player = remember(talk.id) {
-        MediaPlayer.create(context, talk.audioRes)?.apply {
+    var lastVoice by remember {
+        mutableStateOf(
+            if (language == com.kriyabreathing.app.data.TalkLanguage.ENGLISH)
+                com.kriyabreathing.app.data.TalkLanguage.ENGLISH
+            else com.kriyabreathing.app.data.TalkLanguage.HINDI
+        )
+    }
+    val voiceLanguage = if (language == com.kriyabreathing.app.data.TalkLanguage.OFF) lastVoice else language
+    val captions = talk.captionsFor(voiceLanguage)
+    val durationSec = talk.secondsFor(voiceLanguage).toFloat()
+
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    var playing by remember { mutableStateOf(false) }
+    var started by remember { mutableStateOf(false) }
+    var finished by remember { mutableStateOf(false) }
+    var heardMarked by remember { mutableStateOf(false) }
+    var positionSec by remember { mutableFloatStateOf(0f) }
+    var reflection by remember { mutableStateOf("") }
+    var reflectionSaved by remember { mutableStateOf(false) }
+    var pendingSeekSec by remember { mutableStateOf<Float?>(null) }
+    var pendingResume by remember { mutableStateOf(false) }
+
+    fun createPlayer(res: Int): MediaPlayer? =
+        MediaPlayer.create(context, res)?.apply {
             setAudioAttributes(
                 android.media.AudioAttributes.Builder()
                     .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                     .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
+            setOnCompletionListener {
+                playing = false
+                finished = true
+                positionSec = durationSec
+                if (!heardMarked) {
+                    heardMarked = true
+                    onHeard(talk.id)
+                }
+            }
         }
-    }
-    var playing by remember { mutableStateOf(false) }
-    var started by remember { mutableStateOf(false) }
-    var finished by remember { mutableStateOf(false) }
-    var positionSec by remember { mutableFloatStateOf(0f) }
-    var captionMode by remember { mutableStateOf(CaptionMode.ENGLISH) }
-    var reflection by remember { mutableStateOf("") }
-    var reflectionSaved by remember { mutableStateOf(false) }
 
-    // Swipe-away / disposal stops the talk instantly (v0.4.1 rule).
-    DisposableEffect(player) {
+    // (Re)create the player for the current voice track.
+    DisposableEffect(talk.id, voiceLanguage) {
+        val mp = createPlayer(talk.audioResFor(language, lastVoice))
+        player = mp
         com.kriyabreathing.app.platform.ActiveSessionRegistry.register("kriya-talk-player") {
-            runCatching { player?.pause() }
-        }
-        player?.setOnCompletionListener {
-            playing = false
-            finished = true
-            positionSec = talk.seconds.toFloat()
-            onHeard(talk.id)
+            runCatching { mp?.pause() }
         }
         onDispose {
             com.kriyabreathing.app.platform.ActiveSessionRegistry.unregister("kriya-talk-player")
-            runCatching { player?.release() }
+            runCatching { mp?.release() }
+            if (player === mp) player = null
         }
     }
 
     LaunchedEffect(playing) {
         while (playing) {
             positionSec = (player?.currentPosition ?: 0) / 1000f
+            if (!heardMarked &&
+                com.kriyabreathing.app.data.KriyaTalks.isHeardAt(positionSec, durationSec)
+            ) {
+                heardMarked = true
+                onHeard(talk.id)
+            }
             delay(100)
         }
     }
 
-    val caption = KriyaTalks.captionAt(talk, positionSec)
-    val bloom = remember(positionSec) {
-        val blessing = talk.captions.getOrNull(talk.blessingLineIndex)
+    fun switchLanguage(next: com.kriyabreathing.app.data.TalkLanguage) {
+        if (next == language) return
+        val fromCaptions = captions
+        val wasPlaying = playing
+        val currentPos = (player?.currentPosition ?: 0) / 1000f
+        if (next != com.kriyabreathing.app.data.TalkLanguage.OFF) lastVoice = next
+        onLanguageChange(next)
+        // The DisposableEffect above recreates the player for the
+        // new track; seek to the same line index once it exists.
+        val toCaptions = talk.captionsFor(
+            if (next == com.kriyabreathing.app.data.TalkLanguage.OFF) lastVoice else next
+        )
+        val target = com.kriyabreathing.app.data.KriyaTalks.switchTargetSec(
+            fromCaptions, toCaptions, currentPos
+        )
+        positionSec = target
+        finished = false
+        // Seek after recomposition swaps the player.
+        player?.let { old ->
+            runCatching { old.pause() }
+            playing = false
+        }
+        pendingSeekSec = target
+        pendingResume = wasPlaying
+    }
+
+    // Apply a pending language-switch seek once the new player lands.
+    LaunchedEffect(player) {
+        val target = pendingSeekSec
+        if (target != null && player != null) {
+            player?.seekTo((target * 1000).toInt())
+            positionSec = target
+            pendingSeekSec = null
+            if (pendingResume) {
+                player?.start()
+                playing = true
+                started = true
+            }
+            pendingResume = false
+        }
+    }
+
+    val caption = com.kriyabreathing.app.data.KriyaTalks.captionAt(captions, positionSec)
+    val bloom = remember(positionSec, voiceLanguage) {
+        val blessing = captions.getOrNull(talk.blessingLineIndex)
         if (blessing == null) 0f else when {
             positionSec < blessing.startSec -> 0f
             positionSec < blessing.startSec + 2.2f ->
@@ -1133,7 +1471,7 @@ fun KriyaTalkPlayerScreen(
             else -> 0f
         }.coerceIn(0f, 1f)
     }
-    val showTitleCard = !started || positionSec < 3.6f
+    val showTitleCard = !started || positionSec < 2.5f
 
     Column(
         Modifier.fillMaxSize().background(DarkTemple.Bg)
@@ -1169,7 +1507,7 @@ fun KriyaTalkPlayerScreen(
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     Text(
-                        KriyaTalks.FRAMING_LINE,
+                        com.kriyabreathing.app.data.KriyaTalks.FRAMING_LINE,
                         fontSize = 12.sp, color = DarkTemple.Muted, textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 6.dp)
                     )
@@ -1188,9 +1526,9 @@ fun KriyaTalkPlayerScreen(
             Text(
                 when {
                     finished -> "ॐ"
-                    captionMode == CaptionMode.OFF -> ""
+                    language == com.kriyabreathing.app.data.TalkLanguage.OFF -> ""
                     caption == null -> ""
-                    captionMode == CaptionMode.HINDI -> caption.hindi
+                    language == com.kriyabreathing.app.data.TalkLanguage.HINDI -> caption.hindi
                     else -> caption.english
                 },
                 fontSize = 16.sp, color = DarkTemple.Text, textAlign = TextAlign.Center
@@ -1199,14 +1537,14 @@ fun KriyaTalkPlayerScreen(
 
         KriyaChipFlow(Modifier.padding(top = 12.dp)) {
             listOf(
-                CaptionMode.ENGLISH to R.string.kriya_talk_captions_en,
-                CaptionMode.HINDI to R.string.kriya_talk_captions_hi,
-                CaptionMode.OFF to R.string.kriya_talk_captions_off
+                com.kriyabreathing.app.data.TalkLanguage.ENGLISH to R.string.kriya_talk_captions_en,
+                com.kriyabreathing.app.data.TalkLanguage.HINDI to R.string.kriya_talk_captions_hi,
+                com.kriyabreathing.app.data.TalkLanguage.OFF to R.string.kriya_talk_captions_off
             ).forEach { (mode, res) ->
                 KriyaFilterChip(
                     stringResource(res),
-                    selected = captionMode == mode,
-                    onClick = { captionMode = mode },
+                    selected = language == mode,
+                    onClick = { switchLanguage(mode) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = DarkTemple.Gold,
                         selectedLabelColor = DarkTemple.OnGold,
@@ -1215,7 +1553,7 @@ fun KriyaTalkPlayerScreen(
                 )
             }
             Text(
-                formatTalkTime(positionSec) + " / " + formatTalkTime(talk.seconds.toFloat()),
+                formatTalkTime(positionSec) + " / " + formatTalkTime(durationSec),
                 fontSize = 12.sp, color = DarkTemple.Muted,
                 maxLines = 1, softWrap = false,
                 modifier = Modifier.padding(start = 4.dp, top = 12.dp)
@@ -1223,7 +1561,7 @@ fun KriyaTalkPlayerScreen(
         }
 
         LinearProgressIndicator(
-            progress = { (positionSec / talk.seconds.toFloat()).coerceIn(0f, 1f) },
+            progress = { (positionSec / durationSec).coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             color = DarkTemple.Gold,
             trackColor = DarkTemple.BgCard
@@ -1291,7 +1629,7 @@ fun KriyaTalkPlayerScreen(
             ) {
                 Column(Modifier.padding(20.dp)) {
                     Text(
-                        KriyaTalks.FRAMING_LINE,
+                        com.kriyabreathing.app.data.KriyaTalks.FRAMING_LINE,
                         fontSize = 12.sp, color = DarkTemple.Muted
                     )
                     Text(
