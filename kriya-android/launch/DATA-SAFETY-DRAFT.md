@@ -10,6 +10,19 @@ uploaded. No analytics, no ads SDKs; the cotax entitlement mirror
 is still off. Submit **Variant A** for the launch build; switch to
 **Variant B** in the same release that enables the cotax mirror.
 
+## v0.6.0 note — Kriya Talk + optional AI companion
+
+Recorded Kriya Talks are bundled audio/captions and stay offline.
+**Talk with Kriyaba** adds an optional, consent-gated AI chat. No
+question is transmitted before the user agrees on the in-app
+consent card, and consent can be withdrawn in Settings → AI
+companion (after withdrawal the screen answers only from the
+on-device library). For a submitted build containing AI chat, use
+**Variant C** below; it supersedes Variant A's "no first-party
+network calls" position for this feature only. The store build must
+use the production domain endpoint behind Caddy (Go-Live R4); the
+Tailscale Funnel URL is a test endpoint only.
+
 ## v0.5.0 note — practitioner profile
 
 The welcome flow collects, **on-device only**: preferred name,
@@ -33,6 +46,11 @@ purchases disabled without parent/guardian consent (DPDP).
 | Purchase token (from Play) | Play Billing on-device; if ever cached, only as AES-256-GCM Keystore ciphertext (`TokenVault`) | Only to Google Play's own service |
 | Payment details (card/UPI) | Google Play only — the app never sees them | To Google, under Google's policy |
 | Google account profile (sub, email, name, avatar URL) — only if user signs in | On-device DataStore (`kriya_account`) | Never (v1; sign-in itself is handled by Google Credential Manager) |
+| Kriyaba consent flag + daily free-question counter | On-device DataStore (`kriya_prefs`) | Never |
+| Talk with Kriyaba question text — only after explicit consent | Sent to our Kriyaba server; relevant question + knowledge-base passages forwarded to AI model providers via FreeLLMAPI for reply generation | Yes, only when the user asks with consent on; conversation context in server memory ≤2 h, transcripts not stored in a database |
+| Temporary Kriyaba session identifier | Random UUID generated per app session in memory | Yes, to our server with the question; not a persistent device/account ID |
+| Reported AI reply (reply text + reason + optional note + 8-char session prefix) — only if user taps Report | Append-only safety-review file on our server (`reports.jsonl`) | Yes, only on explicit report; no name/email/account identity attached; deleted when no longer needed, ≤12 months |
+| Kriya Talk recorded audio + captions | Bundled in the app (`res/raw`, caption timings in code) | Never |
 
 Backup truth (verified 13 Dec 2026): `allowBackup=false`, and both
 `backup_rules.xml` and `data_extraction_rules.xml` exclude
@@ -82,6 +100,61 @@ Resulting store badge will show the declared personal-info types
 with "No data shared". The diary remains uncollected — keep it
 that way permanently.
 
+## Variant C — v0.6.0 AI chat build (use when Talk with Kriyaba ships)
+
+Start from Variant A for account data, then add:
+
+1. **Collects data?** → Yes.
+2. **Messages → Other in-app messages** (the typed question; a
+   reported reply when the user reports it):
+   - Collected: Yes, transmitted off-device only after the user
+     turns on AI consent and asks a question (or explicitly
+     reports a reply).
+   - Shared: AI model providers receive the question plus
+     retrieved knowledge-base passages solely to generate the
+     reply. Treat them as processors in the privacy policy; in
+     the Play form, mark **Shared = Yes** for this type unless
+     the providers' terms/contracts clearly meet Play's
+     service-provider exception at submission time. Do not submit
+     a "no data shared" badge for the AI build without that check.
+   - Purpose: App functionality (AI companion replies).
+   - Optional/required: Optional — practice, library answers and
+     recorded talks work without AI consent; under-18 profiles
+     cannot use AI chat.
+   - Ephemeral: question/reply processing is ephemeral (server
+     memory ≤2 h, no transcript database). A user-submitted
+     report is stored for safety review (see next item).
+3. **App activity → Other user-generated content** (report reason
+   and optional note):
+   - Collected: Yes, only when the user taps "Report this reply".
+   - Shared: No (stored only in our server's safety-review file).
+   - Purpose: Fraud prevention, security and compliance; App
+     functionality.
+   - Optional/required: Optional.
+   - Ephemeral: No (retained for review; deleted when no longer
+     needed and no later than 12 months).
+4. **Device or other IDs → Other IDs** (temporary random session
+   identifier):
+   - Collected: Yes, sent to our server with AI questions; an
+     8-character prefix is stored with a report.
+   - Shared: No persistent identifier is shared; it is not a
+     device ID, advertising ID, or account ID.
+   - Purpose: App functionality (conversation continuity and
+     abuse rate-limiting).
+   - Optional/required: Optional with AI chat.
+   - Ephemeral: Yes for chat sessions (≤2 h server memory); the
+     report prefix follows report retention.
+5. **Encrypted in transit?** → Yes. HTTPS/TLS to the production
+   domain endpoint behind Caddy (TLS 1.3, X25519MLKEM768 hybrid).
+   The Funnel test URL must be swapped before submission (R4).
+6. **Deletion:** turning AI consent off stops all future sends.
+   Transcripts are not stored after the short in-memory session,
+   so there is no transcript copy to delete. Reports carry no
+   account identity; deletion requests go to
+   krishnaformanu@gmail.com (include approximate date/reason so
+   the report can be located). On-device account/data deletion
+   remains as in Variant A.
+
 ## Variant B — only when the cotax entitlement mirror is enabled
 
 Enabling `EntitlementConfig.COTAX_ENTITLEMENT_URL` sends the Play
@@ -116,12 +189,15 @@ purchase token to our server for validation. That is data collection:
 - `com.android.vending.BILLING` — Play Billing.
 - `INTERNET` + `ACCESS_NETWORK_STATE` — present in the **merged**
   manifest, contributed by Google's Play-services libraries
-  (Credential Manager sign-in, Play Billing). The app itself makes
-  no first-party network calls in Variant A: the only network use
-  is Google's own sign-in and billing flows, under Google's
-  declarations. Declared truthfully here (audit M1) — do not claim
-  "no INTERNET permission" for this build. No location, contacts,
-  camera, microphone or storage permissions.
+  (Credential Manager sign-in, Play Billing). In Variant A the app
+  itself makes no first-party network calls. In the v0.6.0 AI
+  build (Variant C) the app also makes first-party HTTPS calls to
+  the Kriyaba server — only after explicit AI consent, for chat
+  questions and user-submitted reply reports. Declared truthfully
+  here (audit M1) — do not claim "no INTERNET permission" for
+  this build. No location, contacts, camera, microphone or
+  storage permissions; Talk with Kriyaba is text-only in this
+  build (no `RECORD_AUDIO`).
 
 ## SDK inventory (Data Safety asks implicitly via "third parties")
 - Play Billing Library 7.1.1 — Google; processes purchases under
@@ -130,6 +206,10 @@ purchase token to our server for validation. That is data collection:
 - AndroidX Credential Manager + Google ID (v0.3.0) — Google;
   "Sign in with Google" only, user-initiated. No analytics, ads,
   or crash-reporting SDKs.
+- Talk with Kriyaba (v0.6.0) adds **no third-party SDK**: the app
+  uses platform `HttpURLConnection` to our own server. Server-side
+  AI model providers reached through FreeLLMAPI are processors for
+  reply generation (see Variant C), not embedded SDKs.
   (If GlitchTip crash reporting is ever enabled — panel J4 design —
   it is opt-in and self-hosted; revisit this draft then.)
 
@@ -141,6 +221,12 @@ purchase token to our server for validation. That is data collection:
       2026): INTERNET + ACCESS_NETWORK_STATE arrive via Google
       Play-services libs for sign-in/billing; the app sends no
       first-party data. Re-verify on the final AAB.
+- [x] v0.6.0 AI chat re-checked 15 Dec 2026: no new SDK; consent
+      gate blocks network before consent (unit-tested); report
+      endpoint stores reply text + reason only, no identity
+      (live-verified on the test backend)
+- [ ] Production AI endpoint swapped from the Funnel test URL to
+      the domain behind Caddy before submission (R4)
 - [ ] No new SDK added since this draft without re-checking it
 - [ ] Privacy policy URL live and matching these answers
       (publish step in this fix pass; re-verify HTTP 200)

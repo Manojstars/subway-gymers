@@ -77,6 +77,9 @@ import com.kriyabreathing.app.ui.ConnectScreen
 import com.kriyabreathing.app.ui.WelcomeFlowScreen
 import com.kriyabreathing.app.ui.InfoScreen
 import com.kriyabreathing.app.ui.KriyaColors
+import com.kriyabreathing.app.ui.KriyaTalkPlayerScreen
+import com.kriyabreathing.app.ui.KriyaTalkShelfScreen
+import com.kriyabreathing.app.ui.TalkWithKriyabaScreen
 import com.kriyabreathing.app.ui.KriyaIcons
 import com.kriyabreathing.app.ui.KriyaTheme
 import com.kriyabreathing.app.ui.LearnHomeScreen
@@ -124,6 +127,9 @@ private sealed interface Screen {
     data object Calendar : Screen
     data object Plan : Screen
     data class AskKb(val question: String = "") : Screen
+    data object KriyaTalkShelf : Screen
+    data object TalkWithKriyaba : Screen
+    data class KriyaTalkPlayer(val talk: com.kriyabreathing.app.data.KriyaTalk) : Screen
     data object Settings : Screen
     data object Account : Screen
 }
@@ -305,6 +311,12 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     val sankalpaOfferings by prefs.sankalpaOfferings.collectAsState(initial = 0)
     val sankalpaStartAt by prefs.sankalpaStartAt.collectAsState(initial = 0L)
     val funnel by prefs.funnel.collectAsState(initial = null)
+    // Kriya Talk (v0.6.0): AI companion client (one session per app
+    // session), consent + free-question counter, talks heard.
+    val kriyabaClient = remember { com.kriyabreathing.app.data.KriyabaClient() }
+    val kriyabaConsent by prefs.kriyabaConsent.collectAsState(initial = false)
+    val kriyabaUsage by prefs.kriyabaUsage.collectAsState(initial = "" to 0)
+    val kriyaTalksHeard by prefs.kriyaTalksHeard.collectAsState(initial = emptySet())
 
     var screen by remember { mutableStateOf<Screen>(Screen.Breathe) }
     var settingsReturn by remember { mutableStateOf<Screen>(Screen.Breathe) }
@@ -632,6 +644,12 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     onPlan = { screen = Screen.Plan },
                     onAskKb = { screen = Screen.AskKb() },
                     onSettings = { openSettings() },
+                    onKriyaTalk = { screen = Screen.KriyaTalkShelf },
+                    onPlayKriyaTalk = {
+                        screen = Screen.KriyaTalkPlayer(
+                            com.kriyabreathing.app.data.KriyaTalks.todaysTalk()
+                        )
+                    },
                     goalOverride = goal.ifBlank { null }
                 )
 
@@ -891,7 +909,8 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         profile = profile,
                         onProfile = { openSettings() },
                         onCalendar = { screen = Screen.Calendar },
-                        onPosture = { screen = Screen.PostureClass(it, fromLearn = true) }
+                        onPosture = { screen = Screen.PostureClass(it, fromLearn = true) },
+                        onKriyaTalk = { screen = Screen.KriyaTalkShelf }
                     )
                 }
 
@@ -1066,6 +1085,71 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     AskKbScreen(initialQuestion = s.question, onBack = { screen = Screen.Learn })
                 }
 
+                is Screen.KriyaTalkShelf -> {
+                    BackHandler { screen = Screen.Learn }
+                    KriyaTalkShelfScreen(
+                        heardIds = kriyaTalksHeard,
+                        isPremium = PremiumGate.premiumUnlocked,
+                        onPlayTalk = { talk -> screen = Screen.KriyaTalkPlayer(talk) },
+                        onTalkWithKriyaba = { screen = Screen.TalkWithKriyaba },
+                        onPaywall = { screen = Screen.Paywall },
+                        onBack = { screen = Screen.Learn }
+                    )
+                }
+
+                is Screen.TalkWithKriyaba -> {
+                    BackHandler {
+                        voice.stopSpeaking()
+                        screen = Screen.KriyaTalkShelf
+                    }
+                    TalkWithKriyabaScreen(
+                        client = kriyabaClient,
+                        voice = voice,
+                        consent = kriyabaConsent,
+                        onConsentChange = { on -> scope.launch { prefs.setKriyabaConsent(on) } },
+                        usage = kriyabaUsage,
+                        onCountedQuestion = {
+                            scope.launch { prefs.recordKriyabaQuestion(LocalDate.now().toString()) }
+                        },
+                        isPremium = PremiumGate.premiumUnlocked,
+                        under18Restricted = under18Restricted,
+                        onPaywall = { screen = Screen.Paywall },
+                        onBack = {
+                            voice.stopSpeaking()
+                            screen = Screen.KriyaTalkShelf
+                        }
+                    )
+                }
+
+                is Screen.KriyaTalkPlayer -> {
+                    BackHandler { screen = Screen.KriyaTalkShelf }
+                    val talkIndex = com.kriyabreathing.app.data.KriyaTalks.all.indexOf(s.talk)
+                    if (!com.kriyabreathing.app.data.KriyaTalks.canPlay(talkIndex, PremiumGate.premiumUnlocked)) {
+                        // Every route into a talk passes the gate.
+                        LaunchedEffect(s.talk.id) { screen = Screen.Paywall }
+                    } else KriyaTalkPlayerScreen(
+                        talk = s.talk,
+                        onSaveReflection = { note ->
+                            scope.launch {
+                                prefs.addDiaryEntry(
+                                    DiaryEntry(
+                                        System.currentTimeMillis(),
+                                        "Kriya Talk · ${s.talk.title}",
+                                        s.talk.seconds,
+                                        note
+                                    )
+                                )
+                            }
+                        },
+                        onSitWithThis = { techniqueId ->
+                            openTechnique(Techniques.byIdOrSilence(techniqueId))
+                        },
+                        onHeard = { talkId -> scope.launch { prefs.markKriyaTalkHeard(talkId) } },
+                        onAllTalks = { screen = Screen.KriyaTalkShelf },
+                        onBack = { screen = Screen.KriyaTalkShelf }
+                    )
+                }
+
                 is Screen.Settings -> {
                     BackHandler { screen = settingsReturn }
                     SettingsScreen(
@@ -1130,6 +1214,11 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         onBack = { screen = settingsReturn },
                         debugPreviewOn = PremiumAccess.debugPreviewEnabled(context),
                         onToggleDebugPreview = { PremiumAccess.setDebugPreview(context, it) },
+                        kriyabaConsent = kriyabaConsent,
+                        onToggleKriyabaConsent = { on ->
+                            if (!on) voice.stopSpeaking()
+                            scope.launch { prefs.setKriyabaConsent(on) }
+                        },
                         profile = profile,
                         onSaveProfile = { updated ->
                             scope.launch {

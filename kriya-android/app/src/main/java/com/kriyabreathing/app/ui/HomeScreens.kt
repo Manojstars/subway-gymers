@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -183,6 +184,8 @@ fun BreatheScreen(
     onPlan: () -> Unit = {},
     onAskKb: () -> Unit = {},
     onSettings: () -> Unit = {},
+    onKriyaTalk: () -> Unit = {},
+    onPlayKriyaTalk: () -> Unit = {},
     goalOverride: String? = null
 ) {
     val context = LocalContext.current
@@ -278,6 +281,50 @@ fun BreatheScreen(
 
         QuoteCard(quote)
         AdaptivePlanCard(goal, weekDays, onPlan, completedLessons)
+
+        // ---- Today's Kriya Talk: a minute of darshan (v0.6.0) ----
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).clickable { onPlayKriyaTalk() },
+            colors = CardDefaults.cardColors(containerColor = DarkTemple.Bg),
+            shape = RoundedCornerShape(Tokens.RadiusLarge)
+        ) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(com.kriyabreathing.app.R.drawable.art_kriyaba_golden),
+                    contentDescription = "Kriyaba, the golden teacher",
+                    modifier = Modifier.size(64.dp).clip(CircleShape)
+                        .border(2.dp, DarkTemple.Gold, CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(
+                        "TODAY'S KRIYA TALK", fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold, color = DarkTemple.Gold
+                    )
+                    Text(
+                        com.kriyabreathing.app.data.KriyaTalks.todaysTalk().title,
+                        fontFamily = KriyaFonts.Display, fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold, color = DarkTemple.Text,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Text(
+                        "Baba speaks to you — ${com.kriyabreathing.app.data.KriyaTalks.todaysTalk().seconds} seconds",
+                        fontSize = 12.sp, color = DarkTemple.Muted,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Text(
+                        "All Kriya Talks · Talk with Kriyaba",
+                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DarkTemple.Gold,
+                        modifier = Modifier.padding(top = 8.dp).clickable { onKriyaTalk() }
+                            .semantics { contentDescription = "Open all Kriya Talks" }
+                    )
+                }
+                Icon(
+                    KriyaIcons.Play, contentDescription = "Play today's Kriya Talk",
+                    tint = DarkTemple.Gold, modifier = Modifier.size(28.dp)
+                )
+            }
+        }
 
         // ---- Sit now shelf: artwork tiles, horizontally browsable ----
         SectionTitle("Sit now")

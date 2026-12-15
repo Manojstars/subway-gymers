@@ -72,6 +72,18 @@ instructions verbatim:
 > 4. Premium unlocks immediately. "Restore purchases" is available
 >    on the Premium screen and in Settings → Premium.
 >
+> Kriya Talk (Learn → Kriya Talk) is free to review. "Today's
+> Kriya Talk" plays a bundled recorded talk offline. "Talk with
+> Kriyaba" is an optional AI companion: on first open it shows a
+> consent card explaining that typed questions are sent to our
+> server and AI providers only after agreement. Tap "I agree" to
+> test AI replies (free accounts get 5 AI questions/day; Premium
+> is unlimited), or choose library answers to test the offline
+> mode with no network use. Every AI reply has Listen and
+> "Report this reply" actions. If the welcome profile's age band
+> is under 18, AI chat is blocked by design and only offline
+> library answers are offered.
+>
 > No credentials are needed: sign-in is optional and no feature is
 > gated behind it. A reviewer who cannot use a licence-tester
 > account can still review the complete free app; Premium screens
@@ -109,8 +121,11 @@ in the build is undeclared:
 > inactive seams, none of which change behaviour for any user:
 > 1. An entitlement-server client whose endpoint constant is empty
 >    in this build; the token verifier fails closed without a
->    pinned key. The app declares no INTERNET permission and makes
->    no network calls.
+>    pinned key. INTERNET/ACCESS_NETWORK_STATE appear in the
+>    merged manifest via Google's sign-in/billing libraries. The
+>    app's own network calls are limited to the optional Talk
+>    with Kriyaba AI companion (only after explicit in-app
+>    consent) and user-submitted AI-reply reports.
 > 2. A Premium preview toggle that exists only in debug builds
 >    (compile-time `BuildConfig.DEBUG` gate); release builds
 >    cannot enable it.
@@ -127,8 +142,19 @@ in the build is undeclared:
 >
 > AI inventory (R9): the guided voice is pre-rendered synthetic
 > speech bundled in the app; "Ask the Knowledge Base" is on-device
-> retrieval over bundled texts with citations. No user data is
-> sent to any AI service.
+> retrieval over bundled texts with citations. Kriya Talk's
+> recorded talks are bundled synthetic-voice audio. "Talk with
+> Kriyaba" is the one live AI feature: typed questions are sent
+> to our server and AI model providers only after the user agrees
+> on the consent card (revocable in Settings → AI companion);
+> transcripts are not stored after the short in-memory session.
+> The honesty label ("Kriyaba — an AI companion inspired by
+> Mahavatar Babaji's teachings… not the words of Babaji himself")
+> is always visible in the conversation, initiation-only
+> techniques are redirected to a teacher, and every AI reply can
+> be reported in-app (Play AI-content policy). Before store
+> submission the AI endpoint is the production domain behind
+> Caddy (R4); test builds may point at a test endpoint.
 >
 > Permissions (R7): notifications are requested only when the user
 > turns reminders on, after an in-app rationale; the

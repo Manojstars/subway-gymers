@@ -83,7 +83,9 @@ fun SettingsScreen(
     debugPreviewOn: Boolean = false,
     onToggleDebugPreview: (Boolean) -> Unit = {},
     profile: com.kriyabreathing.app.data.UserProfile? = null,
-    onSaveProfile: (com.kriyabreathing.app.data.UserProfile) -> Unit = {}
+    onSaveProfile: (com.kriyabreathing.app.data.UserProfile) -> Unit = {},
+    kriyabaConsent: Boolean = false,
+    onToggleKriyabaConsent: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     var confirmDeleteDiary by remember { mutableStateOf(false) }
@@ -335,6 +337,27 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
+
+        // ------------------------------------------------------ AI companion (v0.6.0)
+        SectionTitle(stringResource(R.string.settings_ai_companion))
+        SettingsCard {
+            ToggleRow(
+                label = stringResource(R.string.settings_kriyaba_toggle),
+                checked = kriyabaConsent,
+                onCheckedChange = onToggleKriyabaConsent
+            )
+            Text(
+                stringResource(R.string.settings_kriyaba_body),
+                fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Text(
+                stringResource(R.string.settings_kriyaba_processors),
+                fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+        LinkRow(stringResource(R.string.settings_privacy)) { open(EntitlementConfig.PRIVACY_URL) }
 
         // ------------------------------------------------------ Your data
         SectionTitle(stringResource(R.string.settings_your_data))

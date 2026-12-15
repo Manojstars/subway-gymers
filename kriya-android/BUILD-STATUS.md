@@ -1,4 +1,47 @@
-# Build status — current: v0.3.0 (versionCode 4), 13 Dec 2026
+# Build status — current: v0.6.0 (versionCode 8), 15 Dec 2026
+
+**v0.6.0 — Kriya Talk.** Manu's order 2026-12-15: "Wire Kriyaba into
+the Kriya Breathing app as the Kriya Talk category."
+
+- **Talk with Kriyaba** (Learn → Kriya Talk): consent-gated AI
+  companion (R9 — no network before consent; revocable in
+  Settings → AI companion, which returns to on-device AskKb library
+  answers with citations). Golden Babaji stage (native Compose:
+  breathing light cycle, speaking aura, motes, blessing bloom),
+  chat transcript, text input (no mic in this build), replies
+  spoken via KriyaVoice sentence TTS (v0.4.1 swipe-away stop
+  applies), honesty label always visible, per-reply Listen +
+  "Report this reply" (Play AI policy → backend `/api/report`,
+  append-only, no identity). Free: 5 AI questions/day; Premium
+  unlimited; library answers never counted. Under-18 profiles:
+  AI chat blocked, library + talks remain.
+- **Today's Kriya Talk**: Talk 1 "Yaad — Do You Remember Me?"
+  (74 s, bundled Magnus Hindi audio + synced EN/HI captions from
+  the sample script, frame-verified timings), native player with
+  blessing bloom on the sadhana line, post-talk reflection → diary,
+  "Sit with this" → Hong-Sau. First-3-talks-free gate implemented
+  (only Talk 1 ships; no "coming soon" copy).
+- Entries: Breathe "Today's Kriya Talk" card + Learn "Kriya Talk"
+  section. IA map updated (KriyaTalkShelf/TalkWithKriyaba/
+  KriyaTalkPlayer → Learn).
+- Backend: `/api/report` added + deployed on cotax (reports in
+  `/opt/kriyaba/reports/reports.jsonl`); chat contract re-verified
+  live (normal, initiation trap, report). Test endpoint is the
+  Funnel URL in `KriyabaConfig.BASE_URL`; **store gate R4**: swap
+  to the production domain behind Caddy before submission.
+- Compliance docs updated: privacy policy AI section (MD + HTML),
+  Data Safety Variant C, reviewer AI declaration (R3).
+- Tests: 125/125 unit tests pass locally (107 + 18 new:
+  KriyabaClientTest, KriyaTalksTest). Local Gradle test executor
+  crashes in this sandbox (worker loopback), so tests were run
+  via a manual JUnitCore JavaExec on the same classpath; CI runs
+  the standard test task.
+
+Historical log below is unchanged.
+
+---
+
+# Build status — v0.3.0 (versionCode 4), 13 Dec 2026
 
 Store-readiness fix pass complete (see
 `~/workspace/your_files/store-readiness/KriyaBreathing-Fix-Report.md`):

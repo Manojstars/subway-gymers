@@ -18,6 +18,8 @@ class IaMappingTest {
         // Learn
         "Learn", "LessonDetail", "TalkDetail", "PostureClass",
         "Calendar", "AskKb",
+        // Kriya Talk (v0.6.0)
+        "KriyaTalkShelf", "TalkWithKriyaba", "KriyaTalkPlayer",
         // Connect
         "Connect", "SitTogether", "Library", "Diary", "Stats", "Presence",
         // Global
@@ -47,6 +49,9 @@ class IaMappingTest {
         assertEquals(AppSection.LEARN, IaMap.sectionOf("Calendar"))
         assertEquals(AppSection.LEARN, IaMap.sectionOf("AskKb"))
         assertEquals(AppSection.LEARN, IaMap.sectionOf("PostureClass"))
+        assertEquals(AppSection.LEARN, IaMap.sectionOf("KriyaTalkShelf"))
+        assertEquals(AppSection.LEARN, IaMap.sectionOf("TalkWithKriyaba"))
+        assertEquals(AppSection.LEARN, IaMap.sectionOf("KriyaTalkPlayer"))
         assertEquals(AppSection.CONNECT, IaMap.sectionOf("SitTogether"))
         assertEquals(AppSection.CONNECT, IaMap.sectionOf("Library"))
         assertEquals(AppSection.CONNECT, IaMap.sectionOf("Diary"))

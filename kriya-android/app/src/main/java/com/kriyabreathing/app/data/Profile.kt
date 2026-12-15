@@ -259,6 +259,10 @@ object IaMap {
         "PostureClass" to AppSection.LEARN,
         "Calendar" to AppSection.LEARN,
         "AskKb" to AppSection.LEARN,
+        // Kriya Talk (v0.6.0): shelf, conversation, player
+        "KriyaTalkShelf" to AppSection.LEARN,
+        "TalkWithKriyaba" to AppSection.LEARN,
+        "KriyaTalkPlayer" to AppSection.LEARN,
         // Connect
         "Connect" to AppSection.CONNECT,
         "SitTogether" to AppSection.CONNECT,

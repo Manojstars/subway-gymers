@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -863,7 +864,8 @@ fun LearnHomeScreen(
     profile: com.kriyabreathing.app.data.UserProfile? = null,
     onProfile: () -> Unit = {},
     onCalendar: () -> Unit = {},
-    onPosture: (com.kriyabreathing.app.data.Technique) -> Unit = {}
+    onPosture: (com.kriyabreathing.app.data.Technique) -> Unit = {},
+    onKriyaTalk: () -> Unit = {}
 ) {
     val reducedMotion = rememberReducedMotion()
     var pulse by remember { mutableStateOf(1f) }
@@ -993,6 +995,49 @@ fun LearnHomeScreen(
                         pulse = pulse
                     ) { onLesson(lesson) }
                 }
+            }
+        }
+
+        // Kriya Talk (v0.6.0): Baba addresses the devotee directly,
+        // and Talk with Kriyaba answers from the library.
+        Text(
+            "Kriya Talk", fontFamily = KriyaFonts.Display, fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
+            modifier = Modifier.padding(top = 24.dp)
+        )
+        Text(
+            "A minute of darshan each day — and a companion who answers from our Kriya library.",
+            fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+        androidx.compose.material3.Card(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onKriyaTalk() },
+            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = DarkTemple.Bg),
+            shape = RoundedCornerShape(Tokens.RadiusCard)
+        ) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(com.kriyabreathing.app.R.drawable.art_kriyaba_golden),
+                    contentDescription = "Kriyaba, the golden teacher",
+                    modifier = Modifier.size(52.dp).clip(CircleShape)
+                        .border(2.dp, DarkTemple.Gold, CircleShape),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                )
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(
+                        "Today's Kriya Talk · Talk with Kriyaba",
+                        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DarkTemple.Text
+                    )
+                    Text(
+                        "Yaad — Do You Remember Me? · 74 seconds",
+                        fontSize = 12.sp, color = DarkTemple.Muted,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                androidx.compose.material3.Icon(
+                    KriyaIcons.Forward, contentDescription = "Open Kriya Talk",
+                    tint = DarkTemple.Gold
+                )
             }
         }
 

@@ -528,6 +528,51 @@ class Prefs(private val context: Context) {
         }
     }
 
+    // ------------------------------------------------- Kriyaba AI (v0.6.0)
+    /**
+     * AI-companion consent (Go-Live R9): false until the
+     * practitioner taps Begin on the consent card. While false,
+     * Talk with Kriyaba answers only from the on-device library
+     * and nothing leaves the phone. Revocable in Settings.
+     */
+    val kriyabaConsent: Flow<Boolean> =
+        context.dataStore.data.map { it[KRIYABA_CONSENT] ?: false }
+
+    suspend fun setKriyabaConsent(on: Boolean) {
+        context.dataStore.edit { it[KRIYABA_CONSENT] = on }
+    }
+
+    /**
+     * Server questions used today: (local date "yyyy-MM-dd", count).
+     * Only questions that reached the server are counted; the cap
+     * arithmetic lives in [KriyabaFreeCap].
+     */
+    val kriyabaUsage: Flow<Pair<String, Int>> =
+        context.dataStore.data.map { prefs ->
+            (prefs[KRIYABA_Q_DATE] ?: "") to (prefs[KRIYABA_Q_COUNT] ?: 0)
+        }
+
+    /** Records one counted question on [today] ("yyyy-MM-dd"). */
+    suspend fun recordKriyabaQuestion(today: String) {
+        context.dataStore.edit { prefs ->
+            val (date, count) = KriyabaFreeCap.afterQuestion(
+                prefs[KRIYABA_Q_DATE] ?: "", prefs[KRIYABA_Q_COUNT] ?: 0, today
+            )
+            prefs[KRIYABA_Q_DATE] = date
+            prefs[KRIYABA_Q_COUNT] = count
+        }
+    }
+
+    /** Kriya Talks heard to the end (shelf shows a gentle check). */
+    val kriyaTalksHeard: Flow<Set<String>> =
+        context.dataStore.data.map { it[KRIYA_TALKS_HEARD] ?: emptySet() }
+
+    suspend fun markKriyaTalkHeard(talkId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[KRIYA_TALKS_HEARD] = (prefs[KRIYA_TALKS_HEARD] ?: emptySet()) + talkId
+        }
+    }
+
     // ------------------------------------------------- Entitlement (cache)
     val entitlement: Flow<EntitlementCache> =
         context.dataStore.data.map { prefs ->
@@ -601,6 +646,11 @@ class Prefs(private val context: Context) {
         private val INTROSPECTION_BODY = stringPreferencesKey("introspection_body")
         // v0.5.0 — TokenVault ciphertext of the practitioner profile
         private val PROFILE_V050 = stringPreferencesKey("profile_v050")
+        // v0.6.0 — Kriyaba AI companion consent + free-question counter
+        private val KRIYABA_CONSENT = booleanPreferencesKey("kriyaba_consent")
+        private val KRIYABA_Q_DATE = stringPreferencesKey("kriyaba_q_date")
+        private val KRIYABA_Q_COUNT = intPreferencesKey("kriyaba_q_count")
+        private val KRIYA_TALKS_HEARD = stringSetPreferencesKey("kriya_talks_heard")
         private val PREMIUM_TIER = stringPreferencesKey("premium_tier")
         private val PREMIUM_EXPIRY_AT = longPreferencesKey("premium_expiry_at")
         private val PREMIUM_SOURCE = stringPreferencesKey("premium_source")

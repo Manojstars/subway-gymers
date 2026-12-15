@@ -5,7 +5,10 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import com.kriyabreathing.app.R
 import com.kriyabreathing.app.data.ContentLanguage
 import java.util.Locale
@@ -217,6 +220,118 @@ class KriyaVoice(context: Context) : VoiceOutput {
         }
     }
 
+    // ------------------------------------------------- Kriyaba replies (v0.6.0)
+    // Sentence-by-sentence speech for AI replies, so the caption
+    // line under the stage can follow the voice. Callbacks are
+    // generation-guarded: stopSpeaking() (or a newer reply) silences
+    // every pending callback from an older one.
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var sentenceGeneration = 0
+    private var onSentence: ((Int, String) -> Unit)? = null
+    private var onSentencesDone: (() -> Unit)? = null
+    private var sentenceListenerInstalled = false
+
+    /**
+     * Speaks [text] sentence by sentence, reporting each sentence as
+     * it starts ([onSentence]) and completion ([onDone]) on the main
+     * thread. A reply written in Devanagari is read with a Hindi
+     * voice (an English voice cannot read it); otherwise the
+     * configured calm English voice speaks. Device TTS by design —
+     * AI replies have no bundled clips.
+     */
+    fun speakSentences(
+        text: String,
+        onSentence: (index: Int, sentence: String) -> Unit,
+        onDone: () -> Unit
+    ) {
+        if (!voiceEnabled || text.isBlank()) { onDone(); return }
+        stopCue()
+        sentenceGeneration += 1
+        val generation = sentenceGeneration
+        this.onSentence = onSentence
+        this.onSentencesDone = onDone
+        if (!ttsReady) { onDone(); return }
+        installSentenceListener()
+        val hindi = text.any { it in '\u0900'..'\u097F' }
+        if (hindi) {
+            val hindiVoice = tts.voices?.filter { it.locale.language == "hi" }
+                ?.maxByOrNull { it.quality }
+            if (hindiVoice != null) {
+                tts.voice = hindiVoice
+                tts.language = hindiVoice.locale
+            } else {
+                tts.language = Locale("hi", "IN")
+            }
+        } else {
+            configureVoice()
+        }
+        val sentences = text.replace("\n", " ")
+            .split(Regex("(?<=[.!?।])\\s+"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (sentences.isEmpty()) { onDone(); return }
+        currentSentences = sentences
+        lastSentenceIndex = sentences.lastIndex
+        sentences.forEachIndexed { i, sentence ->
+            tts.speak(
+                sentence,
+                if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
+                ttsParams(), "kriyaba-sent-$generation-$i"
+            )
+        }
+        // If the engine rejects every utterance (no voice), the
+        // listener's onError path completes the callbacks.
+    }
+
+    private fun installSentenceListener() {
+        if (sentenceListenerInstalled) return
+        sentenceListenerInstalled = true
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                val (gen, index) = parseSentenceId(utteranceId) ?: return
+                mainHandler.post {
+                    if (gen == sentenceGeneration) {
+                        onSentence?.invoke(index, currentSentences.getOrElse(index) { "" })
+                    }
+                }
+            }
+
+            override fun onDone(utteranceId: String?) {
+                val (gen, index) = parseSentenceId(utteranceId) ?: return
+                mainHandler.post {
+                    if (gen == sentenceGeneration && index == lastSentenceIndex) {
+                        val done = onSentencesDone
+                        onSentence = null; onSentencesDone = null
+                        done?.invoke()
+                    }
+                }
+            }
+
+            @Deprecated("Deprecated in API 21; kept for older engines")
+            override fun onError(utteranceId: String?) {
+                val (gen, _) = parseSentenceId(utteranceId) ?: return
+                mainHandler.post {
+                    if (gen == sentenceGeneration) {
+                        val done = onSentencesDone
+                        onSentence = null; onSentencesDone = null
+                        done?.invoke()
+                    }
+                }
+            }
+        })
+    }
+
+    private var lastSentenceIndex = 0
+    private var currentSentences: List<String> = emptyList()
+
+    private fun parseSentenceId(utteranceId: String?): Pair<Int, Int>? {
+        val parts = utteranceId?.split("-") ?: return null
+        if (parts.size != 4 || parts[0] != "kriyaba" || parts[1] != "sent") return null
+        val gen = parts[2].toIntOrNull() ?: return null
+        val index = parts[3].toIntOrNull() ?: return null
+        return gen to index
+    }
+
     // SoundPool streams currently sounding (bells, breath sounds).
     // Tracked so stopSpeaking() can cut a bell mid-ring instead of
     // leaving it to decay after the session has ended.
@@ -240,6 +355,10 @@ class KriyaVoice(context: Context) : VoiceOutput {
     }
 
     override fun stopSpeaking() {
+        // Invalidate any sentence-speech callbacks (Kriyaba replies).
+        sentenceGeneration += 1
+        onSentence = null
+        onSentencesDone = null
         stopCue()
         if (ttsReady) tts.stop()
         synchronized(activeStreams) {
