@@ -2,6 +2,7 @@ package com.kriyabreathing.app.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -86,13 +86,99 @@ private fun LibraryTopBar(title: String, onBack: () -> Unit) {
 }
 
 // --------------------------------------------------------- Satsang Library
-/** Artwork for a library tile: technique art, moon for silent sits, calm for talks. */
-private fun entryArtRes(entry: LibraryEntry): Int = when (val a = entry.action) {
-    is LibraryAction.Session -> runCatching { Techniques.byIdOrSilence(a.techniqueId).artwork.artRes }.getOrDefault(R.drawable.art_front)
-    is LibraryAction.PostureClass -> runCatching { Techniques.guidedById(a.techniqueId).artwork.artRes }.getOrDefault(R.drawable.art_front)
-    is LibraryAction.TalkAction -> R.drawable.art_calm
-    is LibraryAction.SilenceSit -> R.drawable.art_front
-    is LibraryAction.RoutineAction -> R.drawable.art_front
+/** Artwork for a library tile (v0.6.1): techniques carry their own
+ *  treatment (tradition art + accent + instrument glyph); silent sits,
+ *  talks and routines each get their own art + category glyph — no two
+ *  shelves look identical. */
+private fun entryTechnique(entry: LibraryEntry): Technique? = when (val a = entry.action) {
+    is LibraryAction.Session -> runCatching { Techniques.byIdOrSilence(a.techniqueId) }.getOrNull()
+    is LibraryAction.PostureClass -> runCatching { Techniques.guidedById(a.techniqueId) }.getOrNull()
+    else -> null
+}
+
+private fun entryArtRes(entry: LibraryEntry): Int = when (entry.action) {
+    is LibraryAction.TalkAction -> R.drawable.art_classic
+    is LibraryAction.SilenceSit -> R.drawable.art_calm
+    is LibraryAction.RoutineAction -> R.drawable.art_kriyaba_golden
+    else -> R.drawable.art_front
+}
+
+private fun entryAccent(entry: LibraryEntry): androidx.compose.ui.graphics.Color =
+    entryTechnique(entry)?.let { techniqueAccent(it) } ?: when (entry.category) {
+        LibraryCategory.SILENT -> androidx.compose.ui.graphics.Color(0xFF44548C)
+        LibraryCategory.TALKS -> androidx.compose.ui.graphics.Color(0xFF7C4A6E)
+        LibraryCategory.ROUTINES -> androidx.compose.ui.graphics.Color(0xFF3F6B34)
+        LibraryCategory.POSTURE -> androidx.compose.ui.graphics.Color(0xFF3E7C6B)
+        LibraryCategory.GUIDED -> KriyaColors.GoldIcon
+    }
+
+@Composable
+private fun CategoryGlyph(category: LibraryCategory, color: androidx.compose.ui.graphics.Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
+        val w = size.width; val h = size.height
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        when (category) {
+            LibraryCategory.SILENT -> { // crescent moon
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    addArc(androidx.compose.ui.geometry.Rect(w * 0.12f, h * 0.08f, w * 0.92f, h * 0.92f), 110f, 290f)
+                    arcTo(androidx.compose.ui.geometry.Rect(w * 0.34f, h * 0.08f, w * 1.06f, h * 0.92f), 55f, -290f, false)
+                    close()
+                }
+                drawPath(p, color)
+            }
+            LibraryCategory.TALKS -> { // sound arcs
+                for (i in 0 until 3) {
+                    val inset = w * (0.12f + i * 0.17f)
+                    drawArc(color, startAngle = -55f, sweepAngle = 110f, useCenter = false,
+                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                        size = androidx.compose.ui.geometry.Size(w - 2 * inset, h - 2 * inset), style = stroke)
+                }
+                drawCircle(color, w * 0.07f, androidx.compose.ui.geometry.Offset(w * 0.30f, h * 0.5f))
+            }
+            LibraryCategory.ROUTINES -> { // linked circles
+                drawCircle(color, w * 0.26f, androidx.compose.ui.geometry.Offset(w * 0.36f, h * 0.5f), style = stroke)
+                drawCircle(color, w * 0.26f, androidx.compose.ui.geometry.Offset(w * 0.66f, h * 0.5f), style = stroke)
+            }
+            LibraryCategory.POSTURE -> { // mountain seat
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.08f, h * 0.82f); lineTo(w * 0.5f, h * 0.22f); lineTo(w * 0.92f, h * 0.82f); close()
+                }
+                drawPath(p, color, style = stroke)
+            }
+            LibraryCategory.GUIDED -> {
+                drawCircle(color, w * 0.30f, center, style = stroke)
+                drawCircle(color, w * 0.08f, center)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryArtwork(entry: LibraryEntry, sizeDp: Int) {
+    val technique = entryTechnique(entry)
+    if (technique != null) {
+        TechniqueArtwork(technique, sizeDp)
+        return
+    }
+    val accent = entryAccent(entry)
+    Box(Modifier.size(sizeDp.dp)) {
+        Image(
+            painter = painterResource(entryArtRes(entry)),
+            contentDescription = entry.title,
+            modifier = Modifier.fillMaxSize().clip(CircleShape)
+                .border(2.dp, accent, CircleShape),
+            contentScale = ContentScale.Crop,
+            alignment = if (entry.action is LibraryAction.RoutineAction) androidx.compose.ui.BiasAlignment(0f, -0.2f) else Alignment.Center
+        )
+        Box(
+            Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape)
+                .background(KriyaColors.PaleCream)
+                .border(1.5.dp, accent, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            CategoryGlyph(entry.category, accent)
+        }
+    }
 }
 
 @Composable
@@ -102,6 +188,7 @@ fun LibraryScreen(
 ) {
     var category by remember { mutableStateOf<LibraryCategory?>(null) }
     var duration by remember { mutableStateOf<String?>(null) }
+    var lengthOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
 
     val results = Library.filter(
@@ -118,7 +205,7 @@ fun LibraryScreen(
     ) {
         LibraryTopBar("Satsang Library", onBack)
         Text(
-            "Browse the shelves — every sitting, talk and class, led by its artwork.",
+            "Sittings, talks and classes — led by their artwork.",
             fontSize = 14.sp, color = KriyaColors.BodyBrown,
             modifier = Modifier.padding(top = 4.dp)
         )
@@ -136,35 +223,39 @@ fun LibraryScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             singleLine = true
         )
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(
-                selected = category == null, onClick = { category = null },
-                label = { Text("All") }, colors = libraryChipColors()
+        // FlowRow chips (v0.6.1): intrinsic widths, overflow flows to
+        // the next line — a chip can never squeeze into a letter column.
+        KriyaChipFlow(Modifier.padding(top = 12.dp)) {
+            KriyaFilterChip("All", selected = category == null, onClick = { category = null }, colors = libraryChipColors())
+            LibraryCategory.entries.forEach { cat ->
+                KriyaFilterChip(cat.title, selected = category == cat, onClick = { category = cat }, colors = libraryChipColors())
+            }
+        }
+        // One primary filter row (categories). Length lives behind a
+        // single disclosure chip so the screen breathes (v0.6.1 density fix).
+        val durationOptions = listOf(
+            null to "Any length", "short" to "≤ 5 min",
+            "mid" to "10–20 min", "long" to "30+ min"
+        )
+        val durationLabel = durationOptions.firstOrNull { it.first == duration }?.second ?: "Any length"
+        KriyaChipFlow(Modifier.padding(top = 8.dp)) {
+            KriyaFilterChip(
+                "Length · $durationLabel",
+                selected = duration != null,
+                onClick = { lengthOpen = !lengthOpen },
+                colors = libraryChipColors()
             )
-            LibraryCategory.entries.take(2).forEach { cat ->
-                FilterChip(
-                    selected = category == cat, onClick = { category = cat },
-                    label = { Text(cat.title) }, colors = libraryChipColors()
-                )
-            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            LibraryCategory.entries.drop(2).forEach { cat ->
-                FilterChip(
-                    selected = category == cat, onClick = { category = cat },
-                    label = { Text(cat.title) }, colors = libraryChipColors()
-                )
-            }
-        }
-        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                null to "Any length", "short" to "≤ 5 min",
-                "mid" to "10–20 min", "long" to "30+ min"
-            ).forEach { (value, label) ->
-                FilterChip(
-                    selected = duration == value, onClick = { duration = value },
-                    label = { Text(label) }, colors = libraryChipColors()
-                )
+        androidx.compose.animation.AnimatedVisibility(visible = lengthOpen) {
+            KriyaChipFlow(Modifier.padding(top = 8.dp)) {
+                durationOptions.forEach { (value, label) ->
+                    KriyaFilterChip(
+                        label,
+                        selected = duration == value,
+                        onClick = { duration = value; lengthOpen = false },
+                        colors = libraryChipColors()
+                    )
+                }
             }
         }
 
@@ -182,28 +273,42 @@ fun LibraryScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(shelf) { entry ->
+                        val (cardTitle, ratio) = splitTitleRatio(entry.title)
                         Card(
-                            modifier = Modifier.width(168.dp).clickable { onEntry(entry) },
+                            // Fixed height: every card in the shelf aligns —
+                            // title, description, meta and badge rows line up.
+                            modifier = Modifier.width(168.dp).height(228.dp).clickable { onEntry(entry) },
                             colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
                             shape = RoundedCornerShape(Tokens.RadiusCard)
                         ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Image(
-                                    painter = painterResource(entryArtRes(entry)),
-                                    contentDescription = entry.title,
-                                    modifier = Modifier.size(72.dp).clip(CircleShape),
-                                    contentScale = ContentScale.Crop
-                                )
+                            Column(Modifier.fillMaxSize().padding(12.dp)) {
+                                EntryArtwork(entry, 72)
                                 Text(
-                                    entry.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                    cardTitle, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                                     color = KriyaColors.HeadingBrown,
+                                    minLines = 2, maxLines = 2,
                                     modifier = Modifier.padding(top = 8.dp)
                                 )
-                                Text(entry.description, fontSize = 11.sp, color = KriyaColors.BodyBrown, maxLines = 2)
-                                Text("${entry.minutes} min", fontSize = 11.sp, color = KriyaColors.Ochre, modifier = Modifier.padding(top = 4.dp))
-                                if (entry.premium) {
-                                    Spacer(Modifier.height(6.dp))
-                                    PremiumBadge()
+                                // One-line descriptor (v0.6.1 density fix):
+                                // artwork, title, one line, duration — calm.
+                                Text(
+                                    entry.description, fontSize = 11.sp, color = KriyaColors.BodyBrown,
+                                    minLines = 1, maxLines = 1,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                                Row(
+                                    Modifier.padding(top = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("${entry.minutes} min", fontSize = 11.sp, color = KriyaColors.Ochre, maxLines = 1, softWrap = false)
+                                    if (ratio != null) RatioPill(ratio, entryAccent(entry))
+                                }
+                                Spacer(Modifier.weight(1f))
+                                // Reserved badge row: same height whether or
+                                // not the entry is Premium.
+                                Box(Modifier.height(24.dp), contentAlignment = Alignment.CenterStart) {
+                                    if (entry.premium) PremiumBadge()
                                 }
                             }
                         }
@@ -226,19 +331,20 @@ fun LibraryScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(entryArtRes(entry)),
-                            contentDescription = null,
-                            modifier = Modifier.size(52.dp).clip(CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
+                        EntryArtwork(entry, 52)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text(
-                                entry.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                                color = KriyaColors.HeadingBrown
-                            )
+                            val (rowTitle, rowRatio) = splitTitleRatio(entry.title)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    rowTitle, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                                    color = KriyaColors.HeadingBrown, maxLines = 2,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (rowRatio != null) RatioPill(rowRatio, entryAccent(entry))
+                            }
                             Text(
                                 entry.description, fontSize = 12.sp, color = KriyaColors.BodyBrown,
+                                maxLines = 1,
                                 modifier = Modifier.padding(top = 2.dp)
                             )
                             Text(

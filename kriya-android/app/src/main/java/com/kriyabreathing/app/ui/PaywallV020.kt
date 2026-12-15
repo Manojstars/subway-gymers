@@ -165,7 +165,7 @@ fun PaywallV020Screen(
                 painter = painterResource(R.drawable.art_peak),
                 contentDescription = "Kriyaba, seated in meditation at the peak of the breath",
                 modifier = Modifier
-                    .size(width = 230.dp, height = 230.dp)
+                    .size(width = 190.dp, height = 190.dp)
                     .clip(archShape)
                     .border(2.dp, KriyaColors.GoldIcon, archShape),
                 contentScale = ContentScale.Crop
@@ -226,8 +226,30 @@ fun PaywallV020Screen(
 
             Spacer(Modifier.height(20.dp))
 
+            // Time-boxed connecting state (v0.6.1): Play connection can
+            // stall (e.g. products not yet live) — never an endless
+            // spinner. After 10 s the screen shows the honest
+            // store-unavailable state with retry; Restore stays usable.
+            var loadingTimedOut by remember { mutableStateOf(false) }
+            LaunchedEffect(billingState) {
+                if (billingState is BillingState.Loading) {
+                    loadingTimedOut = false
+                    kotlinx.coroutines.delay(10_000)
+                    loadingTimedOut = true
+                } else {
+                    loadingTimedOut = false
+                }
+            }
             when (val state = billingState) {
-                is BillingState.Loading -> LoadingSection()
+                is BillingState.Loading -> if (loadingTimedOut) {
+                    UnavailableSection(
+                        reason = "Google Play is taking longer than usual to respond. " +
+                            "Premium plans can't be shown right now — your free practice is unaffected.",
+                        onRetry = { billingManager?.retry() }
+                    )
+                } else {
+                    LoadingSection()
+                }
                 is BillingState.Unavailable -> UnavailableSection(
                     reason = state.reason,
                     onRetry = { billingManager?.retry() }
@@ -273,15 +295,18 @@ fun PaywallV020Screen(
                 }
             }
 
-            // Restore is always reachable (Judge 3 technical must-have).
-            TextButton(
+            // Restore is always reachable (A11) — including while the
+            // store connection is stalled.
+            androidx.compose.material3.OutlinedButton(
                 onClick = { billingManager?.restorePurchases() },
                 enabled = billingManager != null &&
-                    billingState !is BillingState.Loading &&
-                    billingState !is BillingState.Purchasing,
+                    billingState !is BillingState.Purchasing &&
+                    (billingState !is BillingState.Loading || loadingTimedOut),
+                shape = RoundedCornerShape(24.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp)
+                    .heightIn(min = 48.dp)
+                    .padding(top = 10.dp)
             ) {
                 Text(
                     "Restore Purchases",
@@ -291,12 +316,11 @@ fun PaywallV020Screen(
                 )
             }
             Text(
-                "Bought Premium on another phone? Restore brings it back " +
-                    "with your Google Play account — no app account needed.",
+                "Bought Premium on another phone? Restore with your Play account.",
                 fontSize = 12.sp,
                 color = KriyaColors.SecondaryBrown,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
             )
         }
 
@@ -338,7 +362,7 @@ private fun BenefitArtStrip() {
                     contentDescription = label,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(104.dp)
+                        .height(88.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .border(1.dp, KriyaColors.GoldIcon, RoundedCornerShape(14.dp)),
                     contentScale = ContentScale.Crop
@@ -358,30 +382,45 @@ private fun BenefitArtStrip() {
 
 @Composable
 private fun FeatureList() {
+    // v0.6.1 density fix: five short, scannable lines — icon + a few
+    // words. The full feature truth stays in the app itself; the
+    // paywall only needs the shape of the offer.
     val features = listOf(
-        "Learn Stages 2–4 — the full curriculum beyond Foundations",
-        "Every guided kriya — Sat Kriya, Breath of Fire, One-Minute Breath levels",
-        "Full Antar Naad journeys, up to the traditional 31 minutes",
-        "The full Talks library — 8 narrated talks with transcripts (3 Teachings talks free)",
-        "Unlimited saved routines, plus the Evening routine",
-        "Themed silent-sit packs — Peace, Light, Expansion",
-        "Hindi voice guidance, included — every cue in Hindi or English",
-        "The full Sacred Calendar, with a sitting for each observance"
+        "Learn Stages 2–4 — the full curriculum",
+        "Every guided kriya — Sat Kriya, Breath of Fire & more",
+        "Full Antar Naad journeys (to 31 min)",
+        "All 8 Talks, with transcripts",
+        "Hindi voice · Sacred Calendar · unlimited routines"
     )
-    Column(Modifier.padding(top = 18.dp)) {
+    Column(Modifier.padding(top = 16.dp)) {
         features.forEach { line ->
-            Row(Modifier.padding(top = 10.dp)) {
-                androidx.compose.material3.Icon(KriyaIcons.Spark, contentDescription = null, tint = KriyaColors.GoldIcon, modifier = Modifier.size(15.dp).padding(top = 2.dp))
-                Text(line, fontSize = 15.sp, color = KriyaColors.BodyBrown)
+            Row(Modifier.padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(KriyaIcons.Spark, contentDescription = null, tint = KriyaColors.GoldIcon, modifier = Modifier.size(15.dp))
+                Text(line, fontSize = 15.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(start = 8.dp))
             }
         }
+        // Free forever as a compact pill row, not a paragraph (A12:
+        // free vs paid stays explicit).
         Text(
-            "Free forever: Sit in Silence, Hong-Sau, 8 Stroke, Sitali, " +
-                "the daily quote, your diary, Learn Stage 1 and Sit Together.",
-            fontSize = 13.sp,
-            color = KriyaColors.SecondaryBrown,
-            modifier = Modifier.padding(top = 14.dp)
+            "FREE FOREVER",
+            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = KriyaColors.Ochre,
+            modifier = Modifier.padding(top = 16.dp, bottom = 6.dp)
         )
+        KriyaChipFlow {
+            listOf(
+                "Sit in Silence", "Hong-Sau", "8 Stroke", "Sitali",
+                "Daily quote", "Diary", "Learn Stage 1", "Sit Together"
+            ).forEach { label ->
+                Text(
+                    label, fontSize = 12.sp, color = KriyaColors.BodyBrown,
+                    maxLines = 1, softWrap = false,
+                    modifier = Modifier
+                        .background(KriyaColors.PaleCream, RoundedCornerShape(14.dp))
+                        .border(1.dp, KriyaColors.Taupe, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+        }
     }
 }
 
@@ -555,8 +594,7 @@ private fun PurchaseButton(
     }
     if (selected.kind == PlanKind.ANNUAL && selected.trialNote != null) {
         Text(
-            "7 days free. Cancel in Google Play before the trial ends and " +
-                "you pay nothing; otherwise the annual price begins on day 8.",
+            "7 days free — cancel before day 8 and you pay nothing.",
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = KriyaColors.Ochre,
@@ -566,16 +604,6 @@ private fun PurchaseButton(
                 .padding(top = 8.dp)
         )
     }
-    Text(
-        "Payment is handled by Google Play. Cancel anytime in Play — " +
-            "your free daily sitting is never affected.",
-        fontSize = 12.sp,
-        color = KriyaColors.SecondaryBrown,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp)
-    )
 }
 
 @Composable
@@ -621,9 +649,7 @@ private fun UnavailableSection(reason: String, onRetry: () -> Unit) {
             modifier = Modifier.padding(top = 6.dp)
         )
         Text(
-            "Everything free stays free meanwhile — your daily sitting, " +
-                "Hong-Sau, Sit in Silence, Learn Stage 1 and your diary " +
-                "all work without Premium.",
+            "Your free practice works as always meanwhile.",
             fontSize = 13.sp,
             color = KriyaColors.SecondaryBrown,
             modifier = Modifier.padding(top = 8.dp)
@@ -798,66 +824,106 @@ private fun PremiumActiveSection(
 
 @Composable
 private fun PauseInsteadOfCancelSection(onManage: () -> Unit) {
+    // v0.6.1 density fix: one line + action; the explanation lives
+    // behind the tap, not on the screen by default.
+    var expanded by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(top = 22.dp)
+            .padding(top = 20.dp)
             .background(KriyaColors.PaleCream, RoundedCornerShape(16.dp))
             .border(1.dp, KriyaColors.OutlineStrong, RoundedCornerShape(16.dp))
-            .padding(18.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        Text(
-            "Need a break? Pause, don't cancel",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = KriyaColors.HeadingBrown
-        )
-        Text(
-            "Life has seasons. In Google Play you can pause your subscription " +
-                "for 1–3 months instead of cancelling — billing stops, and your " +
-                "practice history stays safely on this phone either way. " +
-                "When you return, your sadhana is exactly where you left it.",
-            fontSize = 14.sp,
-            color = KriyaColors.BodyBrown,
-            modifier = Modifier.padding(top = 6.dp)
-        )
-        Text(
-            "Play Store → your profile → Payments & subscriptions → Kriya Breathing → Pause.",
-            fontSize = 13.sp,
-            color = KriyaColors.Ochre,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-        TextButton(onClick = onManage, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clickable { expanded = !expanded }
+                .semantics { contentDescription = "Pause instead of cancelling — show how" },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                "Open Play subscriptions",
+                "Need a break? Pause for 1–3 months in Play instead of cancelling.",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = KriyaColors.Ochre
+                color = KriyaColors.HeadingBrown,
+                modifier = Modifier.weight(1f)
             )
+            Text(
+                if (expanded) "Hide" else "How",
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+        androidx.compose.animation.AnimatedVisibility(visible = expanded) {
+            Column {
+                Text(
+                    "Billing stops while paused, and your practice history stays on this phone. " +
+                        "Play Store → your profile → Payments & subscriptions → Kriya Breathing → Pause.",
+                    fontSize = 13.sp,
+                    color = KriyaColors.BodyBrown,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                TextButton(onClick = onManage, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "Open Play subscriptions",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KriyaColors.Ochre
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun FinePrint(onPrivacy: () -> Unit, onTerms: () -> Unit, onSupport: () -> Unit) {
-    Column(Modifier.padding(top = 18.dp)) {
-        Text(
-            "Subscriptions renew automatically through Google Play until cancelled. " +
-                "The 7-day free trial on the annual plan is for new subscribers; " +
-                "Google Play confirms your eligibility and shows the price that " +
-                "applies to you before you confirm. If you are eligible, the trial " +
-                "converts to the annual price unless you cancel before it ends; " +
-                "if you are not, the annual price applies from day one. Cancelling " +
-                "returns you to the full free tier, untouched. Prices are set by " +
-                "Google Play for your country. Founding Lifetime is a one-time " +
-                "purchase offered to our first ${BillingProducts.FOUNDING_CAP} " +
-                "members — when the seats are taken, the plan retires. It is not " +
-                "a subscription and never renews. Kriya Breathing has no required " +
-                "accounts and no ads — sign-in is optional, and your diary and " +
-                "practice data stay on this device.",
-            fontSize = 12.sp,
-            color = KriyaColors.SecondaryBrown
-        )
+    // v0.6.1 density fix with the A12 compliance floor intact: the
+    // required facts (auto-renew, trial + eligibility + conversion,
+    // cancel path, one-time lifetime terms) stay on-screen as four
+    // short lines; only the elaboration moves behind "Subscription
+    // terms", with the full text preserved there and in Terms of Use.
+    var termsOpen by remember { mutableStateOf(false) }
+    Column(Modifier.padding(top = 16.dp)) {
+        listOf(
+            "Renews automatically until cancelled. Cancel anytime in Google Play.",
+            "Annual plan: 7-day free trial for new subscribers, then the annual price.",
+            "Cancelling returns you to the free tier — untouched.",
+            "Founding Lifetime: one payment, first ${BillingProducts.FOUNDING_CAP} members. Never renews."
+        ).forEach { line ->
+            Row(Modifier.padding(top = 5.dp)) {
+                Text("·", fontSize = 12.sp, color = KriyaColors.Ochre, fontWeight = FontWeight.Bold)
+                Text(
+                    line, fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            }
+        }
+        TextButton(onClick = { termsOpen = !termsOpen }, modifier = Modifier.padding(top = 4.dp)) {
+            Text(
+                if (termsOpen) "Hide subscription terms" else "Subscription terms",
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre
+            )
+        }
+        androidx.compose.animation.AnimatedVisibility(visible = termsOpen) {
+            Text(
+                "Subscriptions renew automatically through Google Play until cancelled. " +
+                    "The 7-day free trial on the annual plan is for new subscribers; " +
+                    "Google Play confirms your eligibility and shows the price that " +
+                    "applies to you before you confirm. If you are eligible, the trial " +
+                    "converts to the annual price unless you cancel before it ends; " +
+                    "if you are not, the annual price applies from day one. Cancelling " +
+                    "returns you to the full free tier, untouched. Prices are set by " +
+                    "Google Play for your country. Founding Lifetime is a one-time " +
+                    "purchase offered to our first ${BillingProducts.FOUNDING_CAP} " +
+                    "members — when the seats are taken, the plan retires. It is not " +
+                    "a subscription and never renews. Kriya Breathing has no required " +
+                    "accounts and no ads — sign-in is optional, and your diary and " +
+                    "practice data stay on this device.",
+                fontSize = 12.sp,
+                color = KriyaColors.SecondaryBrown,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
         Row(
             Modifier
                 .fillMaxWidth()

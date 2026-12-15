@@ -25,7 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -265,14 +264,9 @@ fun SilenceScreen(
             fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre,
             modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        KriyaChipFlow {
             Techniques.silence.minuteOptions.forEach { m ->
-                FilterChip(
-                    selected = minutes == m,
-                    onClick = { minutes = m },
-                    label = { Text("$m") },
-                    colors = panelChipColors()
-                )
+                KriyaFilterChip("$m", selected = minutes == m, onClick = { minutes = m }, colors = panelChipColors())
             }
         }
         Text(
@@ -284,16 +278,14 @@ fun SilenceScreen(
             fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre,
             modifier = Modifier.padding(top = 18.dp, bottom = 8.dp)
         )
-        Ambience.entries.chunked(2).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                rowItems.forEach { a ->
-                    FilterChip(
-                        selected = ambience == a,
-                        onClick = { ambience = a; UiPrefs.setAmbience(silenceContext, a.key) },
-                        label = { Text(a.label, fontSize = 12.sp) },
-                        colors = panelChipColors()
-                    )
-                }
+        KriyaChipFlow {
+            Ambience.entries.forEach { a ->
+                KriyaFilterChip(
+                    a.label,
+                    selected = ambience == a,
+                    onClick = { ambience = a; UiPrefs.setAmbience(silenceContext, a.key) },
+                    colors = panelChipColors()
+                )
             }
         }
         Text(
@@ -415,14 +407,9 @@ private fun CuratedRoutineCard(routine: SavedRoutine, onRun: (SavedRoutine) -> U
                     color = KriyaColors.BodyBrown,
                     modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                KriyaChipFlow {
                     listOf(3, 5, 10, 15, 20).forEach { m ->
-                        FilterChip(
-                            selected = minutes[index] == m,
-                            onClick = { minutes[index] = m },
-                            label = { Text("$m min") },
-                            colors = panelChipColors()
-                        )
+                        KriyaFilterChip("$m min", selected = minutes[index] == m, onClick = { minutes[index] = m }, colors = panelChipColors())
                     }
                 }
             }
@@ -469,31 +456,14 @@ private fun RoutineBuilder(onSaveRoutine: (SavedRoutine) -> Unit) {
     )
     val choices = Techniques.guided.map { it.id to it.name } +
         ("silence" to "Sit in Silence")
-    Column {
-        choices.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                pair.forEach { (id, label) ->
-                    FilterChip(
-                        selected = pickedTech == id,
-                        onClick = { pickedTech = id },
-                        label = { Text(label) },
-                        colors = panelChipColors()
-                    )
-                }
-            }
+    KriyaChipFlow {
+        choices.forEach { (id, label) ->
+            KriyaFilterChip(label, selected = pickedTech == id, onClick = { pickedTech = id }, colors = panelChipColors())
         }
     }
-    Row(
-        Modifier.padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
+    KriyaChipFlow(Modifier.padding(top = 8.dp)) {
         listOf(3, 5, 10, 15, 20).forEach { m ->
-            FilterChip(
-                selected = pickedMinutes == m,
-                onClick = { pickedMinutes = m },
-                label = { Text("$m min") },
-                colors = panelChipColors()
-            )
+            KriyaFilterChip("$m min", selected = pickedMinutes == m, onClick = { pickedMinutes = m }, colors = panelChipColors())
         }
     }
     OutlinedButton(

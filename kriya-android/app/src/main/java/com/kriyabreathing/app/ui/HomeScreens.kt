@@ -30,7 +30,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -338,28 +337,41 @@ fun BreatheScreen(
         ) {
             items(orderedGuided) { t ->
                 val locked = PremiumGate.isLocked(t) && !(t.id == "sat_kriya" && !UiPrefs.satKriyaTasteUsed(context))
+                val (cardTitle, ratio) = splitTitleRatio(t.name)
                 Card(
-                    modifier = Modifier.width(148.dp).clickable { if (locked) onPaywall() else onTechnique(t) },
+                    // Fixed height (v0.6.1): shelf cards align — artwork,
+                    // title, meta and badge rows line up across the row.
+                    modifier = Modifier.width(148.dp).height(212.dp).clickable { if (locked) onPaywall() else onTechnique(t) },
                     colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
                     shape = RoundedCornerShape(Tokens.RadiusCard)
                 ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Image(
-                            painter = painterResource(t.artwork.artRes),
-                            contentDescription = t.name,
-                            modifier = Modifier.size(64.dp).clip(CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
+                    Column(Modifier.fillMaxSize().padding(12.dp)) {
+                        TechniqueArtwork(t, 64)
                         Text(
-                            t.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                            color = KriyaColors.HeadingBrown, modifier = Modifier.padding(top = 8.dp)
+                            cardTitle, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                            color = KriyaColors.HeadingBrown, minLines = 2, maxLines = 2,
+                            modifier = Modifier.padding(top = 8.dp)
                         )
-                        Text("${t.defaultMinutes} min · ${t.difficulty}", fontSize = 11.sp, color = KriyaColors.SecondaryBrown)
-                        if (locked) {
-                            Spacer(Modifier.height(6.dp))
-                            PremiumBadge()
-                        } else if (t.id == "sat_kriya") {
-                            Text("First sit free", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre, modifier = Modifier.padding(top = 6.dp))
+                        Row(
+                            Modifier.padding(top = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                "${t.defaultMinutes} min · ${t.difficulty}", fontSize = 11.sp,
+                                color = KriyaColors.SecondaryBrown, maxLines = 1, softWrap = false
+                            )
+                            if (ratio != null) RatioPill(ratio, techniqueAccent(t))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Box(Modifier.height(24.dp), contentAlignment = Alignment.CenterStart) {
+                            when {
+                                locked -> PremiumBadge()
+                                t.id == "sat_kriya" -> Text(
+                                    "First sit free", fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                                    color = KriyaColors.Ochre, maxLines = 1, softWrap = false
+                                )
+                            }
                         }
                     }
                 }
@@ -449,14 +461,20 @@ private fun DeepenTile(
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.clickable { onClick() },
+        // Fixed height (v0.6.1): paired tiles stay level even when a
+        // subtitle wraps at narrow widths or large font scales.
+        modifier = modifier.height(116.dp).clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
         shape = RoundedCornerShape(Tokens.RadiusCard)
     ) {
         Column(Modifier.padding(14.dp)) {
             Icon(icon, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(22.dp))
-            Text(title, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
-            Text(subtitle, fontSize = 12.sp, color = KriyaColors.BodyBrown)
+            Text(
+                title, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
+                fontSize = 15.sp, maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Text(subtitle, fontSize = 12.sp, color = KriyaColors.BodyBrown, minLines = 2, maxLines = 2)
         }
     }
 }
@@ -472,15 +490,17 @@ private fun TechniqueRow(t: Technique, onTechnique: (Technique) -> Unit, onPaywa
         shape = RoundedCornerShape(14.dp)
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(t.artwork.artRes),
-                contentDescription = null,
-                modifier = Modifier.size(52.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
+            TechniqueArtwork(t, 52)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(t.name, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown, fontSize = 16.sp)
+                val (rowTitle, rowRatio) = splitTitleRatio(t.name)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        rowTitle, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
+                        fontSize = 16.sp, maxLines = 2, modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (rowRatio != null) RatioPill(rowRatio, techniqueAccent(t))
+                }
                 Text(
                     if (t.id == "sat_kriya" && !UiPrefs.satKriyaTasteUsed(context)) "${t.difficulty} · ${t.defaultMinutes} min · first sit free"
                     else "${t.difficulty} · ${t.defaultMinutes} min",
@@ -561,27 +581,21 @@ fun DetailScreen(
 
             if (technique.minuteOptions.size > 1) {
                 OptionLabel("Duration")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KriyaChipFlow {
                     technique.minuteOptions.forEach { m ->
-                        FilterChip(
-                            selected = minutes == m, onClick = { minutes = m },
-                            label = { Text("$m min") }, colors = chipColors()
-                        )
+                        KriyaFilterChip("$m min", selected = minutes == m, onClick = { minutes = m }, colors = chipColors())
                     }
                 }
             }
 
             OptionLabel("Length")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KriyaChipFlow {
                 listOf(
                     com.kriyabreathing.app.session.SessionScale.SHORT to "Short",
                     com.kriyabreathing.app.session.SessionScale.STANDARD to "Standard",
                     com.kriyabreathing.app.session.SessionScale.LONG to "Long"
                 ).forEach { (value, label) ->
-                    FilterChip(
-                        selected = scale == value, onClick = { scale = value },
-                        label = { Text(label) }, colors = chipColors()
-                    )
+                    KriyaFilterChip(label, selected = scale == value, onClick = { scale = value }, colors = chipColors())
                 }
             }
             Text(
@@ -608,12 +622,13 @@ fun DetailScreen(
             when (technique.id) {
                 "segmented" -> {
                     OptionLabel("Ratio")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KriyaChipFlow {
                         listOf(Triple(4, 4, "4:4 · Clarity"), Triple(8, 8, "8:8 · Calm"), Triple(4, 8, "4:8 · Let go")).forEach { (i, o, label) ->
-                            FilterChip(
+                            KriyaFilterChip(
+                                label,
                                 selected = ratioIn == i && ratioOut == o,
                                 onClick = { ratioIn = i; ratioOut = o },
-                                label = { Text(label) }, colors = chipColors()
+                                colors = chipColors()
                             )
                         }
                     }
@@ -624,12 +639,9 @@ fun DetailScreen(
                 }
                 "one_minute" -> {
                     OptionLabel("Level")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KriyaChipFlow {
                         (1..4).forEach { l ->
-                            FilterChip(
-                                selected = level == l, onClick = { level = l },
-                                label = { Text("L$l · ${l * 5}-${l * 5}-${l * 5}") }, colors = chipColors()
-                            )
+                            KriyaFilterChip("L$l · ${l * 5}-${l * 5}-${l * 5}", selected = level == l, onClick = { level = l }, colors = chipColors())
                         }
                     }
                     Text(
@@ -655,27 +667,21 @@ fun DetailScreen(
                 }
                 "breath_of_fire" -> {
                     OptionLabel("Pace")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KriyaChipFlow {
                         listOf(1f to "Gentle · 1/s", 2f to "Classic · 2/s", 3f to "Strong · 3/s").forEach { (p, label) ->
-                            FilterChip(
-                                selected = pace == p, onClick = { pace = p },
-                                label = { Text(label) }, colors = chipColors()
-                            )
+                            KriyaFilterChip(label, selected = pace == p, onClick = { pace = p }, colors = chipColors())
                         }
                     }
                 }
                 "sitali" -> {
                     OptionLabel("Breaths")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KriyaChipFlow {
                         listOf(26, 52).forEach { c ->
-                            FilterChip(
-                                selected = breathCount == c, onClick = { breathCount = c },
-                                label = { Text("$c breaths") }, colors = chipColors()
-                            )
+                            KriyaFilterChip("$c breaths", selected = breathCount == c, onClick = { breathCount = c }, colors = chipColors())
                         }
-                        FilterChip(
-                            selected = false, onClick = {}, enabled = false,
-                            label = { Text("108 · deep practice — build up first") }, colors = chipColors()
+                        KriyaFilterChip(
+                            "108 · deep practice — build up first",
+                            selected = false, onClick = {}, enabled = false, colors = chipColors()
                         )
                     }
                     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -691,9 +697,9 @@ fun DetailScreen(
                 }
                 "antar_naad" -> {
                     OptionLabel("Mantra")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = chantAloud, onClick = { chantAloud = true }, label = { Text("Chant aloud") }, colors = chipColors())
-                        FilterChip(selected = !chantAloud, onClick = { chantAloud = false }, label = { Text("Silent guidance") }, colors = chipColors())
+                    KriyaChipFlow {
+                        KriyaFilterChip("Chant aloud", selected = chantAloud, onClick = { chantAloud = true }, colors = chipColors())
+                        KriyaFilterChip("Silent guidance", selected = !chantAloud, onClick = { chantAloud = false }, colors = chipColors())
                     }
                 }
                 "sat_kriya" -> Text(

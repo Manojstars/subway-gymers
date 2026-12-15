@@ -290,13 +290,14 @@ fun StatsScreen(
 @Composable
 private fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
     Card(
-        modifier = modifier,
+        // Fixed height (v0.6.1): stat pairs stay level when a label wraps.
+        modifier = modifier.height(104.dp),
         colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
         shape = RoundedCornerShape(Tokens.RadiusCard)
     ) {
         Column(Modifier.padding(14.dp)) {
-            Text(value, fontFamily = KriyaFonts.Display, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown)
-            Text(label, fontSize = 12.sp, color = KriyaColors.SecondaryBrown)
+            Text(value, fontFamily = KriyaFonts.Display, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown, maxLines = 1, softWrap = false)
+            Text(label, fontSize = 12.sp, color = KriyaColors.SecondaryBrown, minLines = 2, maxLines = 2)
         }
     }
 }

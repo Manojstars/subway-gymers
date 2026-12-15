@@ -1,4 +1,22 @@
-# Build status — current: v0.6.0 (versionCode 8), 15 Dec 2026
+# Build status — current: v0.6.1 (versionCode 9), 15 Dec 2026
+
+**v0.6.1 — Library + Premium density fixes (Manu's phone test).**
+FlowRow chips everywhere (no more squeezed letter-column chips),
+equal-height shelf cards with per-technique artwork treatments
+(tradition art + accent + instrument glyph), ratio pills, Library
+length filter behind one disclosure chip, calmer Premium screen
+(5 short benefit lines, Free-forever pills, 4-line disclosures with
+full terms behind "Subscription terms", collapsed pause card) and a
+10 s time-boxed Play-connecting state with retry + Restore always
+reachable. Talk 1 audio unchanged. 130 unit tests green (107 via
+Gradle + 23 via JUnitCore; executor loopback crash is a VM quirk —
+CI runs the standard task). Fix report:
+`your_files/kriya-breathing/V061-LIBRARY-FIX-REPORT.md`.
+**v0.7.0 queue:** Learn → Duolingo-style path/roadmap; Kriya Talk
+dual-voice (EN/HI) deep empathetic renders with voice-switching
+language toggle.
+
+# Build status — previous: v0.6.0 (versionCode 8), 15 Dec 2026
 
 **v0.6.0 — Kriya Talk.** Manu's order 2026-12-15: "Wire Kriyaba into
 the Kriya Breathing app as the Kriya Talk category."

@@ -4,12 +4,17 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -31,9 +38,14 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -218,4 +230,208 @@ fun PremiumBadge(onDark: Boolean = false) {
         Icon(KriyaIcons.Lock, contentDescription = null, tint = KriyaColors.Ochre, modifier = Modifier.size(13.dp))
         Text(" Premium", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre)
     }
+}
+
+// ------------------------------------------------- flow-safe filter chips
+/**
+ * v0.6.1 (Manu's phone test): chips in a plain Row get squeezed to
+ * near-zero width when the row overflows, wrapping their label one
+ * letter per line ("Routines" rendered as a vertical column).
+ * [KriyaChipFlow] is the only sanctioned chip container: a FlowRow
+ * measures every chip at its intrinsic width and flows overflow to
+ * the next line, so chips can never squeeze — at any width or font
+ * scale. [KriyaFilterChip] locks the label to a single line and a
+ * consistent minimum height.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun KriyaChipFlow(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) { content() }
+}
+
+@Composable
+fun KriyaFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    colors: androidx.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        enabled = enabled,
+        // Single-line, no soft wrap: the label can never break into
+        // per-letter columns, and every chip keeps the same height.
+        label = { Text(label, maxLines = 1, softWrap = false) },
+        colors = colors,
+        modifier = modifier.heightIn(min = 40.dp)
+    )
+}
+
+// ------------------------------------------------- technique artwork v2
+/**
+ * v0.6.1: every library/home card used to show the identical
+ * medallion. Each technique now gets a distinct treatment from the
+ * canonical artwork only (no new faces): the base art varies by
+ * tradition (Section) and pose, a per-technique accent ring, and a
+ * small badge glyph drawn from the technique's breath instrument.
+ */
+fun techniqueArtRes(t: com.kriyabreathing.app.data.Technique): Int = when (t.artwork) {
+    com.kriyabreathing.app.data.Artwork.SATKRIYA -> R.drawable.art_satkriya
+    com.kriyabreathing.app.data.Artwork.ANTARNAAD -> R.drawable.art_antarnaad
+    com.kriyabreathing.app.data.Artwork.FRONT -> when (t.section) {
+        com.kriyabreathing.app.data.Section.KUNDALINI -> R.drawable.art_front
+        com.kriyabreathing.app.data.Section.YOGANANDA -> R.drawable.art_classic
+        com.kriyabreathing.app.data.Section.SATYANANDA -> R.drawable.art_peak
+        com.kriyabreathing.app.data.Section.CLASSICAL -> R.drawable.art_calm
+        com.kriyabreathing.app.data.Section.LAHIRI -> R.drawable.art_kriyaba_golden
+    }
+}
+
+/** Crop bias so tall pose artwork keeps the head inside the circle. */
+fun techniqueArtAlignment(t: com.kriyabreathing.app.data.Technique): Alignment = when (t.artwork) {
+    com.kriyabreathing.app.data.Artwork.SATKRIYA -> androidx.compose.ui.BiasAlignment(0f, -0.55f)
+    com.kriyabreathing.app.data.Artwork.ANTARNAAD -> androidx.compose.ui.BiasAlignment(0f, -0.35f)
+    com.kriyabreathing.app.data.Artwork.FRONT ->
+        if (t.section == com.kriyabreathing.app.data.Section.LAHIRI) androidx.compose.ui.BiasAlignment(0f, -0.2f) else Alignment.Center
+}
+
+/** Accent per technique — deterministic from the id, all ≥3:1 as graphics on PaleCream. */
+fun techniqueAccent(t: com.kriyabreathing.app.data.Technique): Color {
+    val palette = listOf(
+        Color(0xFF96690B), // gold
+        Color(0xFF3E7C6B), // deep teal
+        Color(0xFFA63A2E), // terracotta
+        Color(0xFF3F6B34), // leaf
+        Color(0xFF44548C), // indigo
+        Color(0xFF7C4A6E)  // plum
+    )
+    // Seed mixes id + instrument so no two techniques share the full
+    // (art, accent, glyph) treatment — guarded by LibraryCardLogicTest.
+    return palette[((t.id.hashCode() * 31 + t.instrument.ordinal) and Int.MAX_VALUE) % palette.size]
+}
+
+/** "Segmented Breath 4:4" -> ("Segmented Breath", "4:4") so the ratio
+ *  renders as a pill instead of orphaning on a second title line. */
+fun splitTitleRatio(title: String): Pair<String, String?> {
+    val m = Regex("""\s+(\d+(?:[:\-]\d+)+)$""").find(title) ?: return title to null
+    return title.removeRange(m.range).trim() to m.groupValues[1]
+}
+
+@Composable
+fun InstrumentGlyph(instrument: com.kriyabreathing.app.data.Instrument, color: Color, modifier: Modifier = Modifier) {
+    if (instrument == com.kriyabreathing.app.data.Instrument.MANTRA_HANDS) {
+        Text("ॐ", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color, modifier = modifier)
+        return
+    }
+    Canvas(modifier.size(16.dp)) {
+        val w = size.width; val h = size.height
+        val stroke = Stroke(width = w * 0.09f, cap = StrokeCap.Round)
+        when (instrument) {
+            com.kriyabreathing.app.data.Instrument.COUNT_RING -> {
+                val r = w * 0.34f
+                for (i in 0 until 8) {
+                    val a = (i / 8f) * 2f * Math.PI.toFloat()
+                    drawCircle(color, w * 0.07f, Offset(w / 2 + r * kotlin.math.cos(a), h / 2 + r * kotlin.math.sin(a)))
+                }
+            }
+            com.kriyabreathing.app.data.Instrument.STAIRCASE -> {
+                val p = Path().apply {
+                    moveTo(w * 0.08f, h * 0.85f)
+                    lineTo(w * 0.36f, h * 0.85f); lineTo(w * 0.36f, h * 0.58f)
+                    lineTo(w * 0.64f, h * 0.58f); lineTo(w * 0.64f, h * 0.32f)
+                    lineTo(w * 0.92f, h * 0.32f)
+                }
+                drawPath(p, color, style = stroke)
+            }
+            com.kriyabreathing.app.data.Instrument.TRACKS -> {
+                drawLine(color, Offset(w * 0.08f, h * 0.38f), Offset(w * 0.92f, h * 0.38f), stroke.width, StrokeCap.Round)
+                drawLine(color, Offset(w * 0.08f, h * 0.66f), Offset(w * 0.92f, h * 0.66f), stroke.width, StrokeCap.Round)
+                drawCircle(color, w * 0.09f, Offset(w * 0.5f, h * 0.38f))
+            }
+            com.kriyabreathing.app.data.Instrument.TRIPLE_ARC -> {
+                for (i in 0 until 3) {
+                    val inset = w * (0.10f + i * 0.16f)
+                    drawArc(color, startAngle = 200f, sweepAngle = 140f, useCenter = false,
+                        topLeft = Offset(inset, inset), size = Size(w - 2 * inset, h - 2 * inset), style = stroke)
+                }
+            }
+            com.kriyabreathing.app.data.Instrument.PULSE_COUNTER -> {
+                val p = Path().apply {
+                    moveTo(w * 0.05f, h * 0.55f)
+                    lineTo(w * 0.32f, h * 0.55f); lineTo(w * 0.45f, h * 0.22f)
+                    lineTo(w * 0.58f, h * 0.82f); lineTo(w * 0.68f, h * 0.55f)
+                    lineTo(w * 0.95f, h * 0.55f)
+                }
+                drawPath(p, color, style = stroke)
+            }
+            com.kriyabreathing.app.data.Instrument.SAT_CHIPS -> {
+                for (i in 0 until 3) {
+                    drawRoundRect(color,
+                        topLeft = Offset(w * (0.08f + i * 0.32f), h * 0.38f),
+                        size = Size(w * 0.24f, h * 0.26f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.06f))
+                }
+            }
+            com.kriyabreathing.app.data.Instrument.TIDE -> {
+                val p = Path().apply {
+                    moveTo(w * 0.05f, h * 0.5f)
+                    cubicTo(w * 0.3f, h * 0.15f, w * 0.45f, h * 0.85f, w * 0.65f, h * 0.5f)
+                    cubicTo(w * 0.8f, h * 0.25f, w * 0.9f, h * 0.4f, w * 0.96f, h * 0.5f)
+                }
+                drawPath(p, color, style = stroke)
+            }
+            else -> { // NONE: still point
+                drawCircle(color, w * 0.30f, center, style = stroke)
+                drawCircle(color, w * 0.08f, center)
+            }
+        }
+    }
+}
+
+/** Circular technique artwork with accent ring + instrument badge. */
+@Composable
+fun TechniqueArtwork(
+    technique: com.kriyabreathing.app.data.Technique,
+    sizeDp: Int = 72,
+    modifier: Modifier = Modifier
+) {
+    val accent = techniqueAccent(technique)
+    Box(modifier.size(sizeDp.dp)) {
+        Image(
+            painter = painterResource(techniqueArtRes(technique)),
+            contentDescription = technique.name,
+            modifier = Modifier.fillMaxSize().clip(CircleShape).border(2.dp, accent, CircleShape),
+            contentScale = ContentScale.Crop,
+            alignment = techniqueArtAlignment(technique)
+        )
+        Box(
+            Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape)
+                .background(KriyaColors.PaleCream).border(1.5.dp, accent, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            InstrumentGlyph(technique.instrument, accent)
+        }
+    }
+}
+
+/** Small pill for a breath ratio ("4:4") shown beside the duration. */
+@Composable
+fun RatioPill(ratio: String, accent: Color) {
+    Text(
+        ratio, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = accent,
+        maxLines = 1, softWrap = false,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+            .background(KriyaColors.GoldTint)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    )
 }

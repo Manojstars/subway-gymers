@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -460,12 +459,11 @@ private fun SoundPanel(
             colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldIcon, activeTrackColor = KriyaColors.GoldIcon)
         )
         Text("Ambience", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ink, modifier = Modifier.padding(top = 6.dp))
-        Ambience.entries.chunked(2).forEach { rowItems ->
-        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            rowItems.forEach { a ->
-                FilterChip(
+        KriyaChipFlow(Modifier.padding(top = 6.dp)) {
+            Ambience.entries.forEach { a ->
+                KriyaFilterChip(
+                    a.label,
                     selected = ambience == a, onClick = { onAmbience(a) },
-                    label = { Text(a.label, fontSize = 12.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = KriyaColors.GoldTint,
                         selectedLabelColor = KriyaColors.HeadingBrown,
@@ -474,7 +472,6 @@ private fun SoundPanel(
                     )
                 )
             }
-        }
         }
         Slider(
             value = ambienceVolume, onValueChange = onAmbienceVolume,

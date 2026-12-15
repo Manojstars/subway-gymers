@@ -34,7 +34,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1005,10 +1004,10 @@ private fun ReportReplyDialog(
                 )
                 Spacer(Modifier.height(10.dp))
                 reasons.forEach { reason ->
-                    FilterChip(
+                    KriyaFilterChip(
+                        reason,
                         selected = selected == reason,
                         onClick = { selected = reason },
-                        label = { Text(reason, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = DarkTemple.Gold,
                             selectedLabelColor = DarkTemple.OnGold,
@@ -1198,20 +1197,16 @@ fun KriyaTalkPlayerScreen(
             )
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        KriyaChipFlow(Modifier.padding(top = 12.dp)) {
             listOf(
                 CaptionMode.ENGLISH to R.string.kriya_talk_captions_en,
                 CaptionMode.HINDI to R.string.kriya_talk_captions_hi,
                 CaptionMode.OFF to R.string.kriya_talk_captions_off
             ).forEach { (mode, res) ->
-                FilterChip(
+                KriyaFilterChip(
+                    stringResource(res),
                     selected = captionMode == mode,
                     onClick = { captionMode = mode },
-                    label = { Text(stringResource(res), fontSize = 12.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = DarkTemple.Gold,
                         selectedLabelColor = DarkTemple.OnGold,
@@ -1219,10 +1214,11 @@ fun KriyaTalkPlayerScreen(
                     )
                 )
             }
-            Spacer(Modifier.weight(1f))
             Text(
                 formatTalkTime(positionSec) + " / " + formatTalkTime(talk.seconds.toFloat()),
-                fontSize = 12.sp, color = DarkTemple.Muted
+                fontSize = 12.sp, color = DarkTemple.Muted,
+                maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(start = 4.dp, top = 12.dp)
             )
         }
 
