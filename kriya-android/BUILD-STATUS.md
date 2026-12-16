@@ -1,4 +1,21 @@
-# Build status — current: v0.7.1 (versionCode 11), 16 Dec 2026
+# Build status — current: v0.7.2 (versionCode 12), 16 Dec 2026
+
+**v0.7.2 — Learn roadmap bottom-to-top (Manu's direction).**
+"Learn module from bottom, the roadmap goes from bottom to top":
+header fixed at the top; the S-curve path renders in reverse so
+START rests at the bottom and progression climbs upward through
+the stages (stage milestones below their nodes, completed trail
+gold below the current node, locked steps taupe above, posture &
+preparation at the base). Entry anchors the current node in the
+lower third of the viewport; Continue scrolls to and opens it.
+Logical order, unlock/completion rules, grandfathering and
+TalkBack traversal (START first, via traversalIndex) unchanged;
+Premium stays hidden (flag untouched). Layout math extracted to
+`LearnPathLayout` with unit tests (monotonic ascending rows,
+reversed-index round-trip, lower-third anchor). Report:
+`your_files/kriya-breathing/V072-ROADMAP-BOTTOM-UP-REPORT.md`.
+
+# Build status — previous: v0.7.1 (versionCode 11), 16 Dec 2026
 
 **v0.7.1 — Premium hidden + session polish (Manu's decisions).**
 Premium hidden behind `PremiumConfig.ENABLED=false` (Manu
