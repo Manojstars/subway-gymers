@@ -123,7 +123,11 @@ fun AccountScreen(
                 fontSize = 14.sp, lineHeight = 20.sp, color = KriyaColors.BodyBrown
             )
             Text(
-                stringResource(R.string.account_benefits),
+                stringResource(
+                    if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                        R.string.account_benefits
+                    else R.string.account_benefits_neutral
+                ),
                 fontSize = 13.sp, lineHeight = 19.sp, color = KriyaColors.SecondaryBrown,
                 modifier = Modifier.padding(top = 8.dp)
             )
@@ -165,7 +169,11 @@ fun AccountScreen(
                         }
                     }
                     Text(
-                        stringResource(R.string.account_identity_note),
+                        stringResource(
+                            if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                                R.string.account_identity_note
+                            else R.string.account_identity_note_neutral
+                        ),
                         fontSize = 13.sp, lineHeight = 19.sp, color = KriyaColors.SecondaryBrown,
                         modifier = Modifier.padding(top = 12.dp)
                     )
@@ -260,7 +268,9 @@ fun AccountScreen(
                     color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
                 )
             }
-            TextButton(
+            // v0.7.1: subscription management only exists while
+            // Premium is offered.
+            if (com.kriyabreathing.app.data.PremiumConfig.ENABLED) TextButton(
                 onClick = {
                     runCatching {
                         context.startActivity(
@@ -286,7 +296,11 @@ fun AccountScreen(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.account_delete)) },
-            text = { Text(stringResource(R.string.account_delete_confirm)) },
+            text = { Text(stringResource(
+                if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                    R.string.account_delete_confirm
+                else R.string.account_delete_confirm_neutral
+            )) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false

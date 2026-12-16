@@ -53,7 +53,8 @@ fun EntitlementGate(
     },
     content: @Composable () -> Unit
 ) {
-    if (isPremium) {
+    if (isPremium || !com.kriyabreathing.app.data.PremiumConfig.ENABLED) {
+        // v0.7.1: while Premium is hidden the gate never locks.
         content()
     } else {
         Column(modifier) { lockedContent() }
@@ -126,6 +127,8 @@ fun PremiumLockCard(
 /** Small "Premium" chip for list rows (text only, no emoji icon). */
 @Composable
 fun PremiumChip(modifier: Modifier = Modifier) {
+    // v0.7.1: no Premium labels anywhere while Premium is hidden.
+    if (!com.kriyabreathing.app.data.PremiumConfig.ENABLED) return
     Text(
         "PREMIUM",
         fontSize = 10.sp,

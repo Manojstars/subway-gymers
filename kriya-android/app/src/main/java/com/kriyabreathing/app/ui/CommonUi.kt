@@ -219,6 +219,8 @@ fun ErrorState(title: String, body: String, retryLabel: String = "Try again", on
 
 @Composable
 fun PremiumBadge(onDark: Boolean = false) {
+    // v0.7.1: no Premium badges anywhere while Premium is hidden.
+    if (!com.kriyabreathing.app.data.PremiumConfig.ENABLED) return
     Row(
         Modifier
             .clip(RoundedCornerShape(12.dp))

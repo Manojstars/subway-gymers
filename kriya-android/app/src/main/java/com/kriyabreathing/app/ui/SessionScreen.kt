@@ -2,6 +2,7 @@ package com.kriyabreathing.app.ui
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -112,6 +113,18 @@ fun SessionScreen(
     var chromeVisible by remember { mutableStateOf(true) }
     var interactionTick by remember { mutableIntStateOf(0) }
     var showSoundPanel by remember { mutableStateOf(false) }
+
+    // v0.7.1 panel-exit fix: system Back closes an open panel
+    // first — it must never exit the session from under a panel
+    // (SessionPanelLogic). The session keeps running throughout.
+    BackHandler(enabled = showSoundPanel) {
+        if (com.kriyabreathing.app.session.SessionPanelLogic.backAction(showSoundPanel) ==
+            com.kriyabreathing.app.session.SessionPanelLogic.BackAction.CLOSE_PANEL
+        ) {
+            showSoundPanel = false
+            interactionTick++
+        }
+    }
     var hapticsOn by remember { mutableStateOf(initialHaptics ?: UiPrefs.hapticsOn(context)) }
     var ambience by remember { mutableStateOf(Ambience.fromKey(initialAmbienceType ?: UiPrefs.ambience(context))) }
     var ambienceVolume by remember { mutableStateOf(initialAmbienceVolume ?: UiPrefs.ambienceVolume(context)) }
@@ -147,7 +160,9 @@ fun SessionScreen(
     LaunchedEffect(interactionTick, showSoundPanel) {
         chromeVisible = true
         delay(Tokens.ChromeFadeDelayMs)
-        if (!showSoundPanel) chromeVisible = false
+        if (com.kriyabreathing.app.session.SessionPanelLogic.chromeMayAutoHide(showSoundPanel)) {
+            chromeVisible = false
+        }
     }
 
     // Ambience follows the session; ducks under voice cues. When the
@@ -199,7 +214,12 @@ fun SessionScreen(
             )
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 interactionTick++
-                if (!chromeVisible) chromeVisible = true
+                // v0.7.1: tapping the scene outside an open panel
+                // closes the panel (the panel itself consumes its
+                // own taps); otherwise the tap shows the chrome.
+                if (com.kriyabreathing.app.session.SessionPanelLogic.tapOutsideDismisses(showSoundPanel)) {
+                    showSoundPanel = false
+                } else if (!chromeVisible) chromeVisible = true
             }
     ) {
         Column(
@@ -228,6 +248,17 @@ fun SessionScreen(
                         fontSize = 15.sp, color = muted,
                         modifier = Modifier.semantics { contentDescription = "Time remaining ${fmt((state.totalSeconds - state.elapsedSeconds).coerceAtLeast(0))}" }
                     )
+                    // v0.7.1: scene theme toggle lives at the top
+                    // (Manu: "put it in the top"), beside the timer.
+                    IconButton(onClick = {
+                        dark = !dark; UiPrefs.setSessionDark(context, dark); interactionTick++
+                    }) {
+                        Icon(
+                            if (dark) KriyaIcons.Sun else KriyaIcons.Moon,
+                            contentDescription = if (dark) "Use the cream scene" else "Use the dark temple scene",
+                            tint = accent
+                        )
+                    }
                 }
             }
 
@@ -252,7 +283,25 @@ fun SessionScreen(
                         scaleX = darshanScale; scaleY = darshanScale
                     }
                 ) {
-                    BreathingFigure(
+                    // v0.7.1: Manu's golden Babaji with radiance
+                    // emanating outward is the session figure for
+                    // front-facing techniques (incl. Hong-Sau and
+                    // Sit in Silence); pose-specific art stays for
+                    // Sat Kriya / Antar Naad, whose overlays are
+                    // registered to those poses.
+                    if (technique.artwork == Artwork.FRONT) {
+                        RadiantBabajiFigure(
+                            breath = com.kriyabreathing.app.session.BreathMotionState(
+                                fullness = state.breathFullness,
+                                airflow = state.breathAirflow,
+                                amplitude = state.breathAmplitude,
+                                kind = state.breathKind
+                            ),
+                            running = state.running && !state.paused,
+                            modifier = Modifier.fillMaxWidth(),
+                            onDark = dark
+                        )
+                    } else BreathingFigure(
                         artwork = technique.artwork,
                         breath = com.kriyabreathing.app.session.BreathMotionState(
                             fullness = state.breathFullness,
@@ -337,6 +386,7 @@ fun SessionScreen(
                     if (showSoundPanel) {
                         SoundPanel(
                             dark = dark,
+                            onClose = { showSoundPanel = false; interactionTick++ },
                             voiceOn = voiceOn,
                             onToggleVoice = onToggleVoice,
                             voiceVolume = voiceVolume,
@@ -369,15 +419,6 @@ fun SessionScreen(
                                 tint = accent
                             )
                         }
-                        IconButton(onClick = {
-                            dark = !dark; UiPrefs.setSessionDark(context, dark); interactionTick++
-                        }) {
-                            Icon(
-                                if (dark) KriyaIcons.Sun else KriyaIcons.Moon,
-                                contentDescription = if (dark) "Use the cream scene" else "Use the dark temple scene",
-                                tint = accent
-                            )
-                        }
                         Button(
                             onClick = { engine.togglePause(); onPauseToggle(!state.paused); interactionTick++ },
                             shape = CircleShape,
@@ -391,11 +432,15 @@ fun SessionScreen(
                         ) {
                             Icon(if (state.paused) KriyaIcons.Play else KriyaIcons.Pause, contentDescription = null)
                         }
-                        TextButton(onClick = { engine.stop(); onExit() }) {
-                            Text("End", color = accent, fontSize = 13.sp)
+                        // v0.7.1: End hides while the sound panel is
+                        // open — it must never be the panel's exit.
+                        if (com.kriyabreathing.app.session.SessionPanelLogic.showEndControl(showSoundPanel)) {
+                            TextButton(onClick = { engine.stop(); onExit() }) {
+                                Text("End", color = accent, fontSize = 13.sp)
+                            }
                         }
                     }
-                    if (state.restSkippable) {
+                    if (state.restSkippable && !showSoundPanel) {
                         TextButton(
                             onClick = {
                                 if (technique.id == "hong_sau" && state.phaseLabel == "Preparation") engine.skipSection() else engine.skipStep()
@@ -428,6 +473,7 @@ fun SessionScreen(
 @Composable
 private fun SoundPanel(
     dark: Boolean,
+    onClose: () -> Unit,
     voiceOn: Boolean,
     onToggleVoice: () -> Unit,
     voiceVolume: Float,
@@ -445,8 +491,26 @@ private fun SoundPanel(
         Modifier.fillMaxWidth().padding(bottom = 10.dp)
             .clip(RoundedCornerShape(Tokens.RadiusCard))
             .background(if (dark) DarkTemple.BgRaised else KriyaColors.PaleCream)
+            // The panel consumes its own taps so only a true
+            // outside tap dismisses it (v0.7.1 panel-exit fix).
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .padding(14.dp)
     ) {
+        // Panel header with a visible close (X) — closing never
+        // ends the session (v0.7.1, Manu's phone test).
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Sound & ambience", fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                color = ink, modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onClose) {
+                Icon(
+                    KriyaIcons.Close,
+                    contentDescription = "Close sound controls",
+                    tint = ink
+                )
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (voiceOn) KriyaIcons.Voice else KriyaIcons.VoiceOff, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
             Text(" Voice", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ink)

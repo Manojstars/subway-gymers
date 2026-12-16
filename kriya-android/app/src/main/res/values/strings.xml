@@ -83,6 +83,15 @@
     <string name="settings_language">Guide voice language</string>
     <string name="settings_language_note">Hindi guidance is part of Premium. English is always free. The change applies from your next sitting.</string>
 
+    <!-- v0.7.1 neutral copy while Premium is hidden (PremiumConfig.ENABLED=false) -->
+    <string name="settings_language_note_neutral">The change applies from your next sitting.</string>
+    <string name="settings_account_signed_out_neutral">No account — practice works fully without one.</string>
+    <string name="settings_delete_all_confirm_neutral">Your diary, practice history, routines, Learn progress, settings and any Google sign-in profile stored on this phone will be erased. This cannot be undone.</string>
+    <string name="account_benefits_neutral">Signing in keeps a gentle identity for your practice on this phone and prepares optional sync later. Your diary is never uploaded — it stays on this device, signed in or not.</string>
+    <string name="account_identity_note_neutral">This Google account is signed in on this phone only. Your practice data stays on this device.</string>
+    <string name="account_delete_confirm_neutral">Your account on this phone and all local data — diary, practice history, routines, Learn progress and settings — will be erased. This cannot be undone.</string>
+    <string name="kriyaba_unlimited_neutral">Unlimited questions</string>
+
     <!-- v0.6.0 Kriya Talk + Talk with Kriyaba (AI companion) -->
     <string name="kriya_talk_title">Kriya Talk</string>
     <string name="kriya_talk_subtitle">Baba speaks to you — a minute of darshan</string>

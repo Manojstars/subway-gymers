@@ -427,6 +427,9 @@ fun KriyaTalkShelfScreen(
 
 @Composable
 private fun FreeBadge(onDark: Boolean = false) {
+    // v0.7.1: with Premium hidden there is no free/premium split
+    // to label — every talk simply plays.
+    if (!com.kriyabreathing.app.data.PremiumConfig.ENABLED) return
     Box(
         Modifier.clip(RoundedCornerShape(Tokens.RadiusPill))
             .background(if (onDark) DarkTemple.BgCard else KriyaColors.AquaPale)
@@ -983,7 +986,9 @@ fun TalkWithKriyabaScreen(
                                     modifier = Modifier.padding(top = 6.dp)
                                 )
                                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(
+                                    // v0.7.1: cap card is unreachable while Premium
+                                    // is hidden (cap never applies); guard anyway.
+                                    if (com.kriyabreathing.app.data.PremiumConfig.ENABLED) Button(
                                         onClick = onPaywall,
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = DarkTemple.Gold, contentColor = DarkTemple.OnGold
@@ -1025,7 +1030,11 @@ fun TalkWithKriyabaScreen(
             }
 
             Text(
-                if (isPremium) stringResource(R.string.kriyaba_premium_unlimited)
+                if (isPremium) stringResource(
+                    if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                        R.string.kriyaba_premium_unlimited
+                    else R.string.kriyaba_unlimited_neutral
+                )
                 else if (consent && !libraryMode) stringResource(
                     R.string.kriyaba_remaining, remaining, com.kriyabreathing.app.data.KriyabaConfig.FREE_DAILY_QUESTIONS
                 ) else "",

@@ -130,7 +130,10 @@ fun todaysSitting(
             "Begin ${routine.name}", "", 0, isRoutine = true
         )
     }
-    val nextLesson = LearnContent.stages.filter { !it.premium }
+    // v0.7.1: while Premium is hidden every stage is open, so the
+    // next-lesson pick considers all stages, not only free ones.
+    val nextLesson = LearnContent.stages
+        .filter { !it.premium || PremiumGate.premiumUnlocked }
         .flatMap { it.lessons }.firstOrNull { it.id !in completedLessons }
     if (nextLesson != null && weekDays.takeLast(1).sumOf { it.sittings } == 0) {
         return TodaysSitting(
@@ -328,7 +331,9 @@ fun BreatheScreen(
         // ---- Sit now shelf: artwork tiles, horizontally browsable ----
         SectionTitle("Sit now")
         Text(
-            "Free kriyas are marked with light. Premium kriyas open with one tap.",
+            if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                "Free kriyas are marked with light. Premium kriyas open with one tap."
+            else "Every kriya is open — choose the one your heart asks for.",
             fontSize = 12.sp, color = KriyaColors.SecondaryBrown
         )
         LazyRow(
@@ -367,7 +372,7 @@ fun BreatheScreen(
                         Box(Modifier.height(24.dp), contentAlignment = Alignment.CenterStart) {
                             when {
                                 locked -> PremiumBadge()
-                                t.id == "sat_kriya" -> Text(
+                                t.id == "sat_kriya" && com.kriyabreathing.app.data.PremiumConfig.ENABLED -> Text(
                                     "First sit free", fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                                     color = KriyaColors.Ochre, maxLines = 1, softWrap = false
                                 )
@@ -401,8 +406,8 @@ fun BreatheScreen(
             ) { onPlan() }
         }
 
-        // ---- Premium temple-door strip ----
-        Card(
+        // ---- Premium temple-door strip (v0.7.1: hidden with Premium) ----
+        if (com.kriyabreathing.app.data.PremiumConfig.ENABLED) Card(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp).clickable { onPaywall() },
             colors = CardDefaults.cardColors(containerColor = KriyaColors.HeadingBrown),
             shape = RoundedCornerShape(Tokens.RadiusCard)
@@ -502,7 +507,7 @@ private fun TechniqueRow(t: Technique, onTechnique: (Technique) -> Unit, onPaywa
                     if (rowRatio != null) RatioPill(rowRatio, techniqueAccent(t))
                 }
                 Text(
-                    if (t.id == "sat_kriya" && !UiPrefs.satKriyaTasteUsed(context)) "${t.difficulty} · ${t.defaultMinutes} min · first sit free"
+                    if (t.id == "sat_kriya" && com.kriyabreathing.app.data.PremiumConfig.ENABLED && !UiPrefs.satKriyaTasteUsed(context)) "${t.difficulty} · ${t.defaultMinutes} min · first sit free"
                     else "${t.difficulty} · ${t.defaultMinutes} min",
                     fontSize = 12.sp, color = KriyaColors.SecondaryBrown
                 )

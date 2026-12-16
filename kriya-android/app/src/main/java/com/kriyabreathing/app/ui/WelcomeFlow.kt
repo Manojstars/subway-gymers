@@ -159,7 +159,10 @@ fun WelcomeFlowScreen(
                         Text("Continue without account", color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold)
                     }
                     Text(
-                        "An account is optional, always. It only helps Premium find you again on a new phone.",
+                        if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                            "An account is optional, always. It only helps Premium find you again on a new phone."
+                        else
+                            "An account is optional, always. Your practice is complete without one.",
                         fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
                         textAlign = TextAlign.Center
                     )
@@ -214,9 +217,14 @@ fun WelcomeFlowScreen(
                 WelcomeBody(
                     "You are welcome here. Your practice is free and complete, with no account " +
                         "and nothing stored beyond preferences on this phone.\n\n" +
-                        "Creating an account and Premium need a parent or guardian's consent " +
-                        "under India's DPDP Act, so those stay closed for now. When a guardian " +
-                        "is with you, they can help you set them up.\n\n" +
+                        (if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                            "Creating an account and Premium need a parent or guardian's consent " +
+                                "under India's DPDP Act, so those stay closed for now. When a guardian " +
+                                "is with you, they can help you set them up.\n\n"
+                        else
+                            "Creating an account needs a parent or guardian's consent " +
+                                "under India's DPDP Act, so that stays closed for now. When a guardian " +
+                                "is with you, they can help you set it up.\n\n") +
                         "Practise gently, and sit with a grown-up nearby for longer sessions."
                 )
                 Spacer(Modifier.height(20.dp))
@@ -345,6 +353,34 @@ fun SectionHeader(title: String, subtitle: String, profileName: String, onProfil
                 Text(subtitle, fontSize = 13.sp, color = KriyaColors.SecondaryBrown)
             }
         }
+        SessionSceneToggle()
         ProfileChip(profileName, onProfile)
+    }
+}
+
+/**
+ * Session-scene (dark temple / cream) toggle, top-right on the
+ * main sections and in the session top bar (v0.7.1, Manu:
+ * "The light theme mode you can put it in the top"). Controls
+ * the same [UiPrefs.sessionDark] preference the session reads.
+ */
+@Composable
+fun SessionSceneToggle() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var dark by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(UiPrefs.sessionDark(context))
+    }
+    androidx.compose.material3.IconButton(onClick = {
+        dark = !dark
+        UiPrefs.setSessionDark(context, dark)
+    }) {
+        androidx.compose.material3.Icon(
+            if (dark) KriyaIcons.Sun else KriyaIcons.Moon,
+            contentDescription = if (dark)
+                "Session scene: dark temple. Tap for the cream scene"
+            else
+                "Session scene: cream. Tap for the dark temple scene",
+            tint = KriyaColors.Ochre
+        )
     }
 }

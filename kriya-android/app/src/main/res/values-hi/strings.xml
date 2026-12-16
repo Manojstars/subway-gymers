@@ -195,4 +195,12 @@
     <string name="settings_kriyaba_toggle">क्रियाबा से बात करें</string>
     <string name="settings_kriyaba_body">क्रियाबा महावतार बाबाजी की शिक्षाओं से प्रेरित एक AI साथी हैं। चालू होने पर, आपके प्रश्न उत्तर रचने के लिए हमारे सर्वर पर भेजे जाते हैं, हमारी क्रिया लाइब्रेरी पर आधारित; आपके सत्र के बाद प्रश्न संग्रहीत नहीं किए जाते। बंद होने पर, क्रियाबा से बातचीत केवल इसी फ़ोन की लाइब्रेरी से उत्तर देती है, और आपके डिवाइस से कुछ बाहर नहीं जाता।</string>
     <string name="settings_kriyaba_processors">उत्तर हमारे प्रोसेसर के रूप में कार्य करने वाले AI प्रदाताओं की सहायता से रचे जाते हैं। विवरण के लिए गोपनीयता नीति देखें।</string>
+    <!-- v0.7.1 neutral copy while Premium is hidden -->
+    <string name="settings_language_note_neutral">परिवर्तन आपकी अगली बैठक से लागू होगा।</string>
+    <string name="settings_account_signed_out_neutral">कोई खाता नहीं — अभ्यास बिना खाते के पूरी तरह चलता है।</string>
+    <string name="settings_delete_all_confirm_neutral">आपकी डायरी, अभ्यास इतिहास, दिनचर्या, Learn प्रगति, सेटिंग्स और इस फोन पर संग्रहीत कोई भी Google साइन-इन प्रोफ़ाइल मिटा दी जाएगी। यह पूर्ववत नहीं किया जा सकता।</string>
+    <string name="account_benefits_neutral">साइन इन करने से इस फोन पर आपके अभ्यास की एक सौम्य पहचान रहती है और बाद के वैकल्पिक सिंक की तैयारी होती है। आपकी डायरी कभी अपलोड नहीं होती — वह इसी डिवाइस पर रहती है, साइन इन हों या न हों।</string>
+    <string name="account_identity_note_neutral">यह Google खाता केवल इस फोन पर साइन इन है। आपका अभ्यास डेटा इसी डिवाइस पर रहता है।</string>
+    <string name="account_delete_confirm_neutral">इस फोन पर आपका खाता और सारा स्थानीय डेटा — डायरी, अभ्यास इतिहास, दिनचर्या, Learn प्रगति और सेटिंग्स — मिटा दिया जाएगा। यह पूर्ववत नहीं किया जा सकता।</string>
+    <string name="kriyaba_unlimited_neutral">असीमित प्रश्न</string>
 </resources>

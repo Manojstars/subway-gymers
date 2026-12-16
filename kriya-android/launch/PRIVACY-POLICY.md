@@ -164,6 +164,11 @@ write to the grievance contact.
 
 ## Premium purchases
 
+**The current version of the app offers no purchases** — Premium
+is not available in it, nothing can be bought, and no purchase
+data is collected. This section applies only if a future version
+offers Premium again.
+
 Subscriptions and the Founding Lifetime purchase are processed by
 **Google Play**. We never see card/UPI/bank details. Play tells the
 app only that a purchase is active. Google Play is the only
@@ -238,8 +243,8 @@ material changes (e.g. any future off-device data flow) are described
 अभ्यास का इतिहास, सेटिंग्स और (यदि आप साइन इन करें तो) आपकी Google
 प्रोफ़ाइल केवल आपके फोन पर रहते हैं और हमें या किसी अन्य को नहीं
 भेजे जाते। डायरी फोन पर एन्क्रिप्ट की जाती है और क्लाउड बैकअप में
-शामिल नहीं होती। प्रीमियम खरीदारी Google Play द्वारा संभाली जाती
-है; हम आपके भुगतान विवरण नहीं देखते। आप अपनी डायरी कभी भी निर्यात
+शामिल नहीं होती। वर्तमान संस्करण में कोई खरीदारी उपलब्ध नहीं है —
+प्रीमियम इस संस्करण में नहीं है। आप अपनी डायरी कभी भी निर्यात
 कर सकते हैं या ऐप की सेटिंग्स से अपना खाता और सारा डेटा मिटा सकते
 हैं। वैकल्पिक AI साथी “Talk with Kriyaba” केवल आपकी स्पष्ट सहमति के
 बाद आपका प्रश्न हमारे सर्वर और AI सेवा प्रदाताओं को भेजता

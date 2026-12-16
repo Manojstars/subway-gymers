@@ -37,7 +37,10 @@ object PremiumAccess {
      * Play test purchases; see launch/REVIEWER-ACCESS.md).
      */
     fun isPremium(context: Context): Boolean =
-        EntitlementCache.read(context).isPremium || debugPreviewEnabled(context)
+        com.kriyabreathing.app.data.PremiumConfig.effectivePremium(
+            entitlementPremium = EntitlementCache.read(context).isPremium ||
+                debugPreviewEnabled(context)
+        )
 
     /** True only in debug builds with the preview flag set. */
     fun debugPreviewEnabled(context: Context): Boolean =
@@ -95,10 +98,11 @@ object PremiumAccess {
     }
 
     fun techniqueRequiresPremium(techniqueId: String, isPremium: Boolean): Boolean =
-        techniqueId !in FREE_TECHNIQUE_IDS && !isPremium
+        com.kriyabreathing.app.data.PremiumConfig.ENABLED &&
+            techniqueId !in FREE_TECHNIQUE_IDS && !isPremium
 
     fun featureRequiresPremium(feature: PremiumFeature, isPremium: Boolean): Boolean =
-        !isPremium
+        com.kriyabreathing.app.data.PremiumConfig.ENABLED && !isPremium
 
     // ------------------------------------------------- Sat Kriya taste
     // Judge 3: one free "first Sat Kriya" taste session so monthly-
@@ -110,7 +114,8 @@ object PremiumAccess {
 
     /** True when the one-time free Sat Kriya taste may be offered. */
     fun canUseSatKriyaTaste(context: Context): Boolean =
-        !isPremium(context) && !EntitlementCache.satKriyaTasteUsed(context)
+        com.kriyabreathing.app.data.PremiumConfig.ENABLED &&
+            !isPremium(context) && !EntitlementCache.satKriyaTasteUsed(context)
 
     /** Call when the taste session actually starts (not when offered). */
     fun markSatKriyaTasteUsed(context: Context) {

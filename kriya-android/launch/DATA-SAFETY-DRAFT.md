@@ -42,9 +42,9 @@ purchases disabled without parent/guardian consent (DPDP).
 | Practice log (sessions, minutes, 7-day view) | On-device DataStore (`kriya_prefs`) | Never |
 | Saved routines, Learn progress, preferences | On-device DataStore (`kriya_prefs`) | Never |
 | Presence/Sit Together reminder times | On-device DataStore + local alarms/WorkManager | Never |
-| Entitlement cache (premium flag, product id) | On-device SharedPreferences (`entitlement_cache`) | Never (v1) |
-| Purchase token (from Play) | Play Billing on-device; if ever cached, only as AES-256-GCM Keystore ciphertext (`TokenVault`) | Only to Google Play's own service |
-| Payment details (card/UPI) | Google Play only — the app never sees them | To Google, under Google's policy |
+| Entitlement cache (premium flag, product id) | On-device SharedPreferences (`entitlement_cache`) | Never (v1) — **N/A while Premium is hidden (v0.7.1, `PremiumConfig.ENABLED=false`): billing never connects, no purchase is possible, financial-data rows do not apply. Restore this row when the flag flips back.** |
+| Purchase token (from Play) | Play Billing on-device; if ever cached, only as AES-256-GCM Keystore ciphertext (`TokenVault`) | Only to Google Play's own service — **N/A while Premium is hidden (v0.7.1)** |
+| Payment details (card/UPI) | Google Play only — the app never sees them | To Google, under Google's policy — **N/A while Premium is hidden (v0.7.1)** |
 | Google account profile (sub, email, name, avatar URL) — only if user signs in | On-device DataStore (`kriya_account`) | Never (v1; sign-in itself is handled by Google Credential Manager) |
 | Kriyaba consent flag + daily free-question counter | On-device DataStore (`kriya_prefs`) | Never |
 | Talk with Kriyaba question text (typed, or recognised from voice by the device speech service) — only after explicit consent | Sent to our Kriyaba server; relevant question + knowledge-base passages forwarded to AI model providers via FreeLLMAPI for reply generation | Yes, only when the user asks with consent on; conversation context in server memory ≤2 h, transcripts not stored in a database |

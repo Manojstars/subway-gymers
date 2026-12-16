@@ -1,4 +1,31 @@
-# Build status — current: v0.7.0 (versionCode 10), 15 Dec 2026
+# Build status — current: v0.7.1 (versionCode 11), 16 Dec 2026
+
+**v0.7.1 — Premium hidden + session polish (Manu's decisions).**
+Premium hidden behind `PremiumConfig.ENABLED=false` (Manu
+2026-12-16: "Hide Premium until Play products are ready, then
+bring it back"): every gate open (techniques, talks, Learn
+stages, Hindi voice, unlimited Kriyaba questions), no purchase
+surface anywhere (paywall route unreachable, badges/Restore/
+upsell copy gone, billing inert — no Play connection), neutral
+account/settings/welcome copy; flip the one flag when Play
+products exist to restore v0.7.0 behaviour exactly. Session
+polish from Manu's Hong-Sau test: scene theme toggle moved to
+the top bar (and top-right on Breathe/Learn/Connect headers);
+sound/ambience panel exits cleanly (visible X, tap-outside,
+Back closes panel first, End hidden while open — session keeps
+running). Golden Babaji radiance: Manu's 1080×1350 artwork
+(art_kriyaba_golden, already bundled full-res) is now the
+session figure for front-facing techniques with breath-driven
+radiance emanating outward (inhale gathers at the heart, exhale
+rays/motes flow beyond the medallion; figure never painted
+over; reduced-motion static). Privacy policy now states the
+current version offers no purchases; Data Safety financial
+rows marked N/A while hidden. 171 unit tests green (19 new:
+PremiumConfig 10, RadianceLogic 5, SessionPanelLogic 4),
+lintRelease clean. Report:
+`your_files/kriya-breathing/V071-HIDE-PREMIUM-REPORT.md`.
+
+# Build status — previous: v0.7.0 (versionCode 10), 15 Dec 2026
 
 **v0.7.0 — Learn roadmap + dual voice + voice-first Kriyaba.**
 Learn is now a Duolingo-style winding path (nodes: lessons,

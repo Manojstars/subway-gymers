@@ -181,7 +181,10 @@ fun SettingsScreen(
             }
             if (editBand == com.kriyabreathing.app.data.AgeBand.UNDER_18) {
                 Text(
-                    "Under 18: account and Premium stay closed without a parent or guardian's consent. Free practice is complete.",
+                    if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                        "Under 18: account and Premium stay closed without a parent or guardian's consent. Free practice is complete."
+                    else
+                        "Under 18: an account stays closed without a parent or guardian's consent. Your practice is complete.",
                     fontSize = 12.sp, color = KriyaColors.Ochre, modifier = Modifier.padding(top = 6.dp)
                 )
             }
@@ -226,7 +229,9 @@ fun SettingsScreen(
             Text(
                 if (accountName != null)
                     stringResource(R.string.account_signed_in_as) + " " + accountName
-                else stringResource(R.string.settings_account_signed_out),
+                else if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                    stringResource(R.string.settings_account_signed_out)
+                else stringResource(R.string.settings_account_signed_out_neutral),
                 fontSize = 14.sp, lineHeight = 20.sp, color = KriyaColors.BodyBrown
             )
             TextButton(
@@ -241,6 +246,8 @@ fun SettingsScreen(
         }
 
         // ------------------------------------------------------ Premium
+        // v0.7.1: hidden entirely while Premium is not offered.
+        if (com.kriyabreathing.app.data.PremiumConfig.ENABLED) {
         SectionTitle(stringResource(R.string.settings_premium))
         SettingsCard {
             Text(
@@ -284,6 +291,7 @@ fun SettingsScreen(
                 }
             }
         }
+        } // end Premium section (hidden while PremiumConfig.ENABLED=false)
 
         // ------------------------------------------------------ Practice
         SectionTitle(stringResource(R.string.settings_practice))
@@ -332,7 +340,11 @@ fun SettingsScreen(
                 ) { onSetLanguage("hi") }
             }
             Text(
-                stringResource(R.string.settings_language_note),
+                stringResource(
+                    if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                        R.string.settings_language_note
+                    else R.string.settings_language_note_neutral
+                ),
                 fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
                 modifier = Modifier.padding(top = 6.dp)
             )
@@ -435,7 +447,7 @@ fun SettingsScreen(
             )
         }
 
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG && com.kriyabreathing.app.data.PremiumConfig.ENABLED) {
             SectionTitle("Developer (debug build only)")
             SettingsCard {
                 ToggleRow(
@@ -509,7 +521,11 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmDeleteAll = false },
             title = { Text(stringResource(R.string.settings_delete_all)) },
-            text = { Text(stringResource(R.string.settings_delete_all_confirm)) },
+            text = { Text(stringResource(
+                if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                    R.string.settings_delete_all_confirm
+                else R.string.settings_delete_all_confirm_neutral
+            )) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDeleteAll = false

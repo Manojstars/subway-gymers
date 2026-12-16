@@ -205,7 +205,8 @@ object LearnPath {
         completedLessons: Set<String>,
         completedNodes: Set<String>,
         heardKriyaTalks: Set<String>,
-        isPremium: Boolean
+        isPremium: Boolean,
+        premiumEnabled: Boolean = PremiumConfig.ENABLED
     ): List<PathNodeState> {
         var currentAssigned = false
         return nodes.map { node ->
@@ -213,7 +214,11 @@ object LearnPath {
                 node.isDoorway -> PathNodeState.CURRENT
                 isCompleted(node, completedLessons, completedNodes, heardKriyaTalks) ->
                     PathNodeState.COMPLETED
-                node.premiumGated && !isPremium -> PathNodeState.PREMIUM
+                PremiumConfig.pathNodePaywalled(
+                    enabled = premiumEnabled,
+                    entitlementPremium = isPremium,
+                    premiumGated = node.premiumGated
+                ) -> PathNodeState.PREMIUM
                 !currentAssigned -> {
                     currentAssigned = true
                     PathNodeState.CURRENT

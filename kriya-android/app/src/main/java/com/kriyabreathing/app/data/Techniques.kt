@@ -98,9 +98,24 @@ data class InfoEntry(
  * entitlement check in this one place; nothing else needs restructuring.
  */
 object PremiumGate {
-    @Volatile var premiumUnlocked: Boolean = false
+    /**
+     * Real Play entitlement, written by the billing slice
+     * (PremiumAccess). Read through [premiumUnlocked], which
+     * applies [PremiumConfig]: while Premium is hidden
+     * (v0.7.1) every gate reads open.
+     */
+    @Volatile private var entitlementPremium: Boolean = false
+
+    var premiumUnlocked: Boolean
+        get() = PremiumConfig.effectivePremium(entitlementPremium = entitlementPremium)
+        set(value) { entitlementPremium = value }
+
     val freeIds = setOf("eight_stroke", "sitali", "hong_sau")
-    fun isLocked(t: Technique): Boolean = t.id !in freeIds && !premiumUnlocked
+    fun isLocked(t: Technique): Boolean = PremiumConfig.isTechniqueLocked(
+        entitlementPremium = entitlementPremium,
+        techniqueId = t.id,
+        freeIds = freeIds
+    )
 }
 
 object Techniques {

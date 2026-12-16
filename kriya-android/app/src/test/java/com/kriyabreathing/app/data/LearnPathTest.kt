@@ -17,8 +17,11 @@ class LearnPathTest {
         lessons: Set<String> = emptySet(),
         pathNodes: Set<String> = emptySet(),
         heard: Set<String> = emptySet(),
-        premium: Boolean = false
-    ) = LearnPath.states(nodes, lessons, pathNodes, heard, premium)
+        premium: Boolean = false,
+        // v0.7.1: premium-state assertions run with Premium enabled;
+        // the shipped build hides Premium (see PremiumConfigTest).
+        premiumEnabled: Boolean = true
+    ) = LearnPath.states(nodes, lessons, pathNodes, heard, premium, premiumEnabled)
 
     @Test
     fun `path weaves lessons, practices, talks and kriya talk nodes`() {

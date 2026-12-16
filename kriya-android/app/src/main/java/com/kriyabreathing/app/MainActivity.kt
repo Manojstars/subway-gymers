@@ -244,7 +244,13 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     }
 
     // Billing (monetization slice): real entitlement drives PremiumGate.
-    val billingManager = remember { runCatching { BillingManager(context) }.getOrNull() }
+    // v0.7.1: while Premium is hidden (PremiumConfig.ENABLED=false)
+    // billing stays inert — no Play connection is ever attempted.
+    val billingManager = remember {
+        if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+            runCatching { BillingManager(context) }.getOrNull()
+        else null
+    }
     LaunchedEffect(billingManager) {
         billingManager?.let {
             PremiumAccess.bind(it.entitlement, scope)
@@ -816,13 +822,19 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                 }
 
                 is Screen.Paywall -> {
-                    BackHandler { screen = Screen.Breathe }
-                    PaywallV020Screen(
-                        onBack = { screen = Screen.Breathe },
-                        billingManager = billingManager,
-                        onPremiumUnlocked = { screen = Screen.Breathe },
-                        under18Restricted = under18Restricted
-                    )
+                    // v0.7.1: unreachable while Premium is hidden —
+                    // any stale navigation lands back on Breathe.
+                    if (!com.kriyabreathing.app.data.PremiumConfig.ENABLED) {
+                        LaunchedEffect(Unit) { screen = Screen.Breathe }
+                    } else {
+                        BackHandler { screen = Screen.Breathe }
+                        PaywallV020Screen(
+                            onBack = { screen = Screen.Breathe },
+                            billingManager = billingManager,
+                            onPremiumUnlocked = { screen = Screen.Breathe },
+                            under18Restricted = under18Restricted
+                        )
+                    }
                 }
 
                 is Screen.Complete -> {
