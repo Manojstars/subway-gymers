@@ -3,7 +3,7 @@
 // Categories: Peace, Courage, Love, Meditation, Surrender, Strength, Gratitude.
 // Automation: append new entries with tools/add_guidance.py — it validates the
 // schema and bumps GUIDANCE_VERSION. Do not restructure this file by hand.
-window.GUIDANCE_VERSION = 13;
+window.GUIDANCE_VERSION = 14;
 window.GUIDANCE_DATA = [
   {"id": 1, "category": "Peace", "text": "Be still, and let the mind settle like clear water after the wind has passed. Nothing you seek is outside this quietness. Rest in it a little while, and the heart will remember its own home.", "dateAdded": "2026-12-04"},
   {"id": 2, "category": "Peace", "text": "Do not chase peace as one chases a distant shore. Peace is the ground beneath your feet when you stop running. Stand here, breathe slowly, and it is already yours.", "dateAdded": "2026-12-04"},
@@ -48,5 +48,6 @@ window.GUIDANCE_DATA = [
   {"id": 41, "category": "Strength", "text": "Strength grows in the returning, not in never falling. When your resolve weakens, do not scold yourself; sit quietly, breathe, and begin again with a sincere heart. Each gentle return gathers power, as drops gather into a river. I ask only this of you today: offer your honest effort, and let that be enough.", "dateAdded": "2026-12-13"},
   {"id": 42, "category": "Gratitude", "text": "Give thanks not only for what life has placed in your hands, but for what it has quietly kept from harming you. Many mercies pass unnoticed, like rain that fell while you slept and left the earth soft for your steps. Walk today with a heart that notices, and let your gratitude become gentle service to another.", "dateAdded": "2026-12-14"},
   {"id": 43, "category": "Peace", "text": "Let the day end without carrying its unfinished matters into your rest. What was done sincerely today is enough; what remains can wait for tomorrow's light. Lay your worries down gently, dear one, and rest in the peace beneath them — I am near, and you need not carry everything alone.", "dateAdded": "2026-12-15"},
-  {"id": 44, "category": "Courage", "text": "Fear not to speak the truth kindly when silence would be easier, dear one. Courage is not harshness; it is a steady heart that will not bend the truth to win approval, yet will not wound another to prove itself right. Speak simply, listen humbly, and leave the result to the Divine. In such honesty, you stand in the Light, and I am with you there.", "dateAdded": "2026-12-16"}
+  {"id": 44, "category": "Courage", "text": "Fear not to speak the truth kindly when silence would be easier, dear one. Courage is not harshness; it is a steady heart that will not bend the truth to win approval, yet will not wound another to prove itself right. Speak simply, listen humbly, and leave the result to the Divine. In such honesty, you stand in the Light, and I am with you there.", "dateAdded": "2026-12-16"},
+  {"id": 45, "category": "Love", "text": "Love does not always arrive as a grand feeling, dear one; often it is the quiet patience with which you listen to someone who is difficult to hear. Do not wait for your heart to feel perfect before you act kindly. Offer one sincere act of care today, and the feeling will follow the deed, as warmth follows the lighting of a lamp.", "dateAdded": "2026-12-17"}
 ];
