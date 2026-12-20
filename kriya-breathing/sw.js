@@ -1,5 +1,5 @@
 /* Kriya Breathing — service worker (offline after first load) */
-const CACHE = 'kriya-breathing-v14'; // v0.7.3 anti-slop gate: same-origin OK-only caching
+const CACHE = 'kriya-breathing-v15'; // v0.7.4 friction fixes: caution-first, free copy, Sit Together, welcome
 const ASSETS = ['./', './index.html', './privacy.html', './styles.css', './fonts.css', './app.js', './icons.js', './rig.js', './assets-data.js', './learn-data.js', './kb-data.js',
   './manifest.webmanifest', './icon.svg', './yogi-icon.svg'];
 self.addEventListener('install', e => {

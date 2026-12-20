@@ -46,7 +46,7 @@
     <p><strong>Effective date:</strong> 20 December 2026</p>
     <p><strong>App:</strong> Kriya Breathing (com.kriyabreathing.app)</p>
     <p><strong>Developer:</strong> Kriya Breathing (independent developer)</p>
-    <p><strong>Contact:</strong> via the app's Play Store listing once published</p>
+    <p><strong>Support &amp; grievance contact:</strong> Manoj Ramamurthy — <a href="mailto:krishnaformanu@gmail.com">krishnaformanu@gmail.com</a></p>
   </div>
 
   <h2>The short version</h2>
@@ -65,23 +65,24 @@
       The diary is excluded from Android cloud backup and encrypted at rest on the device.</li>
     <li><strong>Your practice log</strong> — sittings and minutes behind the 7-day view.</li>
     <li><strong>Saved routines, Learn progress, and settings</strong> (voice, sound, reminder times).</li>
-    <li><strong>Your Premium status</strong> — a small on-device record of whether Premium
-      is active, so the app works offline.</li>
+    <li><strong>Local preferences</strong> — including a small on-device flag recording
+      that you have seen the “everything is free right now” notice. Premium is not
+      on sale yet, so there is no Premium status to store today.</li>
   </ul>
   <p>Deleting this data is always in your hands: clear the app's data in Android Settings,
   or uninstall the app. Because we never receive it, there is nothing for us to delete on a
   server — and nothing for anyone to leak.</p>
 
   <h2>Premium purchases</h2>
-  <p>Subscriptions and the Founding Lifetime purchase are processed by <strong>Google Play</strong>.
-  We never see your card, UPI, or bank details. Google Play tells the app only that a purchase
-  is active, so Premium can unlock; that status is cached on your device as described above.
-  Google's handling of payment data is covered by Google's own privacy policy. You can manage
-  or cancel subscriptions anytime in the Play Store under <em>Payments &amp; subscriptions</em>.</p>
-  <p>If a future version validates purchases against our server, this section will be updated
-  before that version ships, and the app's Play Data Safety declaration will change with it.
-  Purchase tokens would be used only to confirm Premium status — never sold, never shared
-  for advertising.</p>
+  <p><strong>Premium is not on sale yet, and everything in Kriya Breathing is free
+  right now.</strong> No subscription or lifetime purchase is offered, processed, or
+  charged today, on the web or in the Android app.</p>
+  <p>If Premium opens in a future version, purchases would be processed by
+  <strong>Google Play</strong> — we would never see your card, UPI, or bank details —
+  and this section and the app's Play Data Safety declaration will be updated
+  <strong>before</strong> that version ships. Any purchase token would be used only to
+  confirm Premium status — never sold, never shared for advertising. Until then,
+  there is nothing to buy and nothing to cancel.</p>
 
   <h2>Optional Google account</h2>
   <p>You may optionally sign in with Google. Sign-in exists for one purpose: to give
@@ -95,6 +96,16 @@
   <p>Google's sign-in is provided by Google; Google's handling of your Google account
   is covered by Google's own privacy policy. You can sign out anytime in the app
   (Settings → Account), which removes the account from the device.</p>
+  <p><strong>On the web, Google Identity Services loads on every page load</strong>
+  (a script from <em>accounts.google.com</em>), even if you never sign in, so the
+  optional sign-in button is ready. That means Google receives the usual web-request
+  information (such as your IP address and browser details) and may set cookies under
+  Google's own privacy policy. If you do sign in on the web, the profile stored
+  <strong>only in your browser</strong> (localStorage, mirrored in IndexedDB) is: your
+  Google name, email address, profile-picture address, Google account ID, and the
+  sign-in time. Your welcome profile — the name Kriyaba greets you by, your age band
+  (never a birth date), and your intention — is likewise stored only in your browser.
+  Nothing is uploaded to us; we run no account server today.</p>
 
   <h2>Deleting your account and data</h2>
   <p>You can delete your account and all of your data at any time, without contacting us:</p>
@@ -104,14 +115,16 @@
       routines, Learn progress, settings) from the device immediately.</li>
     <li><strong>On the web:</strong> Your journey → Account → “Delete account &amp; all
       my data” does the same in your browser.</li>
-    <li><strong>By request:</strong> if you cannot use the app, contact us through the
-      app's Play Store listing and we will guide you; because account data lives only
-      on your device, uninstalling the app or clearing its data also removes it.</li>
+    <li><strong>By request:</strong> if you cannot use the app, email
+      <a href="mailto:krishnaformanu@gmail.com">krishnaformanu@gmail.com</a> and we will
+      guide you; because account data lives only on your device, uninstalling the app
+      or clearing its data also removes it.</li>
   </ul>
-  <p>Premium subscriptions are managed by <strong>Google Play</strong>, not by this app:
-  deleting your account here does not cancel a Play subscription. Cancel anytime in
-  Google Play under <em>Payments &amp; subscriptions</em>. Deletion takes effect
-  immediately; we retain no server-side copy of your account or practice data.</p>
+  <p>Premium is not on sale yet, so there is no subscription to cancel today. If
+  Premium opens later through Google Play, deleting your account here would not cancel
+  a Play subscription — that would be managed in Google Play under
+  <em>Payments &amp; subscriptions</em>. Deletion takes effect immediately; we retain
+  no server-side copy of your account or practice data.</p>
 
   <h2>Notifications</h2>
   <p>Presence reminders and Sit Together reminders are scheduled <strong>locally on your
@@ -148,7 +161,7 @@
   <strong>before</strong> they take effect.</p>
 
   <h2>Contact</h2>
-  <p>Questions about privacy: via the app's Play Store listing once published.</p>
+  <p>Questions about privacy: <a href="mailto:krishnaformanu@gmail.com">krishnaformanu@gmail.com</a> — we read every message. Grievance contact: Manoj Ramamurthy, same address.</p>
 
   
   <h2>The web app (this site)</h2>
@@ -158,6 +171,8 @@
         <li><strong>Reminders</strong> (presence, Sit Together, tomorrow-arm) use your browser's local Notification permission, best-effort while the app is open or installed. No push service or device token is used.</li>
     <li><strong>Voice guidance</strong> uses your device's built-in speech synthesis. No audio is recorded or sent anywhere.</li>
     <li><strong>Sharing</strong> uses your device's share sheet or a downloaded image you choose to send. The app sends nothing on your behalf.</li>
+    <li><strong>Google Identity Services</strong> loads from <em>accounts.google.com</em> on every page load for the optional sign-in button (see “Optional Google account” above for exactly what is stored locally if you sign in). Apart from that Google script, the web app makes no third-party requests.</li>
+    <li><strong>Talk with Kriyaba (AI chat) is not part of the web app.</strong> Nothing you type here is sent to an AI provider; the web app has no chat and no account server.</li>
   </ul>
   <p>Because the web app holds no server-side data about you, there is nothing for us to delete on a server — and nothing for anyone to leak.</p>
 

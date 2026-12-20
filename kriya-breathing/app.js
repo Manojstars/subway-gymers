@@ -948,7 +948,11 @@ function openDetail(id){
   $('#detail-eyebrow').textContent = ({kundalini:'KUNDALINI KRIYAS',yogananda:'THE YOGANANDA PATH',satyananda:'BIHAR SCHOOL KRIYAS',classical:'CLASSICAL BREATHS'})[t.section] || 'KRIYA BREATHING';
   const img = $('#detail-img'); img.src = ART[t.art] || ART.neutral; img.style.objectPosition = t.heroPos || 'center 20%';
   $('#detail-chips').innerHTML =
-    `<span class="chip">${t.difficulty}</span><span class="chip">${t.meta}</span><span class="chip plain">${esc(techCategoryLabel(t))}</span><span class="chip plain">${({kundalini:'Kundalini Kriyas',yogananda:'The Yogananda Path',satyananda:'Bihar School',classical:'Classical',lahiri:'Lahiri Tradition'})[t.section]||''}</span>${isUnder18() ? '' : (isPremiumTech(t)? '<span class="chip">Premium</span>' : '<span class="chip plain">Free</span>')}`;
+    `<span class="chip">${t.difficulty}</span><span class="chip">${t.meta}</span><span class="chip plain">${esc(techCategoryLabel(t))}</span><span class="chip plain">${({kundalini:'Kundalini Kriyas',yogananda:'The Yogananda Path',satyananda:'Bihar School',classical:'Classical',lahiri:'Lahiri Tradition'})[t.section]||''}</span>`;
+  // Access copy sits AFTER the caution box in the DOM (safety first, always).
+  $('#detail-access').textContent = isPremiumTech(t)
+    ? 'Free right now — Premium is not on sale yet, so this practice is open to everyone, with nothing to pay.'
+    : 'Free — this is one of the core free practices, and everything here is free right now.';
   $('#detail-purpose').textContent = t.purpose;
   $('#detail-pattern').textContent = t.pattern;
   $('#detail-caution').innerHTML = '<strong>Take care —</strong> ' + t.caution;
@@ -1065,8 +1069,10 @@ function effectiveOpts(t, opts){
 }
 $('#detail-start').addEventListener('click',()=>{
   const t = currentTech; if(!t) return;
-  const go = ()=>{ if(t.cautionGate && !store.get('caution-'+t.id, false)){ openCaution(t); return; } startSession(t, effectiveOpts(t, currentOpts)); };
-  premiumGate(t, go);
+  const go = ()=>premiumGate(t, ()=>startSession(t, effectiveOpts(t, currentOpts)));
+  // Safety caution first — before any free/premium gating message.
+  if(t.cautionGate && !store.get('caution-'+t.id, false)){ openCaution(t, go); return; }
+  go();
 });
 
 /* ---------------- Info pages ---------------- */
@@ -1081,9 +1087,9 @@ function openInfo(id){
 }
 
 /* ---------------- Caution gate ---------------- */
-let cautionTech = null;
-function openCaution(t){
-  cautionTech = t;
+let cautionTech = null, cautionThen = null;
+function openCaution(t, then){
+  cautionTech = t; cautionThen = then || null;
   $('#caution-title').textContent = t.cautionGate.title;
   $('#caution-text').textContent = t.cautionGate.text;
   $('#caution-alt').classList.toggle('hidden', t.id!=='breathoffire');
@@ -1092,11 +1098,14 @@ function openCaution(t){
 $('#caution-ok').addEventListener('click',()=>{
   if(cautionTech) store.set('caution-'+cautionTech.id, true);
   $('#caution-modal').classList.add('hidden');
-  if(ROUTINE.pendingCaution){ ROUTINE.pendingCaution=false; startRoutineSegment(); return; }
+  if(ROUTINE.pendingCaution){ ROUTINE.pendingCaution=false; cautionThen=null; startRoutineSegment(); return; }
+  const then = cautionThen; cautionThen = null;
+  if(then){ then(); return; }
   if(cautionTech) startSession(cautionTech, effectiveOpts(cautionTech, currentOpts));
 });
-$('#caution-cancel').addEventListener('click',()=>{ $('#caution-modal').classList.add('hidden'); if(ROUTINE.pendingCaution){ ROUTINE.pendingCaution=false; cancelRoutine(); show('routines'); } });
+$('#caution-cancel').addEventListener('click',()=>{ cautionThen=null; $('#caution-modal').classList.add('hidden'); if(ROUTINE.pendingCaution){ ROUTINE.pendingCaution=false; cancelRoutine(); show('routines'); } });
 $('#caution-alt').addEventListener('click',()=>{
+  cautionThen = null;
   if(cautionTech) store.set('caution-'+cautionTech.id, true);
   $('#caution-modal').classList.add('hidden');
   ROUTINE.pendingCaution=false; cancelRoutine();
@@ -2253,8 +2262,12 @@ function genericFactory(tech){
 }
 for(const t of TECHNIQUES){ if(t.engine && !FACTORIES[t.id]) FACTORIES[t.id] = genericFactory(t); }
 
-/* ================= Premium (soft, honest pre-launch) ================= */
-const FREE_TECHS = new Set(['eightstroke','sitali','hongsau','longdeep']);
+/* ================= Premium (hidden: everything is free right now) =================
+   ONE free list everywhere (matches Android PremiumGate.freeIds:
+   8 Stroke, Sitali, Hong-Sau). Premium is not on sale yet, so no gate
+   interrupts practice — the paywall page only explains that honestly. */
+const FREE_TECH_IDS = ['eightstroke','sitali','hongsau'];
+const FREE_TECHS = new Set(FREE_TECH_IDS);
 function isPremiumTech(t){ return !!t && !FREE_TECHS.has(t.id) && t.id!=='ldb'; }
 let paywallReturn = null;
 let paywallFrom = 'home';
@@ -2266,16 +2279,9 @@ function openPaywall(reason, onContinue){
   show('paywall');
 }
 function premiumGate(t, proceed){
-  if(isUnder18()){ funnel('premium_skipped_under18'); proceed(); return; } // no purchase CTAs for under-18; free practice unaffected
-  if(!isPremiumTech(t)){ proceed(); return; }
-  if(t.id==='satkriya' && !store.get('satkriya-taste-used', false)){
-    store.set('satkriya-taste-used', true);
-    funnel('satkriya_free_taste');
-    proceed();
-    return;
-  }
-  if(store.get('premium-web-continue', false)){ proceed(); return; }
-  openPaywall('tech', proceed);
+  // Premium hidden / not on sale: every practice is free right now.
+  // No paywall theatre between the caution and the sitting.
+  proceed();
 }
 
 /* ================= Sit in Silence ================= */
@@ -2661,7 +2667,7 @@ function renderLearn(){
     wrap.innerHTML = `<div class="learn-stage-head"><h2>${esc(stage.title||('Stage '+(si+1)))}</h2></div>${stage.subtitle? `<p style="font-size:13px;line-height:1.6;color:var(--brown-soft);margin-bottom:6px">${esc(stage.subtitle)}</p>`:''}`;
     if(premium){
       const n = document.createElement('p'); n.className='premium-note';
-      n.textContent = 'Premium depth — Stage 1 and your daily sitting stay free. On the web during pre-launch, lessons open with a preview; Premium activates with the Play launch.';
+      n.textContent = 'Free right now — Premium is not on sale yet, so every stage is open. Stage 1 and your daily sitting stay free forever.';
       wrap.appendChild(n);
     } else if(stagePremium && isUnder18()){
       const n = document.createElement('p'); n.className='premium-note';
@@ -2670,10 +2676,10 @@ function renderLearn(){
     }
     for(const l of (stage.lessons||[])){
       const row = document.createElement('button'); row.className='tech-row';
-      row.innerHTML = `<span class="tech-medal${premium && !l.closedDoor?' info':''}">${icon(premium && !l.closedDoor?'lock':'lotus')}</span>
+      row.innerHTML = `<span class="tech-medal">${icon('lotus')}</span>
         <span class="tech-main"><span class="tech-name">${esc(l.title||'Lesson')}</span><br><span class="tech-tag">${esc(l.subtitle||l.tag||'Read · Listen · Practise · Reflect')}</span></span>
-        <span class="tech-meta">${l.closedDoor?'Info →':(premium?'Preview':'Open →')}</span>`;
-      row.addEventListener('click',()=>openLesson(l, premium && !l.closedDoor));
+        <span class="tech-meta">${l.closedDoor?'Info →':'Open →'}</span>`;
+      row.addEventListener('click',()=>openLesson(l, false));
       wrap.appendChild(row);
     }
     host.appendChild(wrap);
@@ -2704,8 +2710,7 @@ function openLesson(l, premium){
     ${l.minutes? `<p style="color:var(--ochre);font-size:12.5px;font-weight:600">About ${l.minutes} minutes · Read · Listen · Practise · Reflect</p>`:''}
     ${l.subtitle? `<p style="color:var(--brown-soft);font-size:13.5px">${esc(l.subtitle)}</p>`:''}
     <h3>Read</h3>
-    <div class="lesson-body${premium && !store.get('premium-web-continue',false) ? ' preview-fade':''}">${paras.length? paras.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Reading text is not yet written.</p>'}</div>
-    ${premium && !store.get('premium-web-continue',false) ? '<button class="btn-gold" id="lesson-unlock" style="margin-top:12px">Continue reading</button>' : ''}
+    <div class="lesson-body">${paras.length? paras.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Reading text is not yet written.</p>'}</div>
     <div class="lesson-actions">
       <button class="btn-gold small" id="lesson-listen">Listen</button>
       <button class="btn-ghost small" id="lesson-stop">Stop</button>
@@ -2755,8 +2760,6 @@ function openLesson(l, premium){
       pz.appendChild(tb);
     }
   }
-  const unlockBtn = host.querySelector('#lesson-unlock');
-  if(unlockBtn) unlockBtn.addEventListener('click',()=>openPaywall('stage2', ()=>openLesson(l, false)));
   host.querySelector('#lesson-listen').addEventListener('click',()=>{
     if(getLang()==='hi'){
       const hiT = l.listenHi || (KB() && KB().lessonHi && KB().lessonHi[l.id]) || readText;
@@ -2827,7 +2830,6 @@ const SILENCE_THEMES = [
   { id:'expansion', name:'Expansion', minutes:20, line:'Let awareness widen, as if the sky itself were breathing with you.', desc:'A longer sit — awareness widening beyond the body.' },
   { id:'healing',   name:'Healing',   minutes:30, line:'Breathe gently. Let kindness flow to every part of you that needs it.', desc:'A deep, kind sit — rest and restoration.' }
 ];
-const FREE_TECH_IDS = ['eightstroke','sitali','hongsau']; // free in the Android app; everything is playable here on the web
 const libState = { cat:'all', dur:'all', q:'' };
 const LIB_DURATIONS = [
   { id:'all',   label:'All durations' },
@@ -2959,7 +2961,7 @@ function libCard(e){
   const card = document.createElement('div'); card.className='lib-card';
   const chips = [`<span class="chip">${esc(e.meta || (e.minutes + ' min'))}</span>`,
     `<span class="chip plain">${esc(libCategoryLabel(e.category))}</span>`];
-  if(e.premium && !isUnder18()) chips.push('<span class="chip">Premium in the Android app</span>');
+  if(e.premium && !isUnder18()) chips.push('<span class="chip plain">Free right now</span>');
   if(e.tag) chips.push(`<span class="chip plain">${esc(e.tag)}</span>`);
   card.innerHTML = `<div class="lib-head">
       <span class="tech-medal">${icon(e.icon || 'lotus')}</span>
@@ -3162,7 +3164,7 @@ function renderTogether(){
   if(SIT_ROOM_URL){
     note.textContent = 'Our live room opens 5 minutes before each sit, and stays open until the closing bell.';
   } else {
-    note.textContent = 'Our live room opens with our first hosted sit. Until then, we sit together in shared silence at the same hour.';
+    note.textContent = 'There is no live room yet — it opens with our first hosted sit. Until then, we sit together in shared silence at the same hour, opened and closed by the bell here.';
   }
   $('#together-room-status').textContent = '';
   const on = !!store.get('together-reminder', false);
@@ -3202,17 +3204,17 @@ function tickTogether(){
     $('#together-next-ist').textContent = fmtIST(sit.start);
     $('#together-next-local').textContent = fmtLocal(sit.start) + ' your time';
     $('#together-countdown').textContent = fmtCountdown(sit.start - now);
-    $('#together-state').textContent = 'Our next shared silence. The gathering opens 5 minutes before the hour.';
-    sitBtn.disabled = true;
-    sitBtn.textContent = 'Sit together now';
-    $('#together-sit-hint').textContent = 'Opens 5 minutes before — ' + fmtLocalTime(sit.start - 5*60000) + ' your time.';
+    $('#together-state').textContent = 'Our next shared silence is ' + fmtIST(sit.start) + ' (' + fmtLocal(sit.start) + ' your time). The gathering opens 5 minutes before the hour.';
+    sitBtn.disabled = false;
+    sitBtn.textContent = store.get('together-reminder', false) ? 'Reminder on — see you at the sit' : 'Remind me 10 minutes before';
+    $('#together-sit-hint').textContent = 'Sitting opens 5 minutes before — ' + fmtLocalTime(sit.start - 5*60000) + ' your time. Until then, set a reminder or simply return at the hour.';
   }
   if(SIT_ROOM_URL){
     joinBtn.disabled = !st.current;
     joinBtn.textContent = st.current ? 'Join live room' : 'Join live room — opens 5 minutes before';
   } else {
-    joinBtn.disabled = false;
-    joinBtn.textContent = 'Join live room';
+    joinBtn.disabled = true;
+    joinBtn.textContent = 'Live room not open yet';
   }
   if(TOG.gathering && TOG.sit){
     if(now >= TOG.sit.start){ beginTogetherSit(TOG.sit); return; }
@@ -3244,7 +3246,16 @@ function beginTogetherSit(sit){
 }
 $('#together-sit-now').addEventListener('click',()=>{
   const st = sitState(Date.now());
-  if(!st.current) return;
+  if(!st.current){
+    // Off-hours primary action: turn the reminder on (next-sit info above).
+    const box = $('#together-reminder-on');
+    if(!store.get('together-reminder', false)){ box.checked = true; box.dispatchEvent(new Event('change')); }
+    $('#together-sit-hint').textContent = st.next
+      ? 'Reminder on. Next sit: ' + fmtIST(st.next.start) + ' · ' + fmtLocal(st.next.start) + ' your time.'
+      : 'Reminder on.';
+    tickTogether();
+    return;
+  }
   audio();
   if(Date.now() < st.current.start) startGathering(st.current);
   else beginTogetherSit(st.current);
@@ -3258,7 +3269,7 @@ $('#together-join').addEventListener('click',()=>{
     else status.textContent = 'The live room opens 5 minutes before each sit. Until then, rest here — the gathering is near.';
     return;
   }
-  status.textContent = 'Our live room opens with our first hosted sit. Until then, we sit together in shared silence at the same hour — the shared silence above works today, with the same bell for everyone.';
+  status.textContent = 'There is no live room yet. We sit together in shared silence at the same hour — the shared silence above works today, with the same bell for everyone.';
   chime();
 });
 $('#together-reminder-on').addEventListener('change', e=>{
@@ -3698,14 +3709,27 @@ function renderWelcome(){
       <p>${WF.migration
         ? 'A few gentle questions, so Kriyaba can greet you properly and order your practice around what brings you here. Your sittings, diary and settings stay exactly as they are.'
         : 'Ancient breath, guided gently. A few gentle questions first, so Kriyaba can greet you properly — then we sit.'}</p>
-      <p style="margin-top:10px">Your practice is <strong>fully free either way</strong> — every free technique, Sit in Silence, Sit Together, Learn Stage 1 and your diary. An account is optional and only gives Premium a restore identity later.</p>
+      <p style="margin-top:10px">Your practice is <strong>fully free either way</strong> — everything is free right now: every technique, Sit in Silence, Sit Together, Learn and your diary. Premium is not on sale yet. An account is optional and only gives Premium a restore identity later.</p>
+      <div class="opt-row" style="justify-content:center;margin-top:12px" role="group" aria-label="Language / भाषा">
+        <button class="opt-btn${getLang()==='en'?' sel':''}" id="wf-lang-en">English</button>
+        <button class="opt-btn${getLang()==='hi'?' sel':''}" id="wf-lang-hi">हिन्दी</button>
+      </div>
+      <p class="wf-note" style="text-align:center">हिन्दी चुनें तो मार्गदर्शन की आवाज़ हिन्दी में होगी। · Choose हिन्दी for Hindi voice guidance.</p>
       ${signedIn
         ? `<p style="margin-top:14px">Signed in as <strong>${esc(acct.name)}</strong> · ${esc(acct.email)}</p>
            <button class="btn-gold" id="wf-next">Continue</button>`
         : `<div class="wf-google-host" id="wf-google"></div>
            <button class="btn-gold" id="wf-next">Continue without account</button>`}
+      <button class="btn-ghost" id="wf-breathe-first">Breathe first — tell Kriyaba later</button>
       <div class="onboard-dots">${wfDots()}</div>`;
     if(!signedIn) mountGoogleButton(host.querySelector('#wf-google'));
+    host.querySelector('#wf-lang-en').addEventListener('click',()=>{ setLang('en'); renderWelcome(); });
+    host.querySelector('#wf-lang-hi').addEventListener('click',()=>{ setLang('hi'); renderWelcome(); });
+    host.querySelector('#wf-breathe-first').addEventListener('click',()=>{
+      funnel('welcome_breathe_first');
+      if(!WF.ageBand) WF.ageBand = 'unspecified';
+      finishWelcome();
+    });
     host.querySelector('#wf-next').addEventListener('click',()=>{ WF.step=1; renderWelcome(); });
   } else if(WF.step===1){
     host.innerHTML = `<div class="wf-step-label">Your name</div>
@@ -3729,12 +3753,14 @@ function renderWelcome(){
   } else if(WF.step===2){
     host.innerHTML = `<div class="wf-step-label">Your age</div>
       <h2>Your age</h2>
-      <p>We ask for a range, never your birth date. It helps us choose gentler defaults and keep accounts safe. It stays on this device.</p>
+      <p>We ask for a range, never your birth date. It helps us choose gentler defaults (55+) and keep accounts safe. It stays on this device. Skipping is fine — age stays “prefer not to say”, gentler defaults simply won't apply, and you can set it later in your profile. If you are under 18, please choose “Under 18” so account and Premium stay off until a parent or guardian consents (DPDP).</p>
       <div class="wf-age-grid">
         ${AGE_BANDS.map(b=>`<button class="onboard-opt${WF.ageBand===b.v?' sel':''}${b.v==='unspecified'?' wide':''}" data-age="${b.v}">${b.t}</button>`).join('')}
       </div>
       <div class="onboard-dots">${wfDots()}</div>
+      <button class="btn-ghost" id="wf-age-skip">Skip — prefer not to say</button>
       <button class="btn-ghost" id="wf-back">Back</button>`;
+    host.querySelector('#wf-age-skip').addEventListener('click',()=>{ WF.ageBand='unspecified'; WF.step=3; renderWelcome(); });
     host.querySelectorAll('[data-age]').forEach(b=>b.addEventListener('click',()=>{
       WF.ageBand = b.dataset.age;
       if(WF.ageBand==='under18'){
