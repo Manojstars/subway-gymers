@@ -750,3 +750,31 @@ logic harness green. Push list `push-list-v050-01.txt`.
 notes in `PUSH-NOTES-v050.md`. Not pushed (parent handles).
 Manu-side items unchanged: phone test, OAuth publish, Play
 Console, voice licence, keystore backup, artwork decision.
+
+## v0.7.4 (2026-12-20) — friction fixes from usability report
+Manu approved fixing the top friction list from FEATURE-USABILITY-REPORT-2026-12-20.md.
+- Welcome: हिन्दी/English chips on step 0 (locale applied via attachBaseContext,
+  values-hi surfaces on English-locale phones; bundle language split disabled);
+  "Breathe first, tell Kriyaba later" escape → deferred profile + immediate
+  3-min Hong-Sau; age skippable with why-line; disabled Continue explains itself.
+- Settings gear (48dp) in all section headers; Settings reordered
+  (Practice/Language → Profile → AI → data → Account → About).
+- Learn Continue goes straight into lesson (sheet only locked/completed).
+- Session chrome: no auto-hide when paused or 55+; End = 48dp button;
+  one-time first-session hint.
+- Defects fixed: Hindi lesson Listen speaks the 28 Hindi scripts; Hindi daily
+  quote surfaces (Breathe/Connect/completion/Stats/widget/share).
+- Sit Together off-hours primary = reminder; "room is open" overclaim removed.
+- Breathe shelves de-duplicated (sit-now = curated 6; categories list each once).
+- Kriya Talk copy honest ("The first Kriya Talk", roster=1).
+- Web: caution before gate, FREE_TECH_IDS unified, privacy corrections
+  (Premium tense, GIS disclosure, contact), Sit Together honesty, welcome
+  हिन्दी chip + Breathe-first + age skip, SW kriya-breathing-v15.
+Verification: 190/190 unit tests (14 new FrictionFixesTest), lintRelease
+0 errors, assembleRelease green. Signed APK v0.7.4 (versionCode 14,
+85,986,372 bytes, SHA-256
+9776b116b29f6c83ab0dc340f3ec356f9dd707cfd84259fd46c4994d42758e11,
+cert a1214b61… same key). Phone test owed: language-chip recreate,
+header width narrow phone, hint placement, Breathe-first chain.
+Deferred: full Hindi UI localization of ~91 hardcoded strings; web
+Talk-with-Kriyaba parity (L); stale web harness refresh.

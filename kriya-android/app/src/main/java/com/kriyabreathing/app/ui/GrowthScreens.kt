@@ -193,7 +193,9 @@ fun StatsScreen(
     onSitNow: () -> Unit,
     onBack: () -> Unit,
     funnel: com.kriyabreathing.app.data.FunnelStats? = null,
-    sankalpaOfferings: Int? = null
+    sankalpaOfferings: Int? = null,
+    language: com.kriyabreathing.app.data.ContentLanguage =
+        com.kriyabreathing.app.data.ContentLanguage.EN
 ) {
     val context = LocalContext.current
     val last7 = weekDays.takeLast(7)
@@ -276,7 +278,7 @@ fun StatsScreen(
             Column(Modifier.padding(16.dp)) {
                 Text("Kriyaba's word for today", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre)
                 Text(
-                    Quotes.forToday().text, fontFamily = KriyaFonts.Display, fontSize = 16.sp,
+                    Quotes.forToday(language), fontFamily = KriyaFonts.Display, fontSize = 16.sp,
                     color = KriyaColors.BodyBrown, modifier = Modifier.padding(top = 6.dp)
                 )
             }

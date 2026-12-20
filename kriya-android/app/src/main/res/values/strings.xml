@@ -94,12 +94,12 @@
 
     <!-- v0.6.0 Kriya Talk + Talk with Kriyaba (AI companion) -->
     <string name="kriya_talk_title">Kriya Talk</string>
-    <string name="kriya_talk_subtitle">Baba speaks to you — a minute of darshan</string>
+    <string name="kriya_talk_subtitle">Baba speaks to you — our first talk, a minute of darshan</string>
     <string name="kriya_talk_today">Today\'s Kriya Talk</string>
     <string name="kriya_talk_with_kriyaba">Talk with Kriyaba</string>
     <string name="kriya_talk_with_kriyaba_sub">Ask, and Kriyaba answers — grounded in our Kriya library</string>
     <string name="kriya_talk_ai_chip">AI companion</string>
-    <string name="kriya_talk_all">All Kriya Talks</string>
+    <string name="kriya_talk_all">The first Kriya Talk</string>
     <string name="kriya_talk_free">Free</string>
     <string name="kriya_talk_heard">Heard</string>
     <string name="kriya_talk_seconds">%1$d seconds</string>
@@ -159,7 +159,7 @@
     <string name="kriya_talk_reflection_save">Save to diary</string>
     <string name="kriya_talk_reflection_saved">Saved to your diary</string>
     <string name="kriya_talk_sit_with_this">Sit with this</string>
-    <string name="kriya_talk_all_talks">All Kriya Talks</string>
+    <string name="kriya_talk_all_talks">The first talk</string>
     <string name="kriya_talk_stage_breathing">Kriyaba, the golden teacher, breathing quietly</string>
     <string name="kriya_talk_stage_speaking">Kriyaba is speaking</string>
     <!-- v0.7.0: Learn path -->
@@ -214,4 +214,41 @@
     <string name="settings_kriyaba_toggle">Talk with Kriyaba</string>
     <string name="settings_kriyaba_body">Kriyaba is an AI companion inspired by Mahavatar Babaji\'s teachings. When on, your questions are sent to our server to compose a reply, grounded in our Kriya library; questions are not stored after your session. When off, Talk with Kriyaba answers only from the library on this phone, and nothing leaves your device.</string>
     <string name="settings_kriyaba_processors">Replies are composed with the help of AI providers acting as our processors. See the privacy policy for details.</string>
+
+    <!-- v0.7.4 friction fixes: language first, breathe first, honest states -->
+    <string name="welcome_language_label">Language · भाषा</string>
+    <string name="welcome_title">Welcome to Kriya Breathing</string>
+    <string name="welcome_title_back">Welcome back</string>
+    <string name="welcome_body">Babaji breathes with you, breath by breath. First, let Kriyaba know you a little.</string>
+    <string name="welcome_body_back">Kriyaba would like to greet you properly. Two small questions, then straight to your practice.</string>
+    <string name="welcome_free_line">Free daily sitting, forever · Your diary stays on this phone</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="welcome_sign_in_google">Sign in with Google</string>
+    <string name="welcome_signing_in">Signing in…</string>
+    <string name="welcome_continue_without">Continue without account</string>
+    <string name="welcome_account_optional">An account is optional, always. Your practice is complete without one.</string>
+    <string name="welcome_breathe_first">Breathe first, tell Kriyaba later</string>
+    <string name="welcome_breathe_first_note">Skip the questions and sit now — you can tell Kriyaba about yourself any time in Settings.</string>
+    <string name="welcome_name_hint">Type your name to continue — or tap “Prefer not to say”.</string>
+    <string name="welcome_age_why">Age only sets gentler defaults — shorter, softer sits for younger and older practitioners — and keeps account features closed for under-18s, as India\'s DPDP Act asks. A range, never your birth date.</string>
+    <string name="welcome_age_hint">Choose a range to continue — or skip; nothing is assumed.</string>
+    <string name="welcome_age_skip">Skip — don\'t ask my age</string>
+    <string name="welcome_intention_hint">Choose one to continue — or skip for now.</string>
+    <string name="profile_deferred_title">Tell Kriyaba a little about you</string>
+    <string name="profile_deferred_body">You breathed first — good. When you are ready, your name, age range and intention help Kriyaba greet you and keep your sits gentle. It stays on this phone.</string>
+    <string name="profile_deferred_action">Add it in Settings</string>
+    <string name="settings_open">Settings</string>
+    <string name="session_hint">Tap the scene any time to show the controls. Pause and End stay at the bottom.</string>
+    <string name="session_hint_dismiss">Got it</string>
+    <string name="session_end">End</string>
+    <string name="session_language">Guide voice language</string>
+    <string name="session_language_note">The voice changes now; the app\'s words follow when it next opens.</string>
+    <string name="sit_together_remind">Remind me before the next sit</string>
+    <string name="sit_together_reminder_on">Reminder on — tap to turn off</string>
+    <string name="sit_together_gather_note">Gathering opens 5 minutes before the sit. There is no live room, chat or video — the togetherness is the shared hour itself.</string>
+    <string name="sit_together_joining">The shared silence is happening now — join for the remaining minutes.</string>
+    <string name="sit_together_next_action">Next sit &amp; reminder</string>
+    <string name="sit_together_join_action">Join the sit</string>
+    <string name="breathe_sit_now_sub">A few for right now — every kriya is below, by shelf.</string>
+    <string name="lesson_listen_hindi">Listening in Hindi — the lesson\'s Hindi script, read aloud.</string>
 </resources>

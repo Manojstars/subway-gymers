@@ -28,6 +28,15 @@ object SessionPanelLogic {
     /** End is offered only when no panel is open. */
     fun showEndControl(panelOpen: Boolean): Boolean = !panelOpen
 
-    /** Chrome auto-hide never hides an open panel. */
-    fun chromeMayAutoHide(panelOpen: Boolean): Boolean = !panelOpen
+    /**
+     * Chrome auto-hide rules (v0.7.4): never hide an open panel,
+     * never hide while paused (the practitioner is looking for the
+     * controls), and never hide for profiles that asked for steady
+     * controls (55+ — see SessionScreen's keepChromeVisible).
+     */
+    fun chromeMayAutoHide(
+        panelOpen: Boolean,
+        paused: Boolean = false,
+        keepChromeVisible: Boolean = false
+    ): Boolean = !panelOpen && !paused && !keepChromeVisible
 }

@@ -62,6 +62,31 @@ object UiPrefs {
     fun sankalpaReleased(context: Context): Boolean = prefs(context).getBoolean("sankalpa_released", false)
     fun setSankalpaReleased(context: Context, released: Boolean) = prefs(context).edit().putBoolean("sankalpa_released", released).apply()
 
+    // Guide-voice / UI language mirror (v0.7.4). Prefs (DataStore)
+    // stays the source of truth; this synchronous copy lets
+    // MainActivity.attachBaseContext apply the chosen locale before
+    // the first frame, so values-hi strings actually surface when
+    // Hindi is picked on an English-locale phone. Null = never
+    // chosen: the device locale stands.
+    fun languageCode(context: Context): String? =
+        prefs(context).getString("language_code", null)
+    fun setLanguageCode(context: Context, code: String) =
+        prefs(context).edit().putString("language_code", if (code == "hi") "hi" else "en").apply()
+
+    // First-session controls hint (v0.7.4): shown once, dismissible.
+    fun sessionHintSeen(context: Context): Boolean =
+        prefs(context).getBoolean("session_hint_seen", false)
+    fun setSessionHintSeen(context: Context) =
+        prefs(context).edit().putBoolean("session_hint_seen", true).apply()
+
+    // Screen to restore after a language-change recreate (v0.7.4).
+    fun pendingScreen(context: Context): String? =
+        prefs(context).getString("pending_screen", null)
+    fun setPendingScreen(context: Context, screen: String?) =
+        prefs(context).edit().apply {
+            if (screen == null) remove("pending_screen") else putString("pending_screen", screen)
+        }.apply()
+
     // Tomorrow-arm (completion chain)
     fun tomorrowArmedFor(context: Context): String? = prefs(context).getString("tomorrow_armed", null)
     fun setTomorrowArmed(context: Context, dateIso: String?) =

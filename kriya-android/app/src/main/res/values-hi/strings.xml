@@ -77,12 +77,12 @@
 
     <!-- v0.6.0 Kriya Talk + Talk with Kriyaba (AI companion) -->
     <string name="kriya_talk_title">क्रिया टॉक</string>
-    <string name="kriya_talk_subtitle">बाबा आपसे बोलते हैं — दर्शन का एक क्षण</string>
+    <string name="kriya_talk_subtitle">बाबा आपसे बोलते हैं — हमारी पहली वार्ता, दर्शन का एक क्षण</string>
     <string name="kriya_talk_today">आज की क्रिया टॉक</string>
     <string name="kriya_talk_with_kriyaba">क्रियाबा से बात करें</string>
     <string name="kriya_talk_with_kriyaba_sub">पूछिए, और क्रियाबा उत्तर देते हैं — हमारी क्रिया लाइब्रेरी पर आधारित</string>
     <string name="kriya_talk_ai_chip">AI साथी</string>
-    <string name="kriya_talk_all">सभी क्रिया टॉक्स</string>
+    <string name="kriya_talk_all">पहली क्रिया वार्ता</string>
     <string name="kriya_talk_free">मुफ़्त</string>
     <string name="kriya_talk_heard">सुनी हुई</string>
     <string name="kriya_talk_seconds">%1$d सेकंड</string>
@@ -142,7 +142,7 @@
     <string name="kriya_talk_reflection_save">डायरी में सहेजें</string>
     <string name="kriya_talk_reflection_saved">आपकी डायरी में सहेजा गया</string>
     <string name="kriya_talk_sit_with_this">इसके साथ बैठिए</string>
-    <string name="kriya_talk_all_talks">सभी क्रिया टॉक्स</string>
+    <string name="kriya_talk_all_talks">पहली वार्ता</string>
     <string name="kriya_talk_stage_breathing">क्रियाबा, स्वर्णिम गुरु, शांत श्वास लेते हुए</string>
     <string name="kriya_talk_stage_speaking">क्रियाबा बोल रहे हैं</string>
     <string name="learn_path_subtitle">एक समय में एक कदम</string>
@@ -203,4 +203,41 @@
     <string name="account_identity_note_neutral">यह Google खाता केवल इस फोन पर साइन इन है। आपका अभ्यास डेटा इसी डिवाइस पर रहता है।</string>
     <string name="account_delete_confirm_neutral">इस फोन पर आपका खाता और सारा स्थानीय डेटा — डायरी, अभ्यास इतिहास, दिनचर्या, Learn प्रगति और सेटिंग्स — मिटा दिया जाएगा। यह पूर्ववत नहीं किया जा सकता।</string>
     <string name="kriyaba_unlimited_neutral">असीमित प्रश्न</string>
+
+    <!-- v0.7.4 friction fixes -->
+    <string name="welcome_language_label">भाषा · Language</string>
+    <string name="welcome_title">क्रिया ब्रीदिंग में स्वागत है</string>
+    <string name="welcome_title_back">फिर से स्वागत है</string>
+    <string name="welcome_body">बाबाजी आपके साथ, श्वास-दर-श्वास साँस लेते हैं। पहले, क्रियाबा को अपने बारे में थोड़ा बताइए।</string>
+    <string name="welcome_body_back">क्रियाबा आपका उचित अभिवादन करना चाहते हैं। दो छोटे प्रश्न, फिर सीधे आपके अभ्यास पर।</string>
+    <string name="welcome_free_line">रोज़ की बैठक मुफ़्त, सदा · आपकी डायरी इसी फ़ोन पर रहती है</string>
+    <string name="welcome_continue">आगे बढ़ें</string>
+    <string name="welcome_sign_in_google">Google से साइन इन करें</string>
+    <string name="welcome_signing_in">साइन इन हो रहा है…</string>
+    <string name="welcome_continue_without">खाते के बिना आगे बढ़ें</string>
+    <string name="welcome_account_optional">खाता हमेशा वैकल्पिक है। इसके बिना भी आपका अभ्यास पूर्ण है।</string>
+    <string name="welcome_breathe_first">पहले साँस लें, क्रियाबा को बाद में बताएँ</string>
+    <string name="welcome_breathe_first_note">प्रश्न छोड़कर अभी बैठिए — अपने बारे में कभी भी Settings में बता सकते हैं।</string>
+    <string name="welcome_name_hint">आगे बढ़ने के लिए अपना नाम लिखिए — या “बताना नहीं चाहता/चाहती” चुनिए।</string>
+    <string name="welcome_age_why">आयु केवल कोमल डिफ़ॉल्ट तय करती है — छोटे और बड़े साधकों के लिए छोटी, नरम बैठकें — और भारत के DPDP अधिनियम के अनुसार 18 वर्ष से कम आयु के लिए खाता सुविधाएँ बंद रखती है। केवल आयु-वर्ग, जन्मतिथि कभी नहीं।</string>
+    <string name="welcome_age_hint">आगे बढ़ने के लिए आयु-वर्ग चुनिए — या छोड़ दीजिए; कुछ भी माना नहीं जाएगा।</string>
+    <string name="welcome_age_skip">छोड़ें — मेरी आयु न पूछें</string>
+    <string name="welcome_intention_hint">आगे बढ़ने के लिए एक चुनिए — या अभी छोड़ दीजिए।</string>
+    <string name="profile_deferred_title">क्रियाबा को अपने बारे में थोड़ा बताइए</string>
+    <string name="profile_deferred_body">आपने पहले साँस ली — अच्छा किया। जब तैयार हों, आपका नाम, आयु-वर्ग और भावना क्रियाबा को आपका अभिवादन करने और आपकी बैठकें कोमल रखने में मदद करेंगे। यह इसी फ़ोन पर रहता है।</string>
+    <string name="profile_deferred_action">Settings में जोड़ें</string>
+    <string name="settings_open">Settings</string>
+    <string name="session_hint">नियंत्रण देखने के लिए कभी भी दृश्य पर स्पर्श करें। Pause और End नीचे रहते हैं।</string>
+    <string name="session_hint_dismiss">समझ गया</string>
+    <string name="session_end">समाप्त करें</string>
+    <string name="session_language">मार्गदर्शक आवाज़ की भाषा</string>
+    <string name="session_language_note">आवाज़ अभी बदल जाएगी; ऐप के शब्द अगली बार खुलने पर बदलेंगे।</string>
+    <string name="sit_together_remind">अगली बैठक से पहले याद दिलाएँ</string>
+    <string name="sit_together_reminder_on">याद चालू है — बंद करने के लिए स्पर्श करें</string>
+    <string name="sit_together_gather_note">एकत्र होना बैठक से 5 मिनट पहले खुलता है। कोई लाइव रूम, चैट या वीडियो नहीं है — साथ होना ही साझा समय है।</string>
+    <string name="sit_together_joining">साझा मौन अभी चल रहा है — शेष मिनटों के लिए जुड़िए।</string>
+    <string name="sit_together_next_action">अगली बैठक और याद</string>
+    <string name="sit_together_join_action">बैठक में जुड़ें</string>
+    <string name="breathe_sit_now_sub">अभी के लिए कुछ — हर क्रिया नीचे, शेल्फ़ के अनुसार है।</string>
+    <string name="lesson_listen_hindi">हिंदी में सुन रहे हैं — पाठ की हिंदी लिपि, ऊँचे स्वर में।</string>
 </resources>

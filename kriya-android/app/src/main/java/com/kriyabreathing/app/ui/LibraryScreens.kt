@@ -537,7 +537,8 @@ fun SitTogetherScreen(
             ) {
                 Text("Step away", color = KriyaColors.Ochre)
             }
-        } else {
+        } else if (canGather) {
+            // Gathering window / in progress: joining is primary.
             Button(
                 onClick = {
                     if (next.inProgress) {
@@ -546,23 +547,60 @@ fun SitTogetherScreen(
                         gathering = true
                     }
                 },
-                enabled = canGather,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = KriyaColors.GoldEnd,
-                    disabledContainerColor = KriyaColors.Taupe
+                    containerColor = KriyaColors.GoldEnd
                 ),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(26.dp)
             ) {
                 Text(
-                    when {
-                        next.inProgress -> "Join the silence now"
-                        canGather -> "Sit together now"
-                        else -> "Gathering opens 5 minutes before"
-                    },
-                    color = KriyaColors.OnGold, fontSize = 16.sp
+                    if (next.inProgress) "Join the silence now"
+                    else "Sit together now",
+                    color = KriyaColors.OnGold, fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
+            if (next.inProgress) {
+                Text(
+                    androidx.compose.ui.res.stringResource(
+                        com.kriyabreathing.app.R.string.sit_together_joining
+                    ),
+                    fontSize = 13.sp, color = KriyaColors.BodyBrown,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                )
+            }
+        } else {
+            // Off-hours (v0.7.4): no inert disabled button. The
+            // primary action is setting the reminder for the next
+            // sit shown above (time + countdown); gathering opens
+            // 5 minutes before. No live room is promised.
+            Button(
+                onClick = { onToggleReminder(!reminderOn) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = KriyaColors.GoldEnd
+                ),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(26.dp)
+            ) {
+                Text(
+                    androidx.compose.ui.res.stringResource(
+                        if (reminderOn)
+                            com.kriyabreathing.app.R.string.sit_together_reminder_on
+                        else com.kriyabreathing.app.R.string.sit_together_remind
+                    ),
+                    color = KriyaColors.OnGold, fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                androidx.compose.ui.res.stringResource(
+                    com.kriyabreathing.app.R.string.sit_together_gather_note
+                ),
+                fontSize = 13.sp, color = KriyaColors.BodyBrown,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            )
         }
 
         Spacer(Modifier.height(12.dp))
@@ -578,7 +616,7 @@ fun SitTogetherScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Remind me 10 minutes before", fontSize = 14.sp,
+                "Remind me 10 minutes before each sit", fontSize = 14.sp,
                 color = KriyaColors.BodyBrown, modifier = Modifier.weight(1f)
             )
             Switch(

@@ -111,7 +111,11 @@ private fun GoldButton(text: String, onClick: () -> Unit) {
 
 // ---------------------------------------------------------- Daily quote
 @Composable
-fun QuoteCard(quote: Quote) {
+fun QuoteCard(
+    quote: Quote,
+    language: com.kriyabreathing.app.data.ContentLanguage =
+        com.kriyabreathing.app.data.ContentLanguage.EN
+) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
         colors = CardDefaults.cardColors(containerColor = KriyaColors.GoldTint),
@@ -124,7 +128,9 @@ fun QuoteCard(quote: Quote) {
                 color = KriyaColors.Ochre
             )
             Text(
-                quote.text, fontFamily = KriyaFonts.Display, fontSize = 16.sp, color = KriyaColors.BodyBrown,
+                // v0.7.4: Hindi daily quote surfaces when Hindi is
+                // chosen (the 40 translations already existed).
+                quote.textFor(language), fontFamily = KriyaFonts.Display, fontSize = 16.sp, color = KriyaColors.BodyBrown,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
@@ -832,6 +838,11 @@ fun PresenceScreen(
 fun LessonScreen(
     lesson: Lesson,
     completed: Boolean,
+    // v0.7.4 defect fix: Listen speaks the script in the chosen
+    // language (28 Hindi listen scripts existed but were never
+    // wired — the button spoke English text in a Hindi voice).
+    language: com.kriyabreathing.app.data.ContentLanguage =
+        com.kriyabreathing.app.data.ContentLanguage.EN,
     onListen: (String) -> Unit,
     onStopListening: () -> Unit,
     onPractise: (String) -> Unit,
@@ -918,9 +929,18 @@ fun LessonScreen(
                     "Hear the lesson read aloud. Follow with your eyes, or close them and simply listen.",
                     fontSize = 14.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(top = 12.dp)
                 )
+                if (language == com.kriyabreathing.app.data.ContentLanguage.HI) {
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.kriyabreathing.app.R.string.lesson_listen_hindi
+                        ),
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        color = KriyaColors.Ochre, modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = { onListen(lesson.read) },
+                        onClick = { onListen(lesson.listenFor(language)) },
                         colors = ButtonDefaults.buttonColors(containerColor = KriyaColors.GoldEnd, contentColor = KriyaColors.OnGold),
                         shape = RoundedCornerShape(20.dp)
                     ) {

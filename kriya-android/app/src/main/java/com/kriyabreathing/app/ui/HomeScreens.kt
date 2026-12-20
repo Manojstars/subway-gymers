@@ -188,7 +188,10 @@ fun BreatheScreen(
     onSettings: () -> Unit = {},
     onKriyaTalk: () -> Unit = {},
     onPlayKriyaTalk: () -> Unit = {},
-    goalOverride: String? = null
+    goalOverride: String? = null,
+    // v0.7.4: daily quote in the chosen language (Hindi bank exists).
+    language: com.kriyabreathing.app.data.ContentLanguage =
+        com.kriyabreathing.app.data.ContentLanguage.EN
 ) {
     val context = LocalContext.current
     val today = remember(totalSessions, weekDays, userRoutines, completedLessons, onboardingDone, profile) {
@@ -197,10 +200,13 @@ fun BreatheScreen(
     val greeting = remember(profile) {
         com.kriyabreathing.app.data.ProfileLogic.greeting(java.time.LocalTime.now().hour, profile)
     }
-    val orderedGuided = remember(profile) {
-        com.kriyabreathing.app.data.ProfileLogic.categoryOrder(profile).flatMap { category ->
-            com.kriyabreathing.app.data.ProfileLogic.orderedTechniques(Techniques.guided, category, profile)
-        }
+    // v0.7.4: "Sit now" is a small curated row (today's pick + shelf
+    // heads), not a repeat of every technique listed below.
+    val sitNowPicks = remember(profile, today) {
+        com.kriyabreathing.app.data.ProfileLogic.sitNowPicks(
+            Techniques.guided, profile,
+            todayTechniqueId = today.techniqueId.ifBlank { null }
+        )
     }
     val goal = goalOverride ?: remember { UiPrefs.goal(context) }
 
@@ -214,6 +220,41 @@ fun BreatheScreen(
             profileName = profile?.displayName.orEmpty(),
             onProfile = onProfile
         )
+
+        // v0.7.4 gentle completion prompt for "Breathe first"
+        // practitioners: one quiet card, never a gate or a nag.
+        if (profile?.profileDeferred == true) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                    .clickable { onSettings() },
+                colors = CardDefaults.cardColors(containerColor = KriyaColors.GoldTint),
+                shape = RoundedCornerShape(Tokens.RadiusCard)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.kriyabreathing.app.R.string.profile_deferred_title
+                        ),
+                        fontFamily = KriyaFonts.Display, fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown
+                    )
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.kriyabreathing.app.R.string.profile_deferred_body
+                        ),
+                        fontSize = 13.sp, color = KriyaColors.BodyBrown,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.kriyabreathing.app.R.string.profile_deferred_action
+                        ),
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        color = KriyaColors.Ochre, modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        }
 
         // ---- The medallion, presented as a medallion ----
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -281,7 +322,7 @@ fun BreatheScreen(
             }
         }
 
-        QuoteCard(quote)
+        QuoteCard(quote, language)
         AdaptivePlanCard(goal, weekDays, onPlan, completedLessons)
 
         // ---- Today's Kriya Talk: a minute of darshan (v0.6.0) ----
@@ -315,10 +356,13 @@ fun BreatheScreen(
                         modifier = Modifier.padding(top = 2.dp)
                     )
                     Text(
-                        "All Kriya Talks · Talk with Kriyaba",
+                        // Roster is one talk ("Yaad") — first-talk
+                        // framing, never a series that doesn't exist.
+                        "The first talk · Talk with Kriyaba",
                         fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = DarkTemple.Gold,
                         modifier = Modifier.padding(top = 8.dp).clickable { onKriyaTalk() }
-                            .semantics { contentDescription = "Open all Kriya Talks" }
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = "Open the first Kriya Talk" }
                     )
                 }
                 Icon(
@@ -328,19 +372,22 @@ fun BreatheScreen(
             }
         }
 
-        // ---- Sit now shelf: artwork tiles, horizontally browsable ----
+        // ---- Sit now: a small curated row (v0.7.4 de-duplicated —
+        // the category shelves below hold every technique once) ----
         SectionTitle("Sit now")
         Text(
             if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
                 "Free kriyas are marked with light. Premium kriyas open with one tap."
-            else "Every kriya is open — choose the one your heart asks for.",
+            else androidx.compose.ui.res.stringResource(
+                com.kriyabreathing.app.R.string.breathe_sit_now_sub
+            ),
             fontSize = 12.sp, color = KriyaColors.SecondaryBrown
         )
         LazyRow(
             Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(orderedGuided) { t ->
+            items(sitNowPicks) { t ->
                 val locked = PremiumGate.isLocked(t) && !(t.id == "sat_kriya" && !UiPrefs.satKriyaTasteUsed(context))
                 val (cardTitle, ratio) = splitTitleRatio(t.name)
                 Card(
@@ -814,7 +861,9 @@ fun CompletionScreen(
     onArmTomorrow: () -> Unit = {},
     onShareBlessing: () -> Unit = {},
     initialChainStep: Int = 0,
-    quote: com.kriyabreathing.app.data.Quote = com.kriyabreathing.app.data.Quotes.forToday()
+    quote: com.kriyabreathing.app.data.Quote = com.kriyabreathing.app.data.Quotes.forToday(),
+    language: com.kriyabreathing.app.data.ContentLanguage =
+        com.kriyabreathing.app.data.ContentLanguage.EN
 ) {
     val context = LocalContext.current
     val reducedMotion = rememberReducedMotion()
@@ -976,7 +1025,7 @@ fun CompletionScreen(
                     Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Medallion(sizeDp = 96, onDark = true)
                         Text(
-                            quote.text, fontFamily = KriyaFonts.Display, fontStyle = FontStyle.Italic,
+                            quote.textFor(language), fontFamily = KriyaFonts.Display, fontStyle = FontStyle.Italic,
                             fontSize = 15.sp, color = DarkTemple.Text,
                             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)
                         )
@@ -989,7 +1038,7 @@ fun CompletionScreen(
                 Spacer(Modifier.height(14.dp))
                 GoldPrimaryButton("Share this blessing") {
                     onShareBlessing()
-                    ShareCards.shareBlessing(context, quote.text, techniqueName)
+                    ShareCards.shareBlessing(context, quote.textFor(language), techniqueName)
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(

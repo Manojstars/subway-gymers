@@ -13,8 +13,8 @@ android {
         applicationId = "com.kriyabreathing.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.7.3"
+        versionCode = 14
+        versionName = "0.7.4"
     }
 
     // Release signing uses ONE stable key (see RELEASE_SIGNING.md).
@@ -68,6 +68,15 @@ android {
         // Lint runs in CI as a gate; errors block, warnings are reviewed.
         abortOnError = true
         checkReleaseBuilds = true
+    }
+
+    // v0.7.4: the app applies the practitioner's chosen language
+    // itself (हिन्दी chip on welcome), so Hindi resources must ship
+    // in every bundle — never split by device language.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     testOptions {

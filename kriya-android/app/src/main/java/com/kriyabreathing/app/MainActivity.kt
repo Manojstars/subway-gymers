@@ -1,7 +1,9 @@
 package com.kriyabreathing.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -102,6 +104,7 @@ import com.kriyabreathing.app.ui.UiPrefs
 import com.kriyabreathing.app.voice.KriyaVoice
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.Locale
 
 private sealed interface Screen {
     data object Breathe : Screen
@@ -142,6 +145,28 @@ private enum class Tab(@StringRes val labelRes: Int, val icon: ImageVector) {
 
 class MainActivity : ComponentActivity() {
     private var pendingDeepLink by mutableStateOf<Intent?>(null)
+
+    /**
+     * v0.7.4: apply the practitioner's chosen language (हिन्दी chip
+     * on welcome / Settings) before the first frame, so localized
+     * resources (values-hi) surface even on an English-locale
+     * phone. No choice stored = the device locale stands. The
+     * synchronous mirror lives in [UiPrefs]; Prefs/DataStore stays
+     * the source of truth for the guide voice.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val code = UiPrefs.languageCode(newBase)
+        if (code == null) {
+            super.attachBaseContext(newBase)
+            return
+        }
+        val locale = Locale(code, "IN")
+        Locale.setDefault(locale)
+        val config = Configuration(newBase.resources.configuration)
+        config.setLocale(locale)
+        config.setLocales(android.os.LocaleList(locale))
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -307,11 +332,54 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     // falls back to English when Premium is not active.
     val languageCode by prefs.language.collectAsState(initial = "en")
     val premiumUnlockedNow = PremiumGate.premiumUnlocked
-    LaunchedEffect(languageCode, premiumUnlockedNow) {
-        voice.language =
-            if (languageCode == "hi" && premiumUnlockedNow)
-                com.kriyabreathing.app.data.ContentLanguage.HI
-            else com.kriyabreathing.app.data.ContentLanguage.EN
+    // v0.7.4 effective language: the synchronous UiPrefs mirror
+    // (set the moment हिन्दी/English is tapped, survives the
+    // language-change recreate), else a pre-v0.7.4 Hindi choice in
+    // Prefs, else the device locale. Hindi-device elders get the
+    // Hindi voice without hunting through Settings.
+    var mirrorLanguageCode by remember { mutableStateOf(UiPrefs.languageCode(context)) }
+    val deviceLanguageCode = remember {
+        if (context.resources.configuration.locales[0].language == "hi") "hi" else "en"
+    }
+    val effectiveLanguageCode = mirrorLanguageCode
+        ?: if (languageCode == "hi") "hi" else deviceLanguageCode
+    val effectiveContentLanguage =
+        if (effectiveLanguageCode == "hi" && premiumUnlockedNow)
+            com.kriyabreathing.app.data.ContentLanguage.HI
+        else com.kriyabreathing.app.data.ContentLanguage.EN
+    LaunchedEffect(effectiveContentLanguage) {
+        voice.language = effectiveContentLanguage
+    }
+    // One-time migration: a Hindi choice stored before v0.7.4 gets
+    // its mirror so the UI locale follows from the next launch.
+    LaunchedEffect(languageCode) {
+        if (mirrorLanguageCode == null && languageCode == "hi") {
+            UiPrefs.setLanguageCode(context, "hi")
+            mirrorLanguageCode = "hi"
+        }
+    }
+
+    /**
+     * Apply a language choice everywhere: Prefs (guide voice),
+     * UiPrefs mirror (UI locale at attachBaseContext). [recreate]
+     * restarts the activity so localized strings render now —
+     * used from welcome/Settings only, never mid-session (the
+     * session panel switches the voice live; words follow at the
+     * next open). Hindi stays Premium-gated exactly as before;
+     * while Premium is hidden the gate is open.
+     */
+    /** Returns false when the Premium gate refused the change. */
+    fun applyLanguage(code: String, recreate: Boolean, pendingScreen: String? = null): Boolean {
+        if (code == "hi" && !PremiumGate.premiumUnlocked) return false
+        if (code == effectiveLanguageCode && mirrorLanguageCode != null) return true
+        UiPrefs.setLanguageCode(context, code)
+        mirrorLanguageCode = code
+        scope.launch { prefs.setLanguage(code) }
+        if (recreate) {
+            UiPrefs.setPendingScreen(context, pendingScreen)
+            (context as? android.app.Activity)?.recreate()
+        }
+        return true
     }
     LaunchedEffect(voiceVolumePref) { voice.volume = voiceVolumePref }
     val sankalpaOfferings by prefs.sankalpaOfferings.collectAsState(initial = 0)
@@ -332,7 +400,14 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     // Practice path node awaiting its session's natural end.
     var pendingPracticeNodeId by remember { mutableStateOf<String?>(null) }
 
-    var screen by remember { mutableStateOf<Screen>(Screen.Breathe) }
+    var screen by remember {
+        mutableStateOf<Screen>(
+            if (UiPrefs.pendingScreen(context) == "settings") {
+                UiPrefs.setPendingScreen(context, null)
+                Screen.Settings
+            } else Screen.Breathe
+        )
+    }
     // Anti-slop gate 2026-12-20 (audit L2): diary + account screens are
     // kept out of recents screenshots / screen capture.
     val activity = context as? android.app.Activity
@@ -615,6 +690,33 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                             welcomeSigningIn = false
                         }
                     },
+                    languageCode = effectiveLanguageCode,
+                    onSetLanguage = { code -> applyLanguage(code, recreate = true) },
+                    onBreatheFirst = {
+                        // v0.7.4: sit now, questions later. The
+                        // deferred profile stops the welcome from
+                        // nagging; Breathe/Settings carry a gentle
+                        // completion prompt instead.
+                        scope.launch {
+                            // Preserve anything a migration profile
+                            // already holds; only mark it deferred.
+                            prefs.saveProfile(
+                                profile?.copy(
+                                    profileDeferred = true,
+                                    welcomeComplete = false
+                                ) ?: com.kriyabreathing.app.data.ProfileLogic
+                                    .deferredProfile(
+                                        googleSub = accountProfile?.sub,
+                                        nowMillis = System.currentTimeMillis()
+                                    )
+                            )
+                        }
+                        UiPrefs.setOnboardingDone(context, true)
+                        beginSession(
+                            Techniques.guidedById("hong_sau"),
+                            SessionOptions(minutes = 3)
+                        )
+                    },
                     onFinish = { finished ->
                         scope.launch {
                             val toSave = finished.copy(
@@ -666,6 +768,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     onPlan = { screen = Screen.Plan },
                     onAskKb = { screen = Screen.AskKb() },
                     onSettings = { openSettings() },
+                    language = effectiveContentLanguage,
                     onKriyaTalk = { screen = Screen.KriyaTalkShelf },
                     onPlayKriyaTalk = {
                         screen = Screen.KriyaTalkPlayer(
@@ -683,6 +786,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     weekDays = weekDays,
                     diaryCount = diaryEntries.size,
                     quote = com.kriyabreathing.app.data.Quotes.forToday(),
+                    language = effectiveContentLanguage,
                     onSitTogether = { screen = Screen.SitTogether },
                     onLibrary = { screen = Screen.Library },
                     onDiary = { screen = Screen.Diary },
@@ -693,7 +797,10 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_SUBJECT, "A blessing from Kriyaba")
-                            putExtra(Intent.EXTRA_TEXT, "\u201C${q.text}\u201D\n— Kriyaba, via Kriya Breathing")
+                            putExtra(
+                                Intent.EXTRA_TEXT,
+                                "\u201C${q.textFor(effectiveContentLanguage)}\u201D\n— Kriyaba, via Kriya Breathing"
+                            )
                         }
                         runCatching {
                             context.startActivity(Intent.createChooser(intent, "Share blessing"))
@@ -815,6 +922,12 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         initialAmbienceVolume = ambienceVolumePref,
                         onAmbienceVolumeChange = { scope.launch { prefs.setAmbienceVolume(it) } },
                         initialVoiceVolume = voiceVolumePref,
+                        keepChromeVisible = profile?.ageBand ==
+                            com.kriyabreathing.app.data.AgeBand.AGE_55_64 ||
+                            profile?.ageBand ==
+                            com.kriyabreathing.app.data.AgeBand.AGE_65_PLUS,
+                        languageCode = effectiveLanguageCode,
+                        onSetLanguage = { code -> applyLanguage(code, recreate = false) },
                         onPauseToggle = { paused ->
                             runCatching {
                                 if (paused) SessionServiceController.pause(context)
@@ -850,6 +963,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     CompletionScreen(
                         techniqueName = s.techniqueName,
                         seconds = s.seconds,
+                        language = effectiveContentLanguage,
                         initialChainStep = s.chainStep,
                         onDone = {
                             if (paywallAfterComplete) {
@@ -966,6 +1080,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                     }
                     LessonScreen(
                         lesson = s.lesson,
+                        language = effectiveContentLanguage,
                         completed = s.lesson.id in completedLessons,
                         onListen = { voice.speakLong(it) },
                         onStopListening = { voice.stopSpeaking() },
@@ -1110,7 +1225,8 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         onSitNow = { screen = Screen.Breathe },
                         onBack = { screen = Screen.Connect },
                         funnel = funnel,
-                        sankalpaOfferings = sankalpaOfferings
+                        sankalpaOfferings = sankalpaOfferings,
+                        language = effectiveContentLanguage
                     )
                 }
 
@@ -1185,7 +1301,7 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         onMicDisclosureAccepted = {
                             scope.launch { prefs.setMicDisclosureAccepted(true) }
                         },
-                        recognitionHindi = languageCode == "hi",
+                        recognitionHindi = effectiveLanguageCode == "hi",
                         onPaywall = { screen = Screen.Paywall },
                         onBack = {
                             voice.stopSpeaking()
@@ -1280,12 +1396,10 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         onOpenPaywall = { screen = Screen.Paywall },
                         accountName = accountProfile?.name,
                         onOpenAccount = { screen = Screen.Account },
-                        languageCode = languageCode,
+                        languageCode = effectiveLanguageCode,
                         onSetLanguage = { code ->
-                            if (code == "hi" && !PremiumGate.premiumUnlocked) {
+                            if (!applyLanguage(code, recreate = true, pendingScreen = "settings")) {
                                 screen = Screen.Paywall
-                            } else {
-                                scope.launch { prefs.setLanguage(code) }
                             }
                         },
                         onBack = { screen = settingsReturn },

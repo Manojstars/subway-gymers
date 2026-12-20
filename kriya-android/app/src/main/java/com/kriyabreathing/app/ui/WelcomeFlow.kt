@@ -11,16 +11,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,7 +40,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.kriyabreathing.app.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kriyabreathing.app.data.AgeBand
@@ -65,7 +75,12 @@ fun WelcomeFlowScreen(
     signInInProgress: Boolean,
     signInError: String?,
     onSignIn: () -> Unit,
-    onFinish: (UserProfile) -> Unit
+    onFinish: (UserProfile) -> Unit,
+    // v0.7.4: language first (हिन्दी chip on step 0) and the
+    // "Breathe first" escape straight into a first sit.
+    languageCode: String = "en",
+    onSetLanguage: (String) -> Unit = {},
+    onBreatheFirst: () -> Unit = {}
 ) {
     // Migration skips the sign-in step when already signed in.
     val startStep = if (decision == WelcomeDecision.SHOW_MIGRATION && googleSub != null) 1 else 0
@@ -107,18 +122,44 @@ fun WelcomeFlowScreen(
         when (step) {
             // -------------------------------------------------- 0 Welcome
             0 -> {
+                // v0.7.4: language choice first, before any question —
+                // a Hindi-speaking elder must not need English (or a
+                // helper) to find the Hindi voice. 48dp targets.
+                Text(
+                    stringResource(R.string.welcome_language_label),
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = KriyaColors.Ochre, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 16.dp)
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LanguageChip(
+                        label = "हिन्दी",
+                        selected = languageCode == "hi",
+                        modifier = Modifier.weight(1f)
+                    ) { onSetLanguage("hi") }
+                    LanguageChip(
+                        label = "English",
+                        selected = languageCode != "hi",
+                        modifier = Modifier.weight(1f)
+                    ) { onSetLanguage("en") }
+                }
                 WelcomeTitle(
-                    if (decision == WelcomeDecision.SHOW_MIGRATION)
-                        "Welcome back" else "Welcome to Kriya Breathing"
+                    stringResource(
+                        if (decision == WelcomeDecision.SHOW_MIGRATION)
+                            R.string.welcome_title_back else R.string.welcome_title
+                    )
                 )
                 WelcomeBody(
-                    if (decision == WelcomeDecision.SHOW_MIGRATION)
-                        "Kriyaba would like to greet you properly. Two small questions, then straight to your practice."
-                    else
-                        "Babaji breathes with you, breath by breath. First, let Kriyaba know you a little."
+                    stringResource(
+                        if (decision == WelcomeDecision.SHOW_MIGRATION)
+                            R.string.welcome_body_back else R.string.welcome_body
+                    )
                 )
                 Text(
-                    "Free daily sitting, forever · Your diary stays on this phone",
+                    stringResource(R.string.welcome_free_line),
                     fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
                 )
@@ -130,10 +171,13 @@ fun WelcomeFlowScreen(
                         color = KriyaColors.HeadingBrown, textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(12.dp))
-                    GoldPrimaryButton("Continue") { step = 1 }
+                    GoldPrimaryButton(stringResource(R.string.welcome_continue)) { step = 1 }
                 } else {
                     GoldPrimaryButton(
-                        text = if (signInInProgress) "Signing in…" else "Sign in with Google",
+                        text = stringResource(
+                            if (signInInProgress) R.string.welcome_signing_in
+                            else R.string.welcome_sign_in_google
+                        ),
                         enabled = signInConfigured && !signInInProgress
                     ) { onSignIn() }
                     if (signInInProgress) {
@@ -155,18 +199,43 @@ fun WelcomeFlowScreen(
                             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp)
                         )
                     }
-                    TextButton(onClick = { step = 1 }, modifier = Modifier.padding(top = 8.dp)) {
-                        Text("Continue without account", color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold)
+                    TextButton(
+                        onClick = { step = 1 },
+                        modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.welcome_continue_without),
+                            color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold
+                        )
                     }
                     Text(
                         if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
                             "An account is optional, always. It only helps Premium find you again on a new phone."
-                        else
-                            "An account is optional, always. Your practice is complete without one.",
+                        else stringResource(R.string.welcome_account_optional),
                         fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
                         textAlign = TextAlign.Center
                     )
                 }
+                // v0.7.4 "Breathe first": the stressed beginner's
+                // escape — straight to a gentle first sit, profile
+                // deferred (gentle prompt later, never a nag).
+                OutlinedButton(
+                    onClick = onBreatheFirst,
+                    modifier = Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 54.dp),
+                    shape = RoundedCornerShape(Tokens.RadiusPill),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = KriyaColors.Ochre),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, KriyaColors.GoldEnd)
+                ) {
+                    Text(
+                        stringResource(R.string.welcome_breathe_first),
+                        fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Text(
+                    stringResource(R.string.welcome_breathe_first_note),
+                    fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)
+                )
             }
 
             // -------------------------------------------------- 1 Name
@@ -184,15 +253,20 @@ fun WelcomeFlowScreen(
                 )
                 Spacer(Modifier.height(20.dp))
                 GoldPrimaryButton("Continue", enabled = name.isNotBlank()) { step = 2 }
-                TextButton(onClick = { nameSkipped = true; step = 2 }, modifier = Modifier.padding(top = 6.dp)) {
+                if (name.isBlank()) DisabledHint(stringResource(R.string.welcome_name_hint))
+                TextButton(
+                    onClick = { nameSkipped = true; step = 2 },
+                    modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)
+                ) {
                     Text("Prefer not to say", color = KriyaColors.SecondaryBrown)
                 }
+                BreatheFirstLink(onBreatheFirst)
             }
 
             // -------------------------------------------------- 2 Age
             2 -> {
                 WelcomeTitle("Your age")
-                WelcomeBody("We ask for a range, never your birth date. It helps Kriyaba keep your practice gentle and right for you.")
+                WelcomeBody(stringResource(R.string.welcome_age_why))
                 Spacer(Modifier.height(8.dp))
                 AgeBand.entries.forEach { band ->
                     SelectCard(
@@ -209,6 +283,17 @@ fun WelcomeFlowScreen(
                 GoldPrimaryButton("Continue", enabled = ageBand != null) {
                     step = if (ageBand == AgeBand.UNDER_18) 3 else 4
                 }
+                if (ageBand == null) DisabledHint(stringResource(R.string.welcome_age_hint))
+                TextButton(
+                    onClick = { ageBand = AgeBand.UNSPECIFIED; step = 4 },
+                    modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.welcome_age_skip),
+                        color = KriyaColors.SecondaryBrown
+                    )
+                }
+                BreatheFirstLink(onBreatheFirst)
             }
 
             // --------------------------------------------- 3 Under-18 notice
@@ -244,7 +329,13 @@ fun WelcomeFlowScreen(
                 }
                 Spacer(Modifier.height(20.dp))
                 GoldPrimaryButton("Continue", enabled = intention != null) { step = 5 }
-                TextButton(onClick = { step = 5 }, modifier = Modifier.padding(top = 6.dp)) {
+                if (intention == null) {
+                    DisabledHint(stringResource(R.string.welcome_intention_hint))
+                }
+                TextButton(
+                    onClick = { step = 5 },
+                    modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)
+                ) {
                     Text("Skip for now", color = KriyaColors.SecondaryBrown)
                 }
             }
@@ -263,6 +354,60 @@ fun WelcomeFlowScreen(
         }
 
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** 48dp language choice chip (welcome step 0, v0.7.4). */
+@Composable
+private fun LanguageChip(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .border(
+                if (selected) 2.dp else 1.dp,
+                if (selected) KriyaColors.GoldIcon else KriyaColors.OutlineStrong,
+                RoundedCornerShape(Tokens.RadiusPill)
+            )
+            .background(
+                if (selected) KriyaColors.GoldTint else KriyaColors.PaleCream,
+                RoundedCornerShape(Tokens.RadiusPill)
+            )
+            .semantics {
+                role = Role.RadioButton
+                contentDescription = label
+                stateDescription = if (selected) "Selected" else "Not selected"
+            }
+    ) {
+        Text(
+            label, fontSize = 16.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = KriyaColors.HeadingBrown
+        )
+    }
+}
+
+/** Why Continue is disabled — it must explain itself (v0.7.4). */
+@Composable
+private fun DisabledHint(text: String) {
+    Text(
+        text, fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
+    )
+}
+
+@Composable
+private fun BreatheFirstLink(onBreatheFirst: () -> Unit) {
+    TextButton(onClick = onBreatheFirst, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(
+            stringResource(R.string.welcome_breathe_first),
+            color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
@@ -314,6 +459,8 @@ fun ProfileChip(name: String, onClick: () -> Unit) {
             .background(KriyaColors.PaleCream)
             .border(1.dp, KriyaColors.GoldEnd, RoundedCornerShape(Tokens.RadiusPill))
             .clickable { onClick() }
+            // v0.7.4: every header target is at least 48dp.
+            .heightIn(min = 48.dp)
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .semantics { contentDescription = "Profile and settings" },
         verticalAlignment = Alignment.CenterVertically
@@ -331,7 +478,9 @@ fun ProfileChip(name: String, onClick: () -> Unit) {
         if (name.isNotBlank()) {
             Text(
                 "  $name", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                color = KriyaColors.HeadingBrown
+                color = KriyaColors.HeadingBrown, maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(end = 2.dp)
             )
         }
     }
@@ -355,6 +504,16 @@ fun SectionHeader(title: String, subtitle: String, profileName: String, onProfil
         }
         SessionSceneToggle()
         ProfileChip(profileName, onProfile)
+        // v0.7.4: a visible Settings gear on every section — the
+        // name chip alone was never found by elders (usability
+        // report). IconButton is a 48dp target.
+        IconButton(onClick = onProfile) {
+            Icon(
+                KriyaIcons.Settings,
+                contentDescription = stringResource(R.string.settings_open),
+                tint = KriyaColors.Ochre
+            )
+        }
     }
 }
 

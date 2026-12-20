@@ -62,6 +62,14 @@ data class UserProfile(
     val googleSub: String? = null,
     /** True once the welcome flow has been completed (or migrated). */
     val welcomeComplete: Boolean = false,
+    /**
+     * v0.7.4 "Breathe first": the practitioner skipped the welcome
+     * questions to sit straight away. The welcome flow must not nag
+     * on every launch; a gentle completion prompt lives on Breathe /
+     * in Settings until the profile is saved there (which clears
+     * this flag and sets [welcomeComplete]).
+     */
+    val profileDeferred: Boolean = false,
     val createdAtMillis: Long = 0L
 ) {
     val ageGate: AgeGate
@@ -87,6 +95,7 @@ object ProfileCodec {
         o.put("intention", profile.intention?.id ?: "")
         o.put("googleSub", profile.googleSub ?: "")
         o.put("welcomeComplete", profile.welcomeComplete)
+        o.put("profileDeferred", profile.profileDeferred)
         o.put("createdAt", profile.createdAtMillis)
         return o.toString()
     }
@@ -102,6 +111,7 @@ object ProfileCodec {
                 intention = Intention.fromId(o.optString("intention")),
                 googleSub = o.optString("googleSub").ifBlank { null },
                 welcomeComplete = o.optBoolean("welcomeComplete", false),
+                profileDeferred = o.optBoolean("profileDeferred", false),
                 createdAtMillis = o.optLong("createdAt", 0L)
             )
         }.getOrNull()
@@ -136,7 +146,10 @@ object ProfileLogic {
         legacyOnboardingComplete: Boolean,
         totalSessions: Int
     ): WelcomeDecision = when {
-        profile != null && profile.welcomeComplete -> WelcomeDecision.SKIP
+        // Completed — or deferred via "Breathe first" (v0.7.4):
+        // never re-gate the first breath behind the questions.
+        profile != null && (profile.welcomeComplete || profile.profileDeferred) ->
+            WelcomeDecision.SKIP
         profile != null -> WelcomeDecision.SHOW_MIGRATION
         legacyOnboardingComplete || totalSessions > 0 -> WelcomeDecision.SHOW_MIGRATION
         else -> WelcomeDecision.SHOW_WELCOME
@@ -218,6 +231,64 @@ object ProfileLogic {
         if (profile?.prefersGentle != true) return technique.defaultMinutes
         val shortest = technique.minuteOptions.minOrNull() ?: technique.defaultMinutes
         return minOf(technique.defaultMinutes, maxOf(shortest, 3))
+    }
+
+    /**
+     * The profile saved when a practitioner chooses "Breathe first,
+     * tell Kriyaba later" on the welcome screen (v0.7.4): no name,
+     * no age band (age stays [AgeBand.UNSPECIFIED] — never assumed
+     * adult for account purposes beyond what already exists), no
+     * intention. [googleSub] is kept only when an account already
+     * exists; declaring under-18 later still signs it out.
+     */
+    fun deferredProfile(googleSub: String?, nowMillis: Long): UserProfile = UserProfile(
+        preferredName = "",
+        ageBand = AgeBand.UNSPECIFIED,
+        intention = null,
+        googleSub = googleSub,
+        welcomeComplete = false,
+        profileDeferred = true,
+        createdAtMillis = nowMillis
+    )
+
+    /**
+     * v0.7.4 de-duplicated "Sit now" row: a small curated set
+     * (today's pick first, then the head of each shelf in the
+     * practitioner's intention order) instead of repeating every
+     * technique that the category shelves below already list.
+     * Every technique stays reachable in its shelf; this row is
+     * only a shortcut. Gentle profiles keep Energizing last via
+     * [categoryOrder].
+     */
+    fun sitNowPicks(
+        techniques: List<Technique>,
+        profile: UserProfile?,
+        todayTechniqueId: String? = null,
+        count: Int = 6
+    ): List<Technique> {
+        val byId = techniques.associateBy { it.id }
+        val picks = mutableListOf<Technique>()
+        fun add(t: Technique?) {
+            if (t != null && picks.none { it.id == t.id }) picks += t
+        }
+        add(todayTechniqueId?.let { byId[it] })
+        add(byId[intentionPick(profile).first])
+        for (category in categoryOrder(profile)) {
+            add(orderedTechniques(techniques, category, profile).firstOrNull())
+        }
+        for (category in categoryOrder(profile)) {
+            for (t in orderedTechniques(techniques, category, profile)) {
+                if (picks.size >= count) break
+                add(t)
+            }
+        }
+        val chosen = picks.take(count)
+        if (chosen.size < 2) return chosen
+        // Keep today's pick first; the rest follow shelf order so a
+        // gentle profile never meets Energizing mid-row.
+        val order = categoryOrder(profile)
+        val rest = chosen.drop(1).sortedBy { order.indexOf(categoryOf(it.id)) }
+        return listOf(chosen.first()) + rest
     }
 
     /** The intention-shaped fallback pick for Today's Sitting. */

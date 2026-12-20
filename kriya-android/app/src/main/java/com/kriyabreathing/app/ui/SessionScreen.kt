@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -103,7 +104,12 @@ fun SessionScreen(
     initialAmbienceVolume: Float? = null,
     onAmbienceVolumeChange: (Float) -> Unit = {},
     initialVoiceVolume: Float? = null,
-    onPauseToggle: (paused: Boolean) -> Unit = {}
+    onPauseToggle: (paused: Boolean) -> Unit = {},
+    // v0.7.4: 55+ profiles keep the controls steady (no auto-hide);
+    // language can be switched from the sound panel mid-sit.
+    keepChromeVisible: Boolean = false,
+    languageCode: String = "en",
+    onSetLanguage: (String) -> Unit = {}
 ) {
     val state by engine.state.collectAsState()
     val context = LocalContext.current
@@ -113,6 +119,9 @@ fun SessionScreen(
     var chromeVisible by remember { mutableStateOf(true) }
     var interactionTick by remember { mutableIntStateOf(0) }
     var showSoundPanel by remember { mutableStateOf(false) }
+    // v0.7.4 first-session hint: one-time, dismissible, and outside
+    // the auto-hiding chrome so it cannot vanish before it is read.
+    var showHint by remember { mutableStateOf(!UiPrefs.sessionHintSeen(context)) }
 
     // v0.7.1 panel-exit fix: system Back closes an open panel
     // first — it must never exit the session from under a panel
@@ -156,11 +165,19 @@ fun SessionScreen(
     // Darshan opening ceremony: ~2s bloom, then the scene settles.
     LaunchedEffect(Unit) { delay(if (reducedMotion) 400 else 2200); darshanDone = true }
 
-    // Chrome auto-fade after 4s of stillness; any tap brings it back.
-    LaunchedEffect(interactionTick, showSoundPanel) {
+    // Chrome auto-fade after 4s of stillness; any tap brings it
+    // back. v0.7.4: never auto-hide while paused (that is when the
+    // practitioner is reaching for the controls) or for 55+
+    // profiles (keepChromeVisible).
+    LaunchedEffect(interactionTick, showSoundPanel, state.paused, keepChromeVisible) {
         chromeVisible = true
         delay(Tokens.ChromeFadeDelayMs)
-        if (com.kriyabreathing.app.session.SessionPanelLogic.chromeMayAutoHide(showSoundPanel)) {
+        if (com.kriyabreathing.app.session.SessionPanelLogic.chromeMayAutoHide(
+                panelOpen = showSoundPanel,
+                paused = state.paused,
+                keepChromeVisible = keepChromeVisible
+            )
+        ) {
             chromeVisible = false
         }
     }
@@ -398,7 +415,9 @@ fun SessionScreen(
                             ambienceVolume = ambienceVolume,
                             onAmbienceVolume = { v -> ambienceVolume = v; UiPrefs.setAmbienceVolume(context, v); onAmbienceVolumeChange(v); interactionTick++ },
                             hapticsOn = hapticsOn,
-                            onHaptics = { on -> hapticsOn = on; UiPrefs.setHapticsOn(context, on); onHapticsChange(on); interactionTick++ }
+                            onHaptics = { on -> hapticsOn = on; UiPrefs.setHapticsOn(context, on); onHapticsChange(on); interactionTick++ },
+                            languageCode = languageCode,
+                            onSetLanguage = { code -> onSetLanguage(code); interactionTick++ }
                         )
                     }
                     LinearProgressIndicator(
@@ -435,8 +454,24 @@ fun SessionScreen(
                         // v0.7.1: End hides while the sound panel is
                         // open — it must never be the panel's exit.
                         if (com.kriyabreathing.app.session.SessionPanelLogic.showEndControl(showSoundPanel)) {
-                            TextButton(onClick = { engine.stop(); onExit() }) {
-                                Text("End", color = accent, fontSize = 13.sp)
+                            // v0.7.4: End is a proper >=48dp button,
+                            // not a tiny text link an elder can miss.
+                            OutlinedButton(
+                                onClick = { engine.stop(); onExit() },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                                    .semantics { contentDescription = "End session" },
+                                shape = RoundedCornerShape(Tokens.RadiusPill),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = accent
+                                ),
+                                border = androidx.compose.foundation.BorderStroke(1.5.dp, accent)
+                            ) {
+                                Text(
+                                    androidx.compose.ui.res.stringResource(
+                                        com.kriyabreathing.app.R.string.session_end
+                                    ),
+                                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
@@ -467,6 +502,44 @@ fun SessionScreen(
                 }
             }
         }
+
+        if (showHint) {
+            Row(
+                // Top-anchored: never covers Pause/End at the bottom.
+                Modifier.align(Alignment.TopCenter)
+                    .padding(horizontal = 20.dp, vertical = 18.dp)
+                    .padding(top = 72.dp)
+                    .clip(RoundedCornerShape(Tokens.RadiusCard))
+                    .background(if (dark) DarkTemple.BgRaised else KriyaColors.PaleCream)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {}
+                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    androidx.compose.ui.res.stringResource(
+                        com.kriyabreathing.app.R.string.session_hint
+                    ),
+                    fontSize = 13.sp, color = ink, modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = {
+                        showHint = false
+                        UiPrefs.setSessionHintSeen(context)
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            com.kriyabreathing.app.R.string.session_hint_dismiss
+                        ),
+                        color = accent, fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -483,7 +556,9 @@ private fun SoundPanel(
     ambienceVolume: Float,
     onAmbienceVolume: (Float) -> Unit,
     hapticsOn: Boolean,
-    onHaptics: (Boolean) -> Unit
+    onHaptics: (Boolean) -> Unit,
+    languageCode: String = "en",
+    onSetLanguage: (String) -> Unit = {}
 ) {
     val ink = if (dark) DarkTemple.Text else KriyaColors.HeadingBrown
     val muted = if (dark) DarkTemple.Muted else KriyaColors.SecondaryBrown
@@ -551,6 +626,47 @@ private fun SoundPanel(
             )
         }
         Text("A soft pulse at each phase and count — for eyes-closed practice.", fontSize = 11.sp, color = muted)
+        // v0.7.4: guide-voice language where the voice is controlled.
+        // Switching is live for the voice; it never restarts the sit.
+        Text(
+            androidx.compose.ui.res.stringResource(
+                com.kriyabreathing.app.R.string.session_language
+            ),
+            fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ink,
+            modifier = Modifier.padding(top = 14.dp)
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("hi" to "हिन्दी", "en" to "English").forEach { (code, label) ->
+                val selected = languageCode == code
+                TextButton(
+                    onClick = { onSetLanguage(code) },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(Tokens.RadiusPill))
+                        .background(
+                            if (selected) KriyaColors.GoldTint
+                            else if (dark) DarkTemple.BgCard else KriyaColors.PaleCream
+                        )
+                        .semantics {
+                            contentDescription = label
+                            stateDescription = if (selected) "Selected" else "Not selected"
+                        }
+                ) {
+                    Text(
+                        label, fontSize = 15.sp, color = ink,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+        Text(
+            androidx.compose.ui.res.stringResource(
+                com.kriyabreathing.app.R.string.session_language_note
+            ),
+            fontSize = 11.sp, color = muted, modifier = Modifier.padding(top = 6.dp)
+        )
     }
 }
 

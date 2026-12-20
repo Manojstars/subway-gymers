@@ -43,11 +43,17 @@ class KriyaWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val quote = Quotes.forToday()
+        // v0.7.4: widget quote follows the chosen language mirror.
+        val quoteText = quote.textFor(
+            com.kriyabreathing.app.data.ContentLanguage.fromCode(
+                com.kriyabreathing.app.ui.UiPrefs.languageCode(context)
+            )
+        )
         val next = SitTogether.nextSit()
         val countdown = SitTogether.countdownText(next)
         provideContent {
             WidgetContent(
-                quoteText = quote.text,
+                quoteText = quoteText,
                 sitLabel = next.sit.label,
                 countdown = countdown
             )

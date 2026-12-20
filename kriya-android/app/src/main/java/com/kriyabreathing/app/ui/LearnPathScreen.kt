@@ -231,17 +231,10 @@ fun LearnPathScreen(
                 )
                 if (currentIdx >= 0) {
                     Button(
-                        onClick = {
-                            val displayIndex = currentDisplayIndex()
-                            if (displayIndex >= 0) {
-                                scope.launch {
-                                    listState.animateScrollToItem(
-                                        displayIndex, anchorOffsetPx()
-                                    )
-                                }
-                            }
-                            selected = nodes[currentIdx]
-                        },
+                        // v0.7.4: Continue goes straight into the
+                        // current step — no intermediate sheet. The
+                        // sheet remains for locked/completed nodes.
+                        onClick = { openNode(nodes[currentIdx]) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = KriyaColors.GoldEnd,
                             contentColor = KriyaColors.OnGold
@@ -318,7 +311,15 @@ fun LearnPathScreen(
                                 nextState == PathNodeState.CURRENT ||
                                 nodes.getOrNull(item.nodeIndex + 1)?.isDoorway == true,
                             reducedMotion = reducedMotion,
-                            onClick = { selected = node }
+                            onClick = {
+                                // Current step (and the Kriyaba
+                                // doorway) opens directly; locked,
+                                // completed and Premium nodes keep
+                                // their explanatory sheet.
+                                if (node.isDoorway ||
+                                    states[item.nodeIndex] == PathNodeState.CURRENT
+                                ) openNode(node) else selected = node
+                            }
                         )
                     }
                 }

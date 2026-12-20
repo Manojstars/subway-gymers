@@ -121,24 +121,62 @@ fun SettingsScreen(
             )
         }
 
-        // ------------------------------------------------------ About
-        SectionTitle(stringResource(R.string.settings_about))
+        // ------------------------------------------------------ Practice
+        SectionTitle(stringResource(R.string.settings_practice))
         SettingsCard {
+            // Guide-voice language (audit H1): Hindi is Premium;
+            // choosing it without Premium opens the paywall.
             Text(
-                "Kriya Breathing ${BuildConfig.VERSION_NAME}",
-                fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                color = KriyaColors.HeadingBrown
+                stringResource(R.string.settings_language),
+                fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                color = KriyaColors.BodyBrown,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                LanguageChoice(
+                    label = "English",
+                    selected = languageCode != "hi",
+                    modifier = Modifier.weight(1f)
+                ) { onSetLanguage("en") }
+                LanguageChoice(
+                    label = if (isPremium) "हिन्दी" else "हिन्दी · Premium",
+                    selected = languageCode == "hi" && isPremium,
+                    modifier = Modifier.weight(1f)
+                ) { onSetLanguage("hi") }
+            }
+            Text(
+                stringResource(
+                    if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                        R.string.settings_language_note
+                    else R.string.settings_language_note_neutral
+                ),
+                fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            ToggleRow(
+                label = stringResource(R.string.settings_voice),
+                checked = voiceOn,
+                onCheckedChange = onToggleVoice
+            )
+            ToggleRow(
+                label = stringResource(R.string.settings_sound),
+                checked = soundOn,
+                onCheckedChange = onToggleSound
+            )
+            ToggleRow(
+                label = stringResource(R.string.settings_recorded_voice),
+                checked = useRecordedVoice,
+                onCheckedChange = onVoiceSource
             )
             Text(
-                stringResource(R.string.settings_about_body),
-                fontSize = 13.sp, color = KriyaColors.BodyBrown,
-                modifier = Modifier.padding(top = 4.dp)
+                stringResource(R.string.settings_recorded_voice_note),
+                fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                modifier = Modifier.padding(top = 6.dp)
             )
         }
-        LinkRow(stringResource(R.string.settings_privacy)) { open(EntitlementConfig.PRIVACY_URL) }
-        LinkRow(stringResource(R.string.settings_terms)) { open(EntitlementConfig.TERMS_URL) }
-        LinkRow(stringResource(R.string.settings_support)) { open(EntitlementConfig.SUPPORT_PAGE_URL) }
-        LinkRow(stringResource(R.string.settings_support_email)) { open(EntitlementConfig.SUPPORT_URL) }
 
         // ------------------------------------------------------ Profile (v0.5.0)
         SectionTitle("Profile")
@@ -151,6 +189,14 @@ fun SettingsScreen(
             }
             var editIntention by remember(profile?.intention) {
                 mutableStateOf(profile?.intention)
+            }
+            if (profile?.profileDeferred == true) {
+                Text(
+                    stringResource(R.string.profile_deferred_body),
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = KriyaColors.Ochre
+                )
+                Spacer(Modifier.height(8.dp))
             }
             Text(
                 "What Kriyaba calls you, your age range, and what brought you here. Stored only on this phone.",
@@ -213,7 +259,8 @@ fun SettingsScreen(
                             intention = editIntention,
                             googleSub = if (editBand == com.kriyabreathing.app.data.AgeBand.UNDER_18) null
                                 else profile?.googleSub,
-                            welcomeComplete = true
+                            welcomeComplete = true,
+                            profileDeferred = false
                         )
                     )
                 },
@@ -221,133 +268,6 @@ fun SettingsScreen(
             ) {
                 Text("Save profile", color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
-        }
-
-        // ------------------------------------------------------ Account (optional)
-        SectionTitle(stringResource(R.string.settings_account))
-        SettingsCard {
-            Text(
-                if (accountName != null)
-                    stringResource(R.string.account_signed_in_as) + " " + accountName
-                else if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
-                    stringResource(R.string.settings_account_signed_out)
-                else stringResource(R.string.settings_account_signed_out_neutral),
-                fontSize = 14.sp, lineHeight = 20.sp, color = KriyaColors.BodyBrown
-            )
-            TextButton(
-                onClick = onOpenAccount,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            ) {
-                Text(
-                    stringResource(R.string.settings_account_open),
-                    color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
-                )
-            }
-        }
-
-        // ------------------------------------------------------ Premium
-        // v0.7.1: hidden entirely while Premium is not offered.
-        if (com.kriyabreathing.app.data.PremiumConfig.ENABLED) {
-        SectionTitle(stringResource(R.string.settings_premium))
-        SettingsCard {
-            Text(
-                if (isPremium) stringResource(R.string.settings_premium_active)
-                else stringResource(R.string.settings_premium_free),
-                fontSize = 14.sp, color = KriyaColors.BodyBrown
-            )
-            Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TextButton(
-                    onClick = onRestorePurchases,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.settings_restore),
-                        color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
-                    )
-                }
-                if (isPremium) {
-                    TextButton(
-                        onClick = { open(EntitlementConfig.MANAGE_SUBSCRIPTIONS_URL) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_manage),
-                            color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
-                        )
-                    }
-                } else {
-                    TextButton(
-                        onClick = onOpenPaywall,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_view_premium),
-                            color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
-                        )
-                    }
-                }
-            }
-        }
-        } // end Premium section (hidden while PremiumConfig.ENABLED=false)
-
-        // ------------------------------------------------------ Practice
-        SectionTitle(stringResource(R.string.settings_practice))
-        SettingsCard {
-            ToggleRow(
-                label = stringResource(R.string.settings_voice),
-                checked = voiceOn,
-                onCheckedChange = onToggleVoice
-            )
-            ToggleRow(
-                label = stringResource(R.string.settings_sound),
-                checked = soundOn,
-                onCheckedChange = onToggleSound
-            )
-            ToggleRow(
-                label = stringResource(R.string.settings_recorded_voice),
-                checked = useRecordedVoice,
-                onCheckedChange = onVoiceSource
-            )
-            Text(
-                stringResource(R.string.settings_recorded_voice_note),
-                fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-            // Guide-voice language (audit H1): Hindi is Premium;
-            // choosing it without Premium opens the paywall.
-            Text(
-                stringResource(R.string.settings_language),
-                fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                color = KriyaColors.BodyBrown,
-                modifier = Modifier.padding(top = 14.dp)
-            )
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                LanguageChoice(
-                    label = "English",
-                    selected = languageCode != "hi",
-                    modifier = Modifier.weight(1f)
-                ) { onSetLanguage("en") }
-                LanguageChoice(
-                    label = if (isPremium) "हिन्दी" else "हिन्दी · Premium",
-                    selected = languageCode == "hi" && isPremium,
-                    modifier = Modifier.weight(1f)
-                ) { onSetLanguage("hi") }
-            }
-            Text(
-                stringResource(
-                    if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
-                        R.string.settings_language_note
-                    else R.string.settings_language_note_neutral
-                ),
-                fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
-                modifier = Modifier.padding(top = 6.dp)
-            )
         }
 
         // ------------------------------------------------------ AI companion (v0.6.0)
@@ -422,6 +342,95 @@ fun SettingsScreen(
                 )
             }
         }
+
+        // ------------------------------------------------------ Account (optional)
+        SectionTitle(stringResource(R.string.settings_account))
+        SettingsCard {
+            Text(
+                if (accountName != null)
+                    stringResource(R.string.account_signed_in_as) + " " + accountName
+                else if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
+                    stringResource(R.string.settings_account_signed_out)
+                else stringResource(R.string.settings_account_signed_out_neutral),
+                fontSize = 14.sp, lineHeight = 20.sp, color = KriyaColors.BodyBrown
+            )
+            TextButton(
+                onClick = onOpenAccount,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) {
+                Text(
+                    stringResource(R.string.settings_account_open),
+                    color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                )
+            }
+        }
+
+        // ------------------------------------------------------ Premium
+        // v0.7.1: hidden entirely while Premium is not offered.
+        if (com.kriyabreathing.app.data.PremiumConfig.ENABLED) {
+        SectionTitle(stringResource(R.string.settings_premium))
+        SettingsCard {
+            Text(
+                if (isPremium) stringResource(R.string.settings_premium_active)
+                else stringResource(R.string.settings_premium_free),
+                fontSize = 14.sp, color = KriyaColors.BodyBrown
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(
+                    onClick = onRestorePurchases,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.settings_restore),
+                        color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                    )
+                }
+                if (isPremium) {
+                    TextButton(
+                        onClick = { open(EntitlementConfig.MANAGE_SUBSCRIPTIONS_URL) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_manage),
+                            color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                        )
+                    }
+                } else {
+                    TextButton(
+                        onClick = onOpenPaywall,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_view_premium),
+                            color = KriyaColors.Ochre, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+        }
+        } // end Premium section (hidden while PremiumConfig.ENABLED=false)
+
+        // ------------------------------------------------------ About
+        SectionTitle(stringResource(R.string.settings_about))
+        SettingsCard {
+            Text(
+                "Kriya Breathing ${BuildConfig.VERSION_NAME}",
+                fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                color = KriyaColors.HeadingBrown
+            )
+            Text(
+                stringResource(R.string.settings_about_body),
+                fontSize = 13.sp, color = KriyaColors.BodyBrown,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        LinkRow(stringResource(R.string.settings_privacy)) { open(EntitlementConfig.PRIVACY_URL) }
+        LinkRow(stringResource(R.string.settings_terms)) { open(EntitlementConfig.TERMS_URL) }
+        LinkRow(stringResource(R.string.settings_support)) { open(EntitlementConfig.SUPPORT_PAGE_URL) }
+        LinkRow(stringResource(R.string.settings_support_email)) { open(EntitlementConfig.SUPPORT_URL) }
 
         // ------------------------------------------------------ Disclosures
         SectionTitle(stringResource(R.string.settings_disclosures))

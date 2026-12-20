@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -50,6 +51,8 @@ fun ConnectScreen(
     weekDays: List<DayStat>,
     diaryCount: Int,
     quote: Quote,
+    language: com.kriyabreathing.app.data.ContentLanguage =
+        com.kriyabreathing.app.data.ContentLanguage.EN,
     onSitTogether: () -> Unit,
     onLibrary: () -> Unit,
     onDiary: () -> Unit,
@@ -96,7 +99,12 @@ fun ConnectScreen(
                     modifier = Modifier.padding(top = 8.dp)
                 )
                 Text(
-                    if (nextSit.inProgress) "Join the shared silence — the room is open."
+                    // Honest state (v0.7.4): no live room exists —
+                    // the togetherness is the shared hour itself.
+                    if (nextSit.inProgress)
+                        androidx.compose.ui.res.stringResource(
+                            com.kriyabreathing.app.R.string.sit_together_joining
+                        )
                     else countdown,
                     fontSize = 14.sp, color = Color(0xFFD8CBBB), modifier = Modifier.padding(top = 4.dp)
                 )
@@ -106,11 +114,15 @@ fun ConnectScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = KriyaColors.GoldEnd, contentColor = KriyaColors.OnGold
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(Tokens.RadiusPill)
                 ) {
                     Text(
-                        if (nextSit.inProgress) "Join the sit" else "See the sits",
+                        androidx.compose.ui.res.stringResource(
+                            if (nextSit.inProgress)
+                                com.kriyabreathing.app.R.string.sit_together_join_action
+                            else com.kriyabreathing.app.R.string.sit_together_next_action
+                        ),
                         fontSize = 16.sp, fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -165,7 +177,7 @@ fun ConnectScreen(
         ) { onShareBlessing() }
 
         Spacer(Modifier.height(16.dp))
-        QuoteCard(quote)
+        QuoteCard(quote, language)
         Spacer(Modifier.height(22.dp))
     }
 }
