@@ -121,7 +121,11 @@ fun GoldenStage(
     bloom: Float,
     modifier: Modifier = Modifier,
     stageDescription: String,
-    listening: Boolean = false
+    listening: Boolean = false,
+    // v0.8.0: Talk with Kriyaba stages the Babaji close-up; the
+    // talk player keeps the golden stage art.
+    artRes: Int = R.drawable.art_kriyaba_golden,
+    artAspect: Float = 1080f / 1350f
 ) {
     val reducedMotion = rememberReducedMotion()
     var frameMs by remember { mutableStateOf(0L) }
@@ -143,7 +147,7 @@ fun GoldenStage(
 
     Box(
         modifier
-            .aspectRatio(1080f / 1350f)
+            .aspectRatio(artAspect)
             .clip(RoundedCornerShape(topStart = 110.dp, topEnd = 110.dp, bottomStart = 18.dp, bottomEnd = 18.dp))
             .background(DarkTemple.Bg)
             .border(
@@ -171,7 +175,7 @@ fun GoldenStage(
             )
         }
         Image(
-            painter = painterResource(R.drawable.art_kriyaba_golden),
+            painter = painterResource(artRes),
             contentDescription = null,
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 scaleX = imgScale; scaleY = imgScale
@@ -280,6 +284,12 @@ fun KriyaTalkShelfScreen(
             fontSize = 14.sp, color = KriyaColors.BodyBrown,
             modifier = Modifier.padding(top = 2.dp)
         )
+        // v0.8.0 talks header scene.
+        SceneHeaderImage(
+            artRes = R.drawable.art_scene_learn,
+            heightDp = 120,
+            modifier = Modifier.padding(top = 12.dp)
+        )
 
         // Today's Kriya Talk — the daily darshan card.
         Card(
@@ -290,7 +300,7 @@ fun KriyaTalkShelfScreen(
         ) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painter = painterResource(R.drawable.art_kriyaba_golden),
+                    painter = painterResource(R.drawable.art_babaji_closeup),
                     contentDescription = stringResource(R.string.kriya_talk_stage_breathing),
                     modifier = Modifier.size(76.dp).clip(CircleShape)
                         .border(2.dp, DarkTemple.Gold, CircleShape),
@@ -385,7 +395,7 @@ fun KriyaTalkShelfScreen(
             ) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painter = painterResource(R.drawable.art_kriyaba_golden),
+                        painter = painterResource(R.drawable.art_babaji_closeup),
                         contentDescription = null,
                         modifier = Modifier.size(52.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop
@@ -802,6 +812,8 @@ fun TalkWithKriyabaScreen(
                 speaking = speaking,
                 bloom = bloom,
                 listening = listening,
+                artRes = R.drawable.art_babaji_closeup,
+                artAspect = 1f,
                 modifier = Modifier.heightIn(max = 280.dp).fillMaxWidth(0.66f),
                 stageDescription = stringResource(
                     when {

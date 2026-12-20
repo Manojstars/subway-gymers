@@ -85,6 +85,12 @@ fun ConnectScreen(
             shape = RoundedCornerShape(Tokens.RadiusLarge)
         ) {
             Column(Modifier.padding(20.dp)) {
+                // v0.8.0 Sit Together scene.
+                SceneHeaderImage(
+                    artRes = com.kriyabreathing.app.R.drawable.art_scene_sittogether,
+                    heightDp = 130,
+                    modifier = Modifier.padding(bottom = 14.dp)
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(KriyaIcons.People, contentDescription = null, tint = KriyaColors.GoldStart, modifier = Modifier.size(20.dp))
                     Text(

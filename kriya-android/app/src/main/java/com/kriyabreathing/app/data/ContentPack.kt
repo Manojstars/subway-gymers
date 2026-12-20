@@ -241,7 +241,9 @@ object ContentPack {
                 kbSource = t.optString("kbSource", ""),
                 citations = t.optJSONArray("citations")?.strings() ?: emptyList(),
                 postureNotes = t.optJSONArray("posture")?.strings() ?: emptyList(),
-                scalingNote = t.optString("scaling", "")
+                scalingNote = t.optString("scaling", ""),
+                lineage = t.optString("lineage", ""),
+                evidenceTier = t.optString("evidenceTier", "")
             )
         }
     }.getOrNull()

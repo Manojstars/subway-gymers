@@ -6,7 +6,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -34,10 +38,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.kriyabreathing.app.data.Anchors
 import com.kriyabreathing.app.data.Artwork
+import com.kriyabreathing.app.data.FigureMode
+import com.kriyabreathing.app.data.MotionFamily
+import com.kriyabreathing.app.data.TechniqueVisual
 import com.kriyabreathing.app.data.anchorsFor
 import com.kriyabreathing.app.session.BreathKind
+import com.kriyabreathing.app.session.BreathMotion
 import com.kriyabreathing.app.session.BreathMotionState
 import kotlin.math.PI
 import kotlin.math.cos
@@ -82,9 +91,18 @@ private val WarmGoldGrade = ColorFilter.colorMatrix(
  * appears near a completely full breath. Reduced-motion: no scale, no
  * particles — the aura and chest glow still follow the breath gently.
  */
+/**
+ * v0.8.0 session figure. [FigureMode.CROSSFADE] techniques blend
+ * the inhale master over the exhale master with alpha = eased
+ * fullness; [FigureMode.POSE] techniques show their pose render
+ * with a gentle fullness-driven scale (1.0→1.02) and glow. Holds
+ * freeze fullness (BreathMotion), so only the glow pulses.
+ * Reduced motion: still hero/pose, no scale, no motes, steady glow.
+ * The aura, heart glow and air motes of v0.3.0 are kept.
+ */
 @Composable
-fun BreathingFigure(
-    artwork: Artwork,
+fun SessionFigure(
+    visual: TechniqueVisual,
     breath: BreathMotionState,
     pulse: Float,
     pulseActive: Boolean,
@@ -92,18 +110,23 @@ fun BreathingFigure(
     modifier: Modifier = Modifier,
     onDark: Boolean = false
 ) {
+    val artwork = visual.artwork
     val anchors = anchorsFor(artwork)
     val reducedMotion = rememberReducedMotion()
-    val aspect = if (artwork == Artwork.FRONT) 1f else 1000f / 2000f
+    val aspect = artwork.aspect
     val isPulse = breath.kind == BreathKind.PULSE
 
     // The breath settles on a spring — organic lag, never mechanical.
-    // Rapid pulse breaths track tighter so quick strokes stay truthful.
+    // Pulse (F4) and staircase (F3) track tighter / critically damped
+    // so steps and pumps stay truthful instead of smoothing to a sine.
     val fullness by animateFloatAsState(
         targetValue = breath.fullness,
         animationSpec = when {
             reducedMotion -> spring(stiffness = 4000f)
-            isPulse -> spring(dampingRatio = 0.9f, stiffness = 320f)
+            isPulse || visual.family == MotionFamily.F4_PUMP ->
+                spring(dampingRatio = 0.9f, stiffness = 320f)
+            visual.family == MotionFamily.F3_STAIRCASE ->
+                spring(dampingRatio = 1f, stiffness = 240f)
             else -> spring(dampingRatio = 0.88f, stiffness = 55f)
         },
         label = "breathFullness"
@@ -123,10 +146,17 @@ fun BreathingFigure(
     }
     val tSec = frameMs / 1000f
 
-    val ampFactor = 0.75f + 0.25f * breath.amplitude
-    val scaleX = if (reducedMotion) 1f else 1f + 0.030f * fullness * ampFactor
-    val scaleY = if (reducedMotion) 1f else 1f + 0.046f * fullness * ampFactor
+    // v0.8.0: one subtle scale for every mode, 1.0 → 1.02 with
+    // fullness (still emblems and reduced motion never scale).
+    val figureScale = if (visual.mode == FigureMode.STILL_EMBLEM) 1f
+    else BreathMotion.figureScale(fullness, reducedMotion)
+    val scaleX = figureScale
+    val scaleY = figureScale
     val peak = ((fullness - 0.8f) / 0.2f).coerceIn(0f, 1f)
+    // Hold glow pulse: ~4 s cycle, only while running a hold.
+    val holdPulse = if (running && !reducedMotion)
+        0.5f - 0.5f * cos(2f * PI.toFloat() * tSec / 4f) else 0f
+    val glow = BreathMotion.glowAlpha(fullness, breath.kind, holdPulse, reducedMotion)
 
     Box(
         modifier = modifier.aspectRatio(aspect).semantics {
@@ -182,13 +212,37 @@ fun BreathingFigure(
                 transformOrigin = TransformOrigin(0.5f, 0.80f)
             }
         ) {
-            Image(
-                painter = painterResource(artwork.artRes),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds,
-                colorFilter = WarmGoldGrade
-            )
+            when {
+                visual.mode == FigureMode.CROSSFADE && !reducedMotion -> {
+                    // Exhale master underneath, inhale master fading
+                    // in with eased fullness — Babaji himself fills.
+                    Image(
+                        painter = painterResource(Artwork.BABAJI_EXHALE.artRes),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.FillBounds,
+                        colorFilter = WarmGoldGrade
+                    )
+                    Image(
+                        painter = painterResource(Artwork.BABAJI_INHALE.artRes),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            alpha = BreathMotion.crossfadeAlpha(fullness)
+                        },
+                        contentScale = ContentScale.FillBounds,
+                        colorFilter = WarmGoldGrade
+                    )
+                }
+                else -> Image(
+                    // Pose render, still emblem, or the hero still
+                    // under reduced motion (no crossfade animation).
+                    painter = painterResource(artwork.artRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.FillBounds,
+                    colorFilter = WarmGoldGrade
+                )
+            }
 
             // Chest glow + peak spine whisper, clipped inside his silhouette.
             Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
@@ -200,7 +254,7 @@ fun BreathingFigure(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0xFFFFE9A8).copy(alpha = (0.05f + 0.13f * fullness)),
+                                Color(0xFFFFE9A8).copy(alpha = 0.16f * glow),
                                 Color.Transparent
                             ),
                             center = Offset(hx, hy - h * 0.05f), radius = w * 0.30f
@@ -213,7 +267,7 @@ fun BreathingFigure(
                         brush = Brush.radialGradient(
                             colors = listOf(
                                 Color(0xFFFFF3C4).copy(
-                                    alpha = (if (onDark) 0.55f else 0.40f) * (0.22f + 0.78f * fullness)
+                                    alpha = (if (onDark) 0.55f else 0.40f) * glow
                                 ),
                                 Color.Transparent
                             ),
@@ -249,10 +303,14 @@ fun BreathingFigure(
                 }
                 val context = LocalContext.current
                 val maskBitmap = remember(artwork.maskRes) {
-                    android.graphics.BitmapFactory.decodeResource(context.resources, artwork.maskRes)?.asImageBitmap()
+                    // v0.8.0 square renders have no silhouette mask;
+                    // their soft glow is drawn unclipped instead.
+                    artwork.maskRes?.let { res ->
+                        android.graphics.BitmapFactory.decodeResource(context.resources, res)?.asImageBitmap()
+                    }
                 }
-                Canvas(Modifier.fillMaxSize()) {
-                    if (maskBitmap != null) {
+                if (maskBitmap != null) {
+                    Canvas(Modifier.fillMaxSize()) {
                         drawImage(
                             image = maskBitmap,
                             dstSize = IntSize(size.width.toInt(), size.height.toInt()),
@@ -294,7 +352,7 @@ fun BreathingFigure(
         }
 
         // ---- The air itself: motes in on the inhale, out on the exhale ----
-        if (!reducedMotion) {
+        if (!reducedMotion && visual.mode != FigureMode.STILL_EMBLEM) {
             AirParticles(anchors, airflow, breath.amplitude, running, frameMs, onDark)
         }
     }
@@ -427,6 +485,96 @@ private fun AirParticles(
                 radius = p.size, center = Offset(p.x, p.y),
                 blendMode = if (onDark) BlendMode.Plus else BlendMode.SrcOver
             )
+        }
+    }
+}
+
+
+/** Pose-figure wrapper kept for callers that only have an [Artwork]. */
+@Composable
+fun BreathingFigure(
+    artwork: Artwork,
+    breath: BreathMotionState,
+    pulse: Float,
+    pulseActive: Boolean,
+    running: Boolean,
+    modifier: Modifier = Modifier,
+    onDark: Boolean = false
+) = SessionFigure(
+    visual = TechniqueVisual(artwork, FigureMode.POSE, MotionFamily.F1_SLOW),
+    breath = breath, pulse = pulse, pulseActive = pulseActive,
+    running = running, modifier = modifier, onDark = onDark
+)
+
+/**
+ * Breathe-home hero (v0.8.0): the inhale/exhale pair crossfading
+ * at idle pace (6 s in, 6 s out via [BreathMotion.idle]) inside a
+ * gold-ringed circle, scale 1.0→1.02, glow following fullness.
+ * Reduced motion: the hero still, no animation at all.
+ */
+@Composable
+fun IdleCrossfadeHero(sizeDp: Int = 220, modifier: Modifier = Modifier) {
+    val reducedMotion = rememberReducedMotion()
+    var frameMs by remember { mutableStateOf(0L) }
+    LaunchedEffect(reducedMotion) {
+        if (!reducedMotion) {
+            while (true) withFrameMillis { frameMs = it }
+        }
+    }
+    val idle = BreathMotion.idle(frameMs)
+    // Idle fullness swings 0.22..0.48; stretch it to a visible
+    // crossfade without exaggerating the breath itself.
+    val curve = ((idle.fullness - 0.22f) / 0.26f).coerceIn(0f, 1f)
+    val scale = BreathMotion.figureScale(curve, reducedMotion)
+    val glow = BreathMotion.glowAlpha(curve, BreathKind.NATURAL, reducedMotion = reducedMotion)
+
+    Box(modifier.size(sizeDp.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Canvas(Modifier.size((sizeDp * 1.45f).dp)) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        KriyaColors.GoldStart.copy(alpha = 0.34f * glow),
+                        KriyaColors.GoldStart.copy(alpha = 0.12f * glow),
+                        Color.Transparent
+                    ),
+                    center = center, radius = size.minDimension / 2f
+                ),
+                radius = size.minDimension / 2f, center = center
+            )
+        }
+        Box(
+            Modifier.size(sizeDp.dp)
+                .graphicsLayer {
+                    scaleX = scale; scaleY = scale
+                    transformOrigin = TransformOrigin(0.5f, 0.8f)
+                }
+                .clip(CircleShape)
+                .border(2.dp, KriyaColors.GoldIcon, CircleShape)
+                .semantics { contentDescription = "Kriyaba, breathing gently" }
+        ) {
+            if (reducedMotion) {
+                Image(
+                    painter = painterResource(Artwork.BABAJI_HERO.artRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Image(
+                    painter = painterResource(Artwork.BABAJI_EXHALE.artRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Image(
+                    painter = painterResource(Artwork.BABAJI_INHALE.artRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        alpha = BreathMotion.crossfadeAlpha(curve)
+                    },
+                    contentScale = ContentScale.Crop
+                )
+            }
         }
     }
 }

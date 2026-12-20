@@ -114,6 +114,31 @@ fun Medallion(
     }
 }
 
+/**
+ * v0.8.0 scene header: a wide crop of a scene render (cave, learn,
+ * sit-together, diary) as a rounded banner. Decorative by default
+ * ([contentDescription] null) — the screen title carries meaning.
+ */
+@Composable
+fun SceneHeaderImage(
+    artRes: Int,
+    contentDescription: String? = null,
+    heightDp: Int = 150,
+    modifier: Modifier = Modifier
+) {
+    Image(
+        painter = painterResource(artRes),
+        contentDescription = contentDescription,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(heightDp.dp)
+            .clip(RoundedCornerShape(Tokens.RadiusCard))
+            .border(1.dp, KriyaColors.GoldIcon.copy(alpha = 0.55f), RoundedCornerShape(Tokens.RadiusCard)),
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.Center
+    )
+}
+
 @Composable
 fun ScreenTopBar(title: String, onBack: () -> Unit, onDark: Boolean = false) {
     Row(
@@ -282,30 +307,23 @@ fun KriyaFilterChip(
 // ------------------------------------------------- technique artwork v2
 /**
  * v0.6.1: every library/home card used to show the identical
- * medallion. Each technique now gets a distinct treatment from the
- * canonical artwork only (no new faces): the base art varies by
- * tradition (Section) and pose, a per-technique accent ring, and a
- * small badge glyph drawn from the technique's breath instrument.
+ * medallion. v0.8.0: each technique shows its own pose/hero render
+ * (TechniqueVisuals), plus a per-technique accent ring and a small
+ * badge glyph drawn from the technique's breath instrument.
  */
-fun techniqueArtRes(t: com.kriyabreathing.app.data.Technique): Int = when (t.artwork) {
-    com.kriyabreathing.app.data.Artwork.SATKRIYA -> R.drawable.art_satkriya
-    com.kriyabreathing.app.data.Artwork.ANTARNAAD -> R.drawable.art_antarnaad
-    com.kriyabreathing.app.data.Artwork.FRONT -> when (t.section) {
-        com.kriyabreathing.app.data.Section.KUNDALINI -> R.drawable.art_front
-        com.kriyabreathing.app.data.Section.YOGANANDA -> R.drawable.art_classic
-        com.kriyabreathing.app.data.Section.SATYANANDA -> R.drawable.art_peak
-        com.kriyabreathing.app.data.Section.CLASSICAL -> R.drawable.art_calm
-        com.kriyabreathing.app.data.Section.LAHIRI -> R.drawable.art_kriyaba_golden
-    }
-}
+/**
+ * v0.8.0: cards show the technique's own picture from the
+ * [com.kriyabreathing.app.data.TechniqueVisuals] map — its pose
+ * render, or the Babaji hero for crossfade techniques.
+ */
+fun techniqueArtRes(t: com.kriyabreathing.app.data.Technique): Int =
+    com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(t).artwork.artRes
 
 /** Crop bias so tall pose artwork keeps the head inside the circle. */
-fun techniqueArtAlignment(t: com.kriyabreathing.app.data.Technique): Alignment = when (t.artwork) {
-    com.kriyabreathing.app.data.Artwork.SATKRIYA -> androidx.compose.ui.BiasAlignment(0f, -0.55f)
-    com.kriyabreathing.app.data.Artwork.ANTARNAAD -> androidx.compose.ui.BiasAlignment(0f, -0.35f)
-    com.kriyabreathing.app.data.Artwork.FRONT ->
-        if (t.section == com.kriyabreathing.app.data.Section.LAHIRI) androidx.compose.ui.BiasAlignment(0f, -0.2f) else Alignment.Center
-}
+fun techniqueArtAlignment(t: com.kriyabreathing.app.data.Technique): Alignment =
+    // Square v0.8.0 renders: a slight upward bias keeps the head
+    // inside the circular card crop.
+    androidx.compose.ui.BiasAlignment(0f, -0.2f)
 
 /** Accent per technique — deterministic from the id, all ≥3:1 as graphics on PaleCream. */
 fun techniqueAccent(t: com.kriyabreathing.app.data.Technique): Color {
@@ -319,7 +337,9 @@ fun techniqueAccent(t: com.kriyabreathing.app.data.Technique): Color {
     )
     // Seed mixes id + instrument so no two techniques share the full
     // (art, accent, glyph) treatment — guarded by LibraryCardLogicTest.
-    return palette[((t.id.hashCode() * 31 + t.instrument.ordinal) and Int.MAX_VALUE) % palette.size]
+    return palette[((t.id.hashCode() + t.instrument.ordinal * 7 +
+        com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(t).artwork.ordinal * 13)
+        and Int.MAX_VALUE) % palette.size]
 }
 
 /** "Segmented Breath 4:4" -> ("Segmented Breath", "4:4") so the ratio

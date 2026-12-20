@@ -463,17 +463,13 @@ fun SitTogetherScreen(
             .padding(horizontal = 22.dp)
     ) {
         LibraryTopBar("Sit Together", onBack)
-        Box(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(R.drawable.art_front),
-                contentDescription = "Kriyaba, the golden teacher",
-                modifier = Modifier.size(170.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
-        }
+        // v0.8.0 Sit Together scene header.
+        SceneHeaderImage(
+            artRes = R.drawable.art_scene_sittogether,
+            contentDescription = "Practitioners sitting together in shared silence",
+            heightDp = 200,
+            modifier = Modifier.padding(top = 8.dp)
+        )
         Text(
             "One silence, many hearts",
             fontSize = 19.sp, fontWeight = FontWeight.SemiBold,

@@ -13,8 +13,8 @@ android {
         applicationId = "com.kriyabreathing.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.7.4"
+        versionCode = 16
+        versionName = "0.8.0"
     }
 
     // Release signing uses ONE stable key (see RELEASE_SIGNING.md).

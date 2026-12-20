@@ -6,8 +6,8 @@
    "name": "Sitali Pranayama",
    "section": "KUNDALINI",
    "difficulty": "Beginner",
-   "tagline": "The cooling breath — counted, not timed",
-   "pattern": "",
+   "tagline": "The cooling-sensation breath — counted, not timed",
+   "pattern": "Curl your tongue into a tube and sip the air in through it; close the mouth and breathe out through the nose. Practised as counted breaths: 26 to begin. The tradition calls this a cooling breath — receive that as a cooling sensation, not a measured drop in body temperature. If you can't curl your tongue, use the Sitkari version — sip through gently clenched teeth.",
    "artwork": "FRONT",
    "instrument": "COUNT_RING",
    "cautionGated": false,
@@ -17,11 +17,16 @@
    ],
    "paleBackground": false,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
+   "kbSource": "techniques/kundalini-3ho/sitali-pranayama.md",
+   "citations": [
+    "3HO, 'Pranayam: A Complete Guide to Yogic Breathing' (3ho.org)",
+    "Praana, Praanee, Praanayam (KRI, 2006)"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": false
+   "premium": false,
+   "lineage": "Kundalini Yoga (3HO/KRI)",
+   "evidenceTier": "B"
   },
   {
    "id": "segmented",
@@ -29,7 +34,7 @@
    "section": "KUNDALINI",
    "difficulty": "Beginner",
    "tagline": "Equal strokes in, equal strokes out",
-   "pattern": "",
+   "pattern": "Breathe in through the nose in 4 equal strokes with a tiny pause between each, then out in 4 equal strokes. Ratios from the KRI manual (Praana, Praanee, Praanayam): 4:4 for clarity, 8:8 for calm, 4 in : 8 out for letting go. The manual's advanced ratios (8:4, 4:1) are withheld in this app.",
    "artwork": "FRONT",
    "instrument": "TRACKS",
    "cautionGated": false,
@@ -41,11 +46,15 @@
    ],
    "paleBackground": false,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
+   "kbSource": "techniques/kundalini-3ho/segmented-breath.md",
+   "citations": [
+    "Praana, Praanee, Praanayam (KRI, 2006) — segmented-breath ratio table; advanced ratios 8:4 and 4:1 withheld in this app"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": true
+   "premium": true,
+   "lineage": "Kundalini Yoga (KRI)",
+   "evidenceTier": "B"
   },
   {
    "id": "eight_stroke",
@@ -53,10 +62,10 @@
    "section": "KUNDALINI",
    "difficulty": "Beginner",
    "tagline": "Eight strokes in, one long breath out",
-   "pattern": "",
+   "pattern": "Inhale through the nose in 8 equal strokes, filling the lungs step by step, then exhale in one deep, powerful stroke. Taught for energy and stress release — energising, never calming. The book finish (Praana, Praanee, Praanayam, KRI) adds breath holds of 15–20 seconds with shoulder rolls, so this practice is caution-gated. Start with 3–7 minutes; the traditional practice is 11.",
    "artwork": "FRONT",
    "instrument": "STAIRCASE",
-   "cautionGated": false,
+   "cautionGated": true,
    "defaultMinutes": 3,
    "minuteOptions": [
     3,
@@ -66,19 +75,24 @@
    ],
    "paleBackground": false,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
+   "kbSource": "techniques/kundalini-3ho/eight-stroke-breath.md",
+   "citations": [
+    "Praana, Praanee, Praanayam (KRI, 2006) — the book whose finishing sequence holds 15–20 seconds with shoulder rolls",
+    "Eight-Stroke Breath lineage sheet (Yogi Bhajan excerpt)"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": false
+   "premium": false,
+   "lineage": "Kundalini Yoga (KRI)",
+   "evidenceTier": "B"
   },
   {
    "id": "antar_naad",
    "name": "Antar Naad Meditation",
    "section": "KUNDALINI",
    "difficulty": "Beginner",
-   "tagline": "The full-moon mantra meditation",
-   "pattern": "",
+   "tagline": "The full-moon mantra meditation — everyday form is still",
+   "pattern": "A mantra-and-mudra meditation — no breath counting; your breath stays natural. The hands journey taught here — palms together at the navel rising on SA RE SA SA, opening like a lotus at the brow on SA RANG, floating back down on HAR RE HAR HAR — is the full-moon form, as taught by Imagine Yoga Academy. The everyday form is still: hands resting, mantra alone. Both are honoured here; the journey is the full-moon practice.",
    "artwork": "ANTARNAAD",
    "instrument": "MANTRA_HANDS",
    "cautionGated": false,
@@ -89,11 +103,15 @@
    ],
    "paleBackground": true,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
+   "kbSource": "techniques/kundalini-3ho/antar-naad.md",
+   "citations": [
+    "As taught by Imagine Yoga Academy (full-moon teaching; weakest provenance in the app — no KRI manual source found)"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": true
+   "premium": true,
+   "lineage": "Kundalini Yoga (as taught by Imagine Yoga Academy)",
+   "evidenceTier": "C"
   },
   {
    "id": "sat_kriya",
@@ -101,7 +119,7 @@
    "section": "KUNDALINI",
    "difficulty": "Beginner–Intermediate",
    "tagline": "The essential Kundalini practice",
-   "pattern": "",
+   "pattern": "Kneel on your heels in Rock Pose, arms overhead, fingers interlaced with the index fingers pointing up. Chant SAT as you pull the navel in and up, NAAM as you release — about 8 chants per 10 seconds. Rest afterwards for at least as long as you practised.",
    "artwork": "SATKRIYA",
    "instrument": "SAT_CHIPS",
    "cautionGated": true,
@@ -113,11 +131,15 @@
    ],
    "paleBackground": true,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
+   "kbSource": "techniques/kundalini-3ho/sat-kriya.md",
+   "citations": [
+    "3HO / KRI Sadhana Guidelines — Sat Kriya (about 8 chants per 10 seconds)"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": true
+   "premium": true,
+   "lineage": "Kundalini Yoga (3HO/KRI)",
+   "evidenceTier": "B"
   },
   {
    "id": "one_minute",
@@ -125,10 +147,10 @@
    "section": "KUNDALINI",
    "difficulty": "Graded",
    "tagline": "One breath per minute — built up in levels",
-   "pattern": "",
+   "pattern": "The advanced benchmark breath: 20 seconds in, 20 held, 20 out. Nobody starts there — build up through the levels: 5-5-5, 10-10-10, 15-15-15, then the full 20-20-20. This is a retention practice and is caution-gated: the hold must always feel soft; release it any time.",
    "artwork": "FRONT",
    "instrument": "TRIPLE_ARC",
-   "cautionGated": false,
+   "cautionGated": true,
    "defaultMinutes": 5,
    "minuteOptions": [
     3,
@@ -137,11 +159,15 @@
    ],
    "paleBackground": true,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
+   "kbSource": "techniques/kundalini-3ho/one-minute-breath.md",
+   "citations": [
+    "3HO guide to One-Minute Breath (Akal Pranayam) — 5-5-5 to 20-20-20 progression"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": true
+   "premium": true,
+   "lineage": "Kundalini Yoga (3HO)",
+   "evidenceTier": "B"
   },
   {
    "id": "come_back",
@@ -149,7 +175,7 @@
    "section": "KUNDALINI",
    "difficulty": "Beginner",
    "tagline": "Come back to yourself — four breaths a minute",
-   "pattern": "",
+   "pattern": "As taught by Imagine Yoga Academy's Come Back to Yourself series — for the moment a comment lands wrong, or an old thought surfaces out of nowhere. Sit tall, gaze at the tip of your nose, hands at the centre of your chest: thumb tips touching, each fingertip touching its match, a little space between the palms. Inhale 5 seconds, hold 5, exhale 5. Start with a few rounds and add more day by day. If you are pregnant or have a heart or blood-pressure condition, skip the hold — use the no-hold version (5 in · 5 out) — or check with your doctor first.",
    "artwork": "FRONT",
    "instrument": "TRIPLE_ARC",
    "cautionGated": true,
@@ -162,11 +188,15 @@
    ],
    "paleBackground": false,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
+   "kbSource": "techniques/kundalini-3ho/come-back-to-yourself.md",
+   "citations": [
+    "As taught by Imagine Yoga Academy ('Come Back to Yourself' series) — no KRI/3HO original found; credited to the academy by name"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": true
+   "premium": true,
+   "lineage": "Kundalini Yoga (as taught by Imagine Yoga Academy)",
+   "evidenceTier": "C"
   },
   {
    "id": "breath_of_fire",
@@ -174,7 +204,7 @@
    "section": "KUNDALINI",
    "difficulty": "Intermediate",
    "tagline": "Powered from the navel — equal in, equal out",
-   "pattern": "",
+   "pattern": "Rapid, even, continuous breathing through the nose, driven by the navel: it pulls in and up on the exhale and releases on the inhale. This is energising, arousing breathing — never calming, and it does not 'oxygenate the brain': fast breathing lowers carbon dioxide, which is why lightheadedness can occur. Beginners start at 1 cycle per second, in rounds with rests. When in doubt, 3HO itself advises Long Deep Breathing instead.",
    "artwork": "FRONT",
    "instrument": "PULSE_COUNTER",
    "cautionGated": true,
@@ -184,11 +214,19 @@
    ],
    "paleBackground": false,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
-   "posture": [],
+   "kbSource": "techniques/kundalini-3ho/breath-of-fire.md",
+   "citations": [
+    "3HO, Breath of Fire guidance (2–3 cycles/sec published; app starts beginners at 1/sec)"
+   ],
+   "posture": [
+    "Fast, forceful breathing raises heart rate and blood pressure during practice and lowers carbon dioxide — lightheadedness is a stop signal, never a goal.",
+    "Avoid during pregnancy and menstruation; avoid with uncontrolled blood pressure, heart conditions, panic or epilepsy — check with your doctor first. Stop at once if dizzy.",
+    "This breath is energising and arousing, never calming. When in doubt, choose Long Deep Breathing instead."
+   ],
    "scaling": "",
-   "premium": true
+   "premium": true,
+   "lineage": "Kundalini Yoga (3HO)",
+   "evidenceTier": "B"
   },
   {
    "id": "hong_sau",
@@ -196,7 +234,7 @@
    "section": "YOGANANDA",
    "difficulty": "Beginner",
    "tagline": "The app follows your breath — never the reverse",
-   "pattern": "",
+   "pattern": "The concentration technique of the Yogananda path. Do not control the breath at all: watch its natural flow, mentally chanting Hong as it flows in and Sau as it flows out. An optional aid the lineage's teachers publish — curling the right forefinger toward the palm on the inhale, releasing on the exhale — is taught in Learn; the session voice does not cue it, so the figure's hands stay still. The app first learns your own rhythm from three taps, then simply keeps you company at your pace.",
    "artwork": "FRONT",
    "instrument": "TIDE",
    "cautionGated": false,
@@ -208,11 +246,16 @@
    ],
    "paleBackground": true,
    "accessTag": "PUBLIC-DETAILED",
-   "kbSource": "",
-   "citations": [],
+   "kbSource": "techniques/yogananda-lineage/hong-sau.md",
+   "citations": [
+    "SRF public Hong-Sau instruction (yogananda.org)",
+    "Ananda, Hong-Sau Technique of Concentration (public instruction)"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": false
+   "premium": false,
+   "lineage": "Babaji–Yogananda lineage (SRF/Ananda public teaching)",
+   "evidenceTier": "B"
   },
   {
    "id": "kirtan_kriya",
@@ -243,7 +286,9 @@
    "scaling": "The five voices scale proportionally: aloud 1 part, whisper 1 part, silent 2 parts, whisper 1 part, aloud 1 part.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "kirtan"
+   "program": "kirtan",
+   "lineage": "Kundalini Yoga (KRI)",
+   "evidenceTier": "B"
   },
   {
    "id": "ego_eradicator",
@@ -251,8 +296,8 @@
    "section": "KUNDALINI",
    "difficulty": "Intermediate",
    "tagline": "Arms at sixty degrees, Breath of Fire — three bright minutes",
-   "pattern": "Sit tall and raise the arms to a 60-degree angle, fingertips curled onto the pads at the base of the fingers, thumbs extended toward each other above the head. Breathe Breath of Fire, powerful and continuous, eyes closed at the brow point. One to three minutes is the standard class prescription; beginners start at one.",
-   "artwork": "SATKRIYA",
+   "pattern": "Sit tall and raise the arms to a 60-degree angle, fingertips curled onto the pads at the base of the fingers, thumbs extended up toward the sky (the current KRI form). Breathe Breath of Fire — energising, never calming — eyes closed at the brow point. One to three minutes is the standard class prescription; beginners start at one.",
+   "artwork": "EGOERADICATOR",
    "instrument": "PULSE_COUNTER",
    "cautionGated": true,
    "defaultMinutes": 3,
@@ -274,7 +319,9 @@
    "scaling": "Rounds scale with session scale: Short 1 minute, Standard 2 rounds, Long 3 rounds, each followed by rest.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "ego"
+   "program": "ego",
+   "lineage": "Kundalini Yoga (KRI)",
+   "evidenceTier": "B"
   },
   {
    "id": "laya_yoga",
@@ -306,7 +353,9 @@
    "scaling": "Mantra cycles run to the chosen minutes; the guided-to-silent fade quiets the voice marks as practice matures.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "laya"
+   "program": "laya",
+   "lineage": "Kundalini Yoga (KRI)",
+   "evidenceTier": "B"
   },
   {
    "id": "chakra_anusandhana",
@@ -331,12 +380,15 @@
    ],
    "posture": [
     "Sit in a meditative posture, body relaxed; the book begins this first-group kriya with eyes open — soft gaze, or closed if steadier.",
-    "Awareness moves quickly and lightly; do not strain to 'feel' a centre."
+    "Awareness moves quickly and lightly; do not strain to 'feel' a centre.",
+    "Source note: Kundalini Tantra states it is not a practice book and not for self-teaching; this session follows its published description gently — learn the series properly with a Bihar School teacher."
    ],
    "scaling": "Rounds repeat to the chosen minutes; Short slows the naming, Long quickens it as the book directs.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "rotation"
+   "program": "rotation",
+   "lineage": "Satyananda / Bihar School",
+   "evidenceTier": "B"
   },
   {
    "id": "sushumna_darshan",
@@ -361,12 +413,15 @@
    ],
    "posture": [
     "Eyes closed; breathing completely normal — do not link the breath to the drawing.",
-    "If a centre will not form, rest awareness at its place and move on; the drawing is an offering, not a test."
+    "If a centre will not form, rest awareness at its place and move on; the drawing is an offering, not a test.",
+    "Source note: Kundalini Tantra states it is not a practice book and not for self-teaching; this session follows its published description gently — learn the series properly with a Bihar School teacher."
    ],
    "scaling": "The guided drawing plays once, then stillness holds to the chosen minutes; Long repeats the drawing more slowly.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "visual_sushumna"
+   "program": "visual_sushumna",
+   "lineage": "Satyananda / Bihar School",
+   "evidenceTier": "B"
   },
   {
    "id": "prana_ahuti",
@@ -391,12 +446,15 @@
    ],
    "posture": [
     "Eyes closed, spine tall and soft; the breath is left completely natural.",
-    "Whatever you feel — or do not feel — is received without grasping; sensations are the tradition's description, not a requirement."
+    "Whatever you feel — or do not feel — is received without grasping; sensations are the tradition's description, not a requirement.",
+    "Source note: Kundalini Tantra states it is not a practice book and not for self-teaching; this session follows its published description gently — learn the series properly with a Bihar School teacher."
    ],
    "scaling": "One guided descent, then stillness; Long offers a second slower descent before the stillness.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "visual_ahuti"
+   "program": "visual_ahuti",
+   "lineage": "Satyananda / Bihar School",
+   "evidenceTier": "B"
   },
   {
    "id": "swaroopa_darshan",
@@ -421,12 +479,15 @@
    ],
    "posture": [
     "Sit so still that stillness itself becomes the object; adjust once at the start, then let the body be.",
-    "If discomfort becomes pain, move gently and re-settle — steadiness is never punishment."
+    "If discomfort becomes pain, move gently and re-settle — steadiness is never punishment.",
+    "Source note: Kundalini Tantra states it is not a practice book and not for self-teaching; this session follows its published description gently — learn the series properly with a Bihar School teacher."
    ],
    "scaling": "Guided settling, then breath-watching stillness to the chosen minutes.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "visual_swaroopa"
+   "program": "visual_swaroopa",
+   "lineage": "Satyananda / Bihar School",
+   "evidenceTier": "B"
   },
   {
    "id": "golden_egg_dhyana",
@@ -451,12 +512,15 @@
    ],
    "posture": [
     "Eyes closed; let the image arise rather than forcing it — a point of light is enough to begin.",
-    "Receive the tradition's description as its own; rest in whatever stillness comes."
+    "Receive the tradition's description as its own; rest in whatever stillness comes.",
+    "Source note: Kundalini Tantra states it is not a practice book and not for self-teaching; this session follows its published description gently — learn the series properly with a Bihar School teacher."
    ],
    "scaling": "Guided forming of the image, then long stillness; the fade removes even the opening words.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "visual_egg"
+   "program": "visual_egg",
+   "lineage": "Satyananda / Bihar School",
+   "evidenceTier": "B"
   },
   {
    "id": "utthan",
@@ -481,12 +545,15 @@
    ],
    "posture": [
     "Eyes closed throughout; breathing normal and unrelated to the image.",
-    "If the imagery feels intense, open the eyes, breathe slowly, and rest — return another day."
+    "If the imagery feels intense, open the eyes, breathe slowly, and rest — return another day.",
+    "Source note: Kundalini Tantra states it is not a practice book and not for self-teaching; this session follows its published description gently — learn the series properly with a Bihar School teacher."
    ],
    "scaling": "Guided visualisation, then stillness; Short keeps the image at the base only.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "visual_utthan"
+   "program": "visual_utthan",
+   "lineage": "Satyananda / Bihar School",
+   "evidenceTier": "B"
   },
   {
    "id": "shambhavi",
@@ -494,7 +561,7 @@
    "section": "CLASSICAL",
    "difficulty": "Beginner",
    "tagline": "The gaze rests between the eyebrows — attention on the Self within",
-   "pattern": "The classical seal: fix the gaze softly between the eyebrows, eyes open and gently seeing outward while attention rests within, as the Gheranda Samhita describes it. The texts give no blink rule and no object — unlike Trataka's strict unblinking, Shambhavi is a soft, sustained inward gaze. Blink naturally whenever you need; the session alternates gaze and eye-rest so the practice stays kind.",
+   "pattern": "The classical seal: fix the gaze softly between the eyebrows, eyes open and gently seeing outward while attention rests within, as the Gheranda Samhita (3.64) describes it. Hatha Yoga Pradipika 4.36 does state the rule — gaze steady, without blinking — and this app softens it deliberately: blink naturally whenever you need, and the session alternates gaze and eye-rest so the practice stays kind. The classical rule is named honestly; comfort governs here.",
    "artwork": "FRONT",
    "instrument": "NONE",
    "cautionGated": true,
@@ -517,7 +584,9 @@
    "scaling": "Gaze and rest alternate; Long lengthens the gaze steps gradually, never past comfort.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "gaze_shambhavi"
+   "program": "gaze_shambhavi",
+   "lineage": "Classical Hatha",
+   "evidenceTier": "A"
   },
   {
    "id": "trataka",
@@ -548,15 +617,17 @@
    "scaling": "Rounds of gaze and rest; Short uses two rounds, Long five, always with full eye-rests between.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "gaze_trataka"
+   "program": "gaze_trataka",
+   "lineage": "Classical Hatha",
+   "evidenceTier": "A"
   },
   {
    "id": "om_japa_chakras",
    "name": "Om Japa in the Chakras",
    "section": "LAHIRI",
    "difficulty": "Intermediate",
-   "tagline": "Om at each centre — Lahiri's published mental practice",
-   "pattern": "From the published Lahiri-tradition sources: rest awareness at each centre in turn — mooladhara to sahasrara — repeating Om mentally at each, with attention finally steady at the brow centre. The breath is left natural; this is mental japa, not breath control. The sources describe a deep silence settling afterwards, which Lahiri called Paravastha; the session ends by resting in that stillness.",
+   "tagline": "Om at each centre — as described by Nimis",
+   "pattern": "As described by Ennio Nimis in his freely published account of Lahiri-tradition practice: rest awareness at each centre in turn — mooladhara to sahasrara — repeating Om mentally at each, with attention finally steady at the brow centre. The breath is left natural; this is mental japa, not breath control. The stillness afterwards, which the tradition calls Paravastha, closes the session.",
    "artwork": "FRONT",
    "instrument": "STAIRCASE",
    "cautionGated": false,
@@ -578,7 +649,9 @@
    "scaling": "Ascent and descent of the centres repeat to the chosen minutes, closing with stillness.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "omjapa"
+   "program": "omjapa",
+   "lineage": "Lahiri tradition (as described by Ennio Nimis)",
+   "evidenceTier": "D"
   },
   {
    "id": "vipareeta_karani",
@@ -604,20 +677,23 @@
    ],
    "posture": [
     "Legs supported by a wall or cushions; the neck stays free and the chin never presses the chest.",
-    "Avoid inversions with uncontrolled blood pressure, glaucoma, neck problems, or pregnancy; come down slowly and rest."
+    "Avoid inversions with uncontrolled blood pressure, glaucoma, neck problems, or pregnancy; come down slowly and rest.",
+    "Source note: Kundalini Tantra states it is not a practice book and not for self-teaching; this session follows its published description gently — learn the series properly with a Bihar School teacher."
    ],
    "scaling": "Slow breath cycles to the chosen minutes, closing with a lying rest.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "vipareeta"
+   "program": "vipareeta",
+   "lineage": "Satyananda / Bihar School · Classical Hatha",
+   "evidenceTier": "A+B"
   },
   {
    "id": "sitkari",
    "name": "Sitkari Pranayama",
    "section": "KUNDALINI",
    "difficulty": "Beginner",
-   "tagline": "The cooling breath through the teeth — counted, gentle, complete",
-   "pattern": "Sitkari is Sitali's companion for those who cannot curl the tongue: sip the air in through gently clenched teeth, feeling its coolness, then close the mouth and breathe out through the nose. Practised as counted breaths — 26 to begin — exactly as the published Kundalini sources dose the cooling breaths. Keep every sip slow; never gasp.",
+   "tagline": "The cooling-sensation breath through the teeth — counted, gentle, complete",
+   "pattern": "Sitkari is Sitali's companion for those who cannot curl the tongue: sip the air in through gently clenched teeth, feeling its coolness, then close the mouth and breathe out through the nose. The tradition calls these cooling breaths — a cooling sensation, not a measured drop in body temperature. Practised as counted breaths — 26 to begin — exactly as the published Kundalini sources dose them. Keep every sip slow; never gasp.",
    "artwork": "FRONT",
    "instrument": "COUNT_RING",
    "cautionGated": false,
@@ -639,7 +715,9 @@
    "scaling": "Counted breaths scale like Sitali: Short 13, Standard 26, Long 52.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "sitkari"
+   "program": "sitkari",
+   "lineage": "Kundalini Yoga (3HO/KRI)",
+   "evidenceTier": "B"
   },
   {
    "id": "meditation_basics",
@@ -669,15 +747,17 @@
    "scaling": "Tense-and-release three times, then breath-watching to the chosen minutes, closing in stillness.",
    "accessTag": "PUBLIC-DETAILED",
    "premium": true,
-   "program": "basics"
+   "program": "basics",
+   "lineage": "Babaji–Yogananda lineage (SRF public teaching)",
+   "evidenceTier": "B"
   },
   {
    "id": "silence",
    "name": "Sit in Silence",
    "section": "YOGANANDA",
    "difficulty": "All levels",
-   "tagline": "Silent Dhyana — sit with Babaji",
-   "pattern": "No counting, no mantra, no control of the breath. Sit tall, let the breath flow naturally, and rest attention between the eyebrows.",
+   "tagline": "Silent Dhyana — an unstructured sit with Babaji",
+   "pattern": "An unstructured sit — no counting, no mantra, no control of the breath, and no single source: simply the stillness that closes Yogananda-path practice. Sit tall, let the breath flow naturally, and rest your attention gently at the point between the eyebrows. When the mind wanders, return gently — that returning is the practice. A bowl marks the threshold of silence, and another brings you back.",
    "artwork": "FRONT",
    "instrument": "NONE",
    "cautionGated": false,
@@ -694,10 +774,14 @@
    "paleBackground": true,
    "accessTag": "PUBLIC-DETAILED",
    "kbSource": "",
-   "citations": [],
+   "citations": [
+    "Unstructured sit — no single source; the stillness that closes Yogananda-path practice, labelled as such"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": false
+   "premium": false,
+   "lineage": "Babaji–Yogananda lineage · unstructured sit",
+   "evidenceTier": "E"
   },
   {
    "id": "long_deep",
@@ -705,7 +789,7 @@
    "section": "KUNDALINI",
    "difficulty": "Beginner",
    "tagline": "The gentle alternative to Breath of Fire",
-   "pattern": "Slow, deep breathing through the nose — in for 4, out for 6.",
+   "pattern": "Slow, deep breathing through the nose — belly, ribs and chest filling in one wave, then a complete exhale. Cited to 3HO/KRI yogic-breathing guidance; it is the tradition's own substitute whenever Breath of Fire is not right for you.",
    "artwork": "FRONT",
    "instrument": "NONE",
    "cautionGated": false,
@@ -716,10 +800,14 @@
    "paleBackground": false,
    "accessTag": "PUBLIC-DETAILED",
    "kbSource": "",
-   "citations": [],
+   "citations": [
+    "3HO / KRI yogic-breathing guidance — Long Deep Breathing, the tradition's own substitute for Breath of Fire"
+   ],
    "posture": [],
    "scaling": "",
-   "premium": false
+   "premium": false,
+   "lineage": "Kundalini Yoga (3HO/KRI)",
+   "evidenceTier": "B"
   }
  ],
  "infoEntries": [

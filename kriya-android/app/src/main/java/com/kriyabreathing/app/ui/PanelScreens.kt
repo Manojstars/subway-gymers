@@ -561,10 +561,16 @@ fun DiaryScreen(
             .padding(horizontal = 20.dp)
     ) {
         BackTopBar("Your diary", onBack)
+        // v0.8.0 diary scene header.
+        SceneHeaderImage(
+            artRes = R.drawable.art_scene_diary,
+            heightDp = 140,
+            modifier = Modifier.padding(top = 6.dp)
+        )
         Text(
             "Private reflections from your sittings — kept only on this phone, for your eyes alone.",
             fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
-            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
+            modifier = Modifier.padding(top = 10.dp, bottom = 10.dp)
         )
         if (entries.isNotEmpty()) {
             Row(

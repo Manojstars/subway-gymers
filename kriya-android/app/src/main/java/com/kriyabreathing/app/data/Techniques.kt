@@ -7,11 +7,55 @@ enum class Instrument {
     NONE, STAIRCASE, TRACKS, COUNT_RING, TRIPLE_ARC, PULSE_COUNTER, SAT_CHIPS, TIDE, MANTRA_HANDS
 }
 
-/** Which premium artwork a technique's session figure uses. */
-enum class Artwork(val artRes: Int, val maskRes: Int) {
+/**
+ * Which artwork a technique's session figure / card / detail uses.
+ *
+ * v0.8.0 visual upgrade: the ultra-realistic master set (Babaji hero,
+ * inhale/exhale crossfade pair, close-up, cave, spine-of-light), a
+ * pose render per pose technique, and three scene renders join the
+ * earlier artwork. [maskRes] is the silhouette mask the glow is
+ * clipped to; only the pre-v0.8.0 tall/front art has one — the new
+ * square renders carry their own light, so their glow is a soft
+ * unclipped radial (null mask). [aspect] is width/height of the
+ * bundled render, so the figure box never distorts it.
+ */
+enum class Artwork(val artRes: Int, val maskRes: Int? = null, val aspect: Float = 1f) {
+    // Earlier artwork (kept: medallion, share card, caution, library).
     FRONT(R.drawable.art_front, R.drawable.mask_front),
-    SATKRIYA(R.drawable.art_satkriya, R.drawable.mask_satkriya),
-    ANTARNAAD(R.drawable.art_antarnaad, R.drawable.mask_antarnaad)
+    SATKRIYA(R.drawable.art_satkriya, R.drawable.mask_satkriya, 0.5f),
+    ANTARNAAD(R.drawable.art_antarnaad, R.drawable.mask_antarnaad, 0.5f),
+    EGOERADICATOR(R.drawable.art_egoeradicator, R.drawable.mask_egoeradicator),
+    GOLDEN(R.drawable.art_kriyaba_golden, aspect = 0.8f),
+    CLASSIC(R.drawable.art_classic),
+    CALM(R.drawable.art_calm),
+    PEAK(R.drawable.art_peak),
+    // v0.8.0 Babaji master set.
+    BABAJI_HERO(R.drawable.art_babaji_hero),
+    BABAJI_INHALE(R.drawable.art_babaji_inhale),
+    BABAJI_EXHALE(R.drawable.art_babaji_exhale),
+    BABAJI_CLOSEUP(R.drawable.art_babaji_closeup),
+    BABAJI_CAVE(R.drawable.art_babaji_cave),
+    BABAJI_SPINE(R.drawable.art_babaji_spine),
+    // v0.8.0 pose renders. POSE_NADI / POSE_BHRAMARI have no guided
+    // technique yet (no alternate-nostril or bhramari session exists);
+    // they are registered so the asset is addressable when one lands,
+    // and are deliberately mapped to nothing today.
+    POSE_SATKRIYA(R.drawable.art_pose_satkriya),
+    POSE_ANTARNAAD(R.drawable.art_pose_antarnaad),
+    POSE_KIRTAN(R.drawable.art_pose_kirtan),
+    POSE_NADI(R.drawable.art_pose_nadi),
+    POSE_BHRAMARI(R.drawable.art_pose_bhramari),
+    POSE_SITALI(R.drawable.art_pose_sitali),
+    POSE_SITKARI(R.drawable.art_pose_sitkari),
+    POSE_SHAMBHAVI(R.drawable.art_pose_shambhavi),
+    POSE_TRATAKA(R.drawable.art_pose_trataka),
+    POSE_VIPAREETA(R.drawable.art_pose_vipareeta),
+    POSE_PALMSUP(R.drawable.art_pose_palmsup),
+    POSE_ENERGIZATION(R.drawable.art_pose_energization),
+    // v0.8.0 scene renders (screen headers, never session figures).
+    SCENE_SITTOGETHER(R.drawable.art_scene_sittogether),
+    SCENE_DIARY(R.drawable.art_scene_diary),
+    SCENE_LEARN(R.drawable.art_scene_learn)
 }
 
 /**
@@ -43,10 +87,45 @@ fun anchorsFor(art: Artwork): Anchors = when (art) {
         nose = 0.50f to 0.367f,
         fillBase = 0.940f, fillTop = 0.430f
     )
+    // v0.7.5 ultra-realistic 60°-V render, measured on the 1600px master:
+    // crown 0.05, nose 0.185, heart-light 0.44, navel 0.63.
+    Artwork.EGOERADICATOR -> Anchors(
+        navel = 0.50f to 0.63f, heart = 0.50f to 0.44f, crown = 0.50f to 0.05f,
+        nose = 0.50f to 0.185f,
+        fillBase = 0.92f, fillTop = 0.35f
+    )
     Artwork.ANTARNAAD -> Anchors(
         navel = 0.50f to 0.620f, heart = 0.50f to 0.500f, crown = 0.50f to 0.275f,
         nose = 0.50f to 0.345f,
         fillBase = 0.812f, fillTop = 0.440f
+    )
+    // v0.8.0 square renders: centred seated figure estimates
+    // (crown ~0.14, nose ~0.30, heart ~0.52, navel ~0.66). These
+    // only register the soft glow and air motes; re-measure on
+    // device if a render's framing differs.
+    Artwork.BABAJI_HERO, Artwork.BABAJI_INHALE, Artwork.BABAJI_EXHALE,
+    Artwork.BABAJI_SPINE, Artwork.POSE_PALMSUP, Artwork.POSE_ENERGIZATION,
+    Artwork.POSE_KIRTAN, Artwork.POSE_NADI, Artwork.POSE_BHRAMARI,
+    Artwork.POSE_SITALI, Artwork.POSE_SITKARI, Artwork.GOLDEN,
+    Artwork.CLASSIC, Artwork.CALM, Artwork.PEAK -> Anchors(
+        navel = 0.50f to 0.66f, heart = 0.50f to 0.52f, crown = 0.50f to 0.14f,
+        nose = 0.50f to 0.30f,
+        fillBase = 0.90f, fillTop = 0.40f
+    )
+    // Arms raised / gaze poses: heart sits a little higher.
+    Artwork.POSE_SATKRIYA, Artwork.POSE_ANTARNAAD,
+    Artwork.POSE_SHAMBHAVI, Artwork.POSE_TRATAKA -> Anchors(
+        navel = 0.50f to 0.64f, heart = 0.50f to 0.48f, crown = 0.50f to 0.10f,
+        nose = 0.50f to 0.28f,
+        fillBase = 0.90f, fillTop = 0.38f
+    )
+    // Inverted / scene / close-up art is never a breathing figure;
+    // anchors exist only so overlays can register harmlessly.
+    Artwork.POSE_VIPAREETA, Artwork.BABAJI_CLOSEUP, Artwork.BABAJI_CAVE,
+    Artwork.SCENE_SITTOGETHER, Artwork.SCENE_DIARY, Artwork.SCENE_LEARN -> Anchors(
+        navel = 0.50f to 0.60f, heart = 0.50f to 0.50f, crown = 0.50f to 0.16f,
+        nose = 0.50f to 0.32f,
+        fillBase = 0.90f, fillTop = 0.40f
     )
 }
 
@@ -80,8 +159,69 @@ data class Technique(
     /** Technique-specific posture/safety lines (in addition to postureFor's shared card). */
     val postureNotes: List<String> = emptyList(),
     /** How the session scales (Short/Standard/Long) in one line. */
-    val scalingNote: String = ""
-)
+    val scalingNote: String = "",
+    /** Lineage label shown on the detail screen (authenticity ledger, v0.7.5). */
+    val lineage: String = "",
+    /** Evidence tier A–E (ledger): A classical text · B living-lineage publication ·
+     *  C KB excerpt only · D modern secondary author · E nothing (explicitly labelled). */
+    val evidenceTier: String = ""
+) {
+    /** Lineage with provenance fallback for the Kotlin-bundled records. */
+    val lineageLabel: String get() = lineage.ifBlank { TechniqueProvenance.lineageOf(id, section) }
+    val evidenceTierLabel: String get() = evidenceTier.ifBlank { TechniqueProvenance.tierOf(id) }
+    val kbSourceLabel: String get() = kbSource.ifBlank { TechniqueProvenance.kbSourceOf(id) }
+    val citationsLabel: List<String> get() = citations.ifEmpty { TechniqueProvenance.citationsOf(id) }
+}
+
+/**
+ * Authenticity-ledger provenance (v0.7.5): every guided technique carries a
+ * lineage label, an evidence tier and a source — or an explicit
+ * "unstructured / no single source" label (Sit in Silence, tier E).
+ * techniques.json carries the same fields; this map covers the
+ * Kotlin-bundled fallback records (incl. silence + long_deep).
+ */
+object TechniqueProvenance {
+    private data class Entry(val lineage: String, val tier: String, val kb: String, val cites: List<String>)
+    private val entries: Map<String, Entry> = mapOf(
+        "sitali" to Entry("Kundalini Yoga (3HO/KRI)", "B", "techniques/kundalini-3ho/sitali-pranayama.md", listOf("3HO, 'Pranayam: A Complete Guide to Yogic Breathing' (3ho.org)", "Praana, Praanee, Praanayam (KRI, 2006)")),
+        "segmented" to Entry("Kundalini Yoga (KRI)", "B", "techniques/kundalini-3ho/segmented-breath.md", listOf("Praana, Praanee, Praanayam (KRI, 2006) — segmented-breath ratio table; advanced ratios 8:4 and 4:1 withheld in this app")),
+        "eight_stroke" to Entry("Kundalini Yoga (KRI)", "B", "techniques/kundalini-3ho/eight-stroke-breath.md", listOf("Praana, Praanee, Praanayam (KRI, 2006) — the book whose finishing sequence holds 15–20 seconds with shoulder rolls", "Eight-Stroke Breath lineage sheet (Yogi Bhajan excerpt)")),
+        "antar_naad" to Entry("Kundalini Yoga (as taught by Imagine Yoga Academy)", "C", "techniques/kundalini-3ho/antar-naad.md", listOf("As taught by Imagine Yoga Academy (full-moon teaching; weakest provenance in the app — no KRI manual source found)")),
+        "sat_kriya" to Entry("Kundalini Yoga (3HO/KRI)", "B", "techniques/kundalini-3ho/sat-kriya.md", listOf("3HO / KRI Sadhana Guidelines — Sat Kriya (about 8 chants per 10 seconds)")),
+        "one_minute" to Entry("Kundalini Yoga (3HO)", "B", "techniques/kundalini-3ho/one-minute-breath.md", listOf("3HO guide to One-Minute Breath (Akal Pranayam) — 5-5-5 to 20-20-20 progression")),
+        "come_back" to Entry("Kundalini Yoga (as taught by Imagine Yoga Academy)", "C", "techniques/kundalini-3ho/come-back-to-yourself.md", listOf("As taught by Imagine Yoga Academy ('Come Back to Yourself' series) — no KRI/3HO original found; credited to the academy by name")),
+        "breath_of_fire" to Entry("Kundalini Yoga (3HO)", "B", "techniques/kundalini-3ho/breath-of-fire.md", listOf("3HO, Breath of Fire guidance (2–3 cycles/sec published; app starts beginners at 1/sec)")),
+        "hong_sau" to Entry("Babaji–Yogananda lineage (SRF/Ananda public teaching)", "B", "techniques/yogananda-lineage/hong-sau.md", listOf("SRF public Hong-Sau instruction (yogananda.org)", "Ananda, Hong-Sau Technique of Concentration (public instruction)")),
+        "kirtan_kriya" to Entry("Kundalini Yoga (KRI)", "B", "techniques/kundalini-3ho/kirtan-kriya.md", listOf("Library of Teachings record 'Kirtan Kriya' (© The Teachings of Yogi Bhajan)", "The Aquarian Teacher (KRI Level One), meditations")),
+        "ego_eradicator" to Entry("Kundalini Yoga (KRI)", "B", "techniques/kundalini-3ho/ego-eradicator.md", listOf("The Aquarian Teacher (KRI Level One), p. 337", "Sadhana Guidelines (KRI)")),
+        "laya_yoga" to Entry("Kundalini Yoga (KRI)", "B", "techniques/kundalini-3ho/laya-yoga-kriya.md", listOf("KRI-licensed teaching sheet 'Laya Yoga Kundalini Mantra' (© 2008, The Teachings of Yogi Bhajan)", "Imagine Academy Kundalini Yoga Teacher Training handout 'Laya Yoga Meditation'")),
+        "chakra_anusandhana" to Entry("Satyananda / Bihar School", "B", "techniques/satyananda/chakra-anusandhana.md", listOf("Swami Satyananda Saraswati, Kundalini Tantra (Bihar School of Yoga), Ch. 13–14")),
+        "sushumna_darshan" to Entry("Satyananda / Bihar School", "B", "techniques/satyananda/sushumna-darshan.md", listOf("Swami Satyananda Saraswati, Kundalini Tantra (Bihar School of Yoga), Ch. 13–14")),
+        "prana_ahuti" to Entry("Satyananda / Bihar School", "B", "techniques/satyananda/prana-ahuti.md", listOf("Swami Satyananda Saraswati, Kundalini Tantra (Bihar School of Yoga), Ch. 13–14")),
+        "swaroopa_darshan" to Entry("Satyananda / Bihar School", "B", "techniques/satyananda/swaroopa-darshan.md", listOf("Swami Satyananda Saraswati, Kundalini Tantra (Bihar School of Yoga), Ch. 13–14")),
+        "golden_egg_dhyana" to Entry("Satyananda / Bihar School", "B", "techniques/satyananda/dhyana-kriya-satyananda.md", listOf("Swami Satyananda Saraswati, Kundalini Tantra (Bihar School of Yoga), Ch. 13–14 ('The Practice of Dhyana')")),
+        "utthan" to Entry("Satyananda / Bihar School", "B", "techniques/satyananda/utthan.md", listOf("Swami Satyananda Saraswati, Kundalini Tantra (Bihar School of Yoga), Ch. 13–14")),
+        "shambhavi" to Entry("Classical Hatha", "A", "techniques/classical/shambhavi-mudra.md", listOf("Gheranda Samhita 3.64", "Hatha Yoga Pradipika ch. 4 (description of the gaze)")),
+        "trataka" to Entry("Classical Hatha", "A", "techniques/classical/trataka.md", listOf("Hatha Yoga Pradipika 2.31", "Gheranda Samhita 1.53")),
+        "om_japa_chakras" to Entry("Lahiri tradition (as described by Ennio Nimis)", "D", "techniques/lahiri-tradition/om-japa-in-the-chakras.md", listOf("Ennio Nimis, Kriya Yoga: Synthesis of a Personal Experience (freely published, kriyayogainfo.net)")),
+        "vipareeta_karani" to Entry("Satyananda / Bihar School · Classical Hatha", "A+B", "techniques/satyananda/vipareeta-karani-mudra.md", listOf("Swami Satyananda Saraswati, Kundalini Tantra (Bihar School of Yoga), Ch. 9 & 13–14", "Hatha Yoga Pradipika 3.79–81 (classical form, guru-taught)")),
+        "sitkari" to Entry("Kundalini Yoga (3HO/KRI)", "B", "techniques/kundalini-3ho/sitali-pranayama.md", listOf("3HO, 'Pranayam: A Complete Guide to Yogic Breathing' (3ho.org)", "Praana, Praanee, Praanayam (KRI, 2006)")),
+        "meditation_basics" to Entry("Babaji–Yogananda lineage (SRF public teaching)", "B", "techniques/yogananda-lineage/beginner-meditation-basics.md", listOf("SRF public beginner instruction (yogananda.org, 'How to Meditate' / beginner pages)")),
+        "silence" to Entry("Babaji–Yogananda lineage · unstructured sit", "E", "", listOf("Unstructured sit — no single source; the stillness that closes Yogananda-path practice, labelled as such")),
+        "long_deep" to Entry("Kundalini Yoga (3HO/KRI)", "B", "", listOf("3HO / KRI yogic-breathing guidance — Long Deep Breathing, the tradition's own substitute for Breath of Fire")),
+    )
+    fun lineageOf(id: String, section: Section): String =
+        entries[id]?.lineage ?: when (section) {
+            Section.KUNDALINI -> "Kundalini Yoga (3HO/KRI)"
+            Section.YOGANANDA -> "Babaji–Yogananda lineage"
+            Section.SATYANANDA -> "Satyananda / Bihar School"
+            Section.CLASSICAL -> "Classical Hatha"
+            Section.LAHIRI -> "Lahiri tradition"
+        }
+    fun tierOf(id: String): String = entries[id]?.tier ?: "E"
+    fun kbSourceOf(id: String): String = entries[id]?.kb ?: ""
+    fun citationsOf(id: String): List<String> = entries[id]?.cites ?: emptyList()
+}
 
 data class InfoEntry(
     val id: String,
@@ -123,12 +263,12 @@ object Techniques {
     val guided: List<Technique> = listOf(
         Technique(
             id = "sitali", name = "Sitali Pranayama", section = Section.KUNDALINI,
-            difficulty = "Beginner", tagline = "The cooling breath — counted, not timed",
+            difficulty = "Beginner", tagline = "The cooling-sensation breath — counted, not timed",
             pattern = "Curl your tongue into a tube and sip the air in through it; " +
                 "close the mouth and breathe out through the nose. Practised as counted " +
                 "breaths: 26 to begin. If you can't curl your tongue, use the Sitkari " +
                 "version — sip through gently clenched teeth.",
-            artwork = Artwork.FRONT, instrument = Instrument.COUNT_RING,
+            artwork = Artwork.POSE_SITALI, instrument = Instrument.COUNT_RING,
             defaultMinutes = 3, minuteOptions = listOf(3)
         ),
         Technique(
@@ -137,7 +277,7 @@ object Techniques {
             pattern = "Breathe in through the nose in 4 equal strokes with a tiny pause " +
                 "between each, then out in 4 equal strokes. Ratios from the KRI manual: " +
                 "4:4 for clarity, 8:8 for calm, 4 in : 8 out for letting go.",
-            artwork = Artwork.FRONT, instrument = Instrument.TRACKS,
+            artwork = Artwork.BABAJI_HERO, instrument = Instrument.TRACKS,
             defaultMinutes = 3, minuteOptions = listOf(3, 5, 11)
         ),
         Technique(
@@ -147,17 +287,18 @@ object Techniques {
                 "step by step, then exhale in one deep, powerful stroke. Taught for " +
                 "energy and stress release. Start with 3–7 minutes; the traditional " +
                 "practice is 11.",
-            artwork = Artwork.FRONT, instrument = Instrument.STAIRCASE,
+            artwork = Artwork.BABAJI_HERO, instrument = Instrument.STAIRCASE,
+            cautionGated = true,
             defaultMinutes = 3, minuteOptions = listOf(3, 5, 7, 11)
         ),
         Technique(
             id = "antar_naad", name = "Antar Naad Meditation", section = Section.KUNDALINI,
-            difficulty = "Beginner", tagline = "The full-moon mantra meditation",
+            difficulty = "Beginner", tagline = "The full-moon mantra meditation — everyday form is still",
             pattern = "A mantra-and-mudra meditation — no breath counting; your breath " +
                 "stays natural. Palms together at the navel rise on SA RE SA SA and open " +
                 "like a lotus at the brow on SA RANG, then float back down on " +
                 "HAR RE HAR HAR. The practice Imagine Yoga Academy never skips on a full moon.",
-            artwork = Artwork.ANTARNAAD, instrument = Instrument.MANTRA_HANDS,
+            artwork = Artwork.POSE_ANTARNAAD, instrument = Instrument.MANTRA_HANDS,
             defaultMinutes = 11, minuteOptions = listOf(11, 31), paleBackground = true
         ),
         Technique(
@@ -167,7 +308,7 @@ object Techniques {
                 "with the index fingers pointing up. Chant SAT as you pull the navel in " +
                 "and up, NAAM as you release — about 8 chants per 10 seconds. Rest " +
                 "afterwards for at least as long as you practised.",
-            artwork = Artwork.SATKRIYA, instrument = Instrument.SAT_CHIPS,
+            artwork = Artwork.POSE_SATKRIYA, instrument = Instrument.SAT_CHIPS,
             cautionGated = true,
             defaultMinutes = 3, minuteOptions = listOf(3, 5, 11), paleBackground = true
         ),
@@ -178,7 +319,8 @@ object Techniques {
                 "Nobody starts there — build up through the levels: 5-5-5, 10-10-10, " +
                 "15-15-15, then the full 20-20-20. The hold must always feel soft; " +
                 "release it any time.",
-            artwork = Artwork.FRONT, instrument = Instrument.TRIPLE_ARC,
+            artwork = Artwork.BABAJI_HERO, instrument = Instrument.TRIPLE_ARC,
+            cautionGated = true,
             defaultMinutes = 5, minuteOptions = listOf(3, 5, 11), paleBackground = true
         ),
         Technique(
@@ -192,7 +334,7 @@ object Techniques {
                 "Start with a few rounds and add more day by day. If you are pregnant " +
                 "or have a heart or blood-pressure condition, skip the hold — use the " +
                 "no-hold version (5 in · 5 out) — or check with your doctor first.",
-            artwork = Artwork.FRONT, instrument = Instrument.TRIPLE_ARC,
+            artwork = Artwork.POSE_PALMSUP, instrument = Instrument.TRIPLE_ARC,
             cautionGated = true,
             defaultMinutes = 3, minuteOptions = listOf(3, 5, 7, 11)
         ),
@@ -203,7 +345,7 @@ object Techniques {
                 "navel: it pulls in and up on the exhale and releases on the inhale. " +
                 "Beginners start at 1 cycle per second, in rounds with rests. When in " +
                 "doubt, 3HO itself advises Long Deep Breathing instead.",
-            artwork = Artwork.FRONT, instrument = Instrument.PULSE_COUNTER,
+            artwork = Artwork.BABAJI_HERO, instrument = Instrument.PULSE_COUNTER,
             cautionGated = true,
             defaultMinutes = 5, minuteOptions = listOf(5)
         ),
@@ -214,14 +356,14 @@ object Techniques {
                 "the breath at all: watch its natural flow, mentally chanting Hong as it " +
                 "flows in and Sau as it flows out. The app first learns your own rhythm " +
                 "from three taps, then simply keeps you company at your pace.",
-            artwork = Artwork.FRONT, instrument = Instrument.TIDE,
+            artwork = Artwork.BABAJI_HERO, instrument = Instrument.TIDE,
             defaultMinutes = 10, minuteOptions = listOf(10, 15, 20), paleBackground = true
         ),
         Technique(
             id = "kirtan_kriya", name = "Kirtan Kriya", section = Section.KUNDALINI,
             difficulty = "Beginner", tagline = "Saa Taa Naa Maa — the sound current in three voices",
             pattern = "Chant the five primal sounds Saa Taa Naa Maa while touching thumb to each fingertip in turn — index, middle, ring, little. The practice moves through three voices: aloud, then a strong whisper, then silent vibration for twice as long, then whisper and aloud again to return. Visualise the sound entering at the crown and projecting out through the brow point.",
-            artwork = Artwork.FRONT, instrument = Instrument.MANTRA_HANDS,
+            artwork = Artwork.POSE_KIRTAN, instrument = Instrument.MANTRA_HANDS,
             cautionGated = false,
             defaultMinutes = 11, minuteOptions = listOf(11, 31),
             paleBackground = true,
@@ -233,8 +375,8 @@ object Techniques {
         Technique(
             id = "ego_eradicator", name = "Ego Eradicator", section = Section.KUNDALINI,
             difficulty = "Intermediate", tagline = "Arms at sixty degrees, Breath of Fire — three bright minutes",
-            pattern = "Sit tall and raise the arms to a 60-degree angle, fingertips curled onto the pads at the base of the fingers, thumbs extended toward each other above the head. Breathe Breath of Fire, powerful and continuous, eyes closed at the brow point. One to three minutes is the standard class prescription; beginners start at one.",
-            artwork = Artwork.SATKRIYA, instrument = Instrument.PULSE_COUNTER,
+            pattern = "Sit tall and raise the arms to a 60-degree angle, fingertips curled onto the pads at the base of the fingers, thumbs extended up toward the sky (the current KRI form). Breathe Breath of Fire, powerful and continuous, eyes closed at the brow point. One to three minutes is the standard class prescription; beginners start at one.",
+            artwork = Artwork.EGOERADICATOR, instrument = Instrument.PULSE_COUNTER,
             cautionGated = true,
             defaultMinutes = 3, minuteOptions = listOf(1, 3, 5),
             paleBackground = true,
@@ -247,7 +389,7 @@ object Techniques {
             id = "laya_yoga", name = "Laya Yoga Kriya", section = Section.KUNDALINI,
             difficulty = "Intermediate", tagline = "Ek Ong Kaar — the mantra that spirals from base to crown",
             pattern = "With palms together at the heart, chant Ek Ong Kaar, Saa Taa Naa Maa, Siree Whaa Hay Guroo. On Ek, pull the navel in lightly and hold; on each final 'uh', lift the diaphragm firmly — the sound is the result of the movement, not a separate word. Relax the navel on Hay Guroo, visualising the sound spiralling up the spine and out the crown in three and a half turns. Begin with 3–7 minutes and build slowly.",
-            artwork = Artwork.FRONT, instrument = Instrument.MANTRA_HANDS,
+            artwork = Artwork.BABAJI_SPINE, instrument = Instrument.MANTRA_HANDS,
             cautionGated = true,
             defaultMinutes = 7, minuteOptions = listOf(3, 7, 11, 31),
             paleBackground = true,
@@ -260,7 +402,7 @@ object Techniques {
             id = "chakra_anusandhana", name = "Chakra Anusandhana", section = Section.SATYANANDA,
             difficulty = "Beginner", tagline = "Awareness travels the centres — up the front, down the spine",
             pattern = "From the Satyananda kriya series: fix awareness at mooladhara, then ascend through the frontal passage, mentally naming each contact point — mooladhara, swadhisthana, manipura, anahata, vishuddhi, ajna, bindu — and descend through the spinal passage naming each centre again. Concentration is not forced; awareness keeps moving. Ascent and descent together make one round.",
-            artwork = Artwork.FRONT, instrument = Instrument.STAIRCASE,
+            artwork = Artwork.BABAJI_SPINE, instrument = Instrument.STAIRCASE,
             cautionGated = false,
             defaultMinutes = 11, minuteOptions = listOf(5, 11, 21),
             paleBackground = true,
@@ -273,7 +415,7 @@ object Techniques {
             id = "sushumna_darshan", name = "Sushumna Darshan", section = Section.SATYANANDA,
             difficulty = "Intermediate", tagline = "Drawing the centres — the spine seen from within",
             pattern = "Breath and awareness are unrelated in this kriya: breathe normally while you build each centre as if drawing with a pencil — mooladhara a square with triangle and four petals, swadhisthana a crescent circle of six petals, manipura a fiery triangle of ten, anahata two interlaced triangles of twelve, vishuddhi a nectar drop of sixteen, ajna an Om of two petals, bindu a crescent with a tiny circle, sahasrara a thousand-petalled circle. Finally, try to see all the centres at one glance.",
-            artwork = Artwork.FRONT, instrument = Instrument.STAIRCASE,
+            artwork = Artwork.BABAJI_SPINE, instrument = Instrument.STAIRCASE,
             cautionGated = false,
             defaultMinutes = 15, minuteOptions = listOf(11, 15, 21),
             paleBackground = true,
@@ -286,7 +428,7 @@ object Techniques {
             id = "prana_ahuti", name = "Prana Ahuti", section = Section.SATYANANDA,
             difficulty = "Beginner", tagline = "The offering — prana received at the crown, flowing down the spine",
             pattern = "Sit with eyes closed, breathing normally. Feel the soft touch of a divine hand resting on your head, infusing subtle prana into body and mind; the prana travels down from sahasrara through the spinal passage — perhaps as a wave of coolness, warmth, or a stream of light. When it has reached mooladhara, rest; the book moves on immediately to the next kriya, and so does this session, into stillness.",
-            artwork = Artwork.FRONT, instrument = Instrument.TIDE,
+            artwork = Artwork.POSE_PALMSUP, instrument = Instrument.TIDE,
             cautionGated = false,
             defaultMinutes = 11, minuteOptions = listOf(5, 11, 15),
             paleBackground = true,
@@ -299,7 +441,7 @@ object Techniques {
             id = "swaroopa_darshan", name = "Swaroopa Darshan", section = Section.SATYANANDA,
             difficulty = "Beginner", tagline = "Steady as a rock — the body stills, the breath remains",
             pattern = "Become aware of the physical body, completely motionless, steady like a rock. Then also become aware of the natural breath, watching its constant flow while the body stays steady. As the body stiffens of its own accord, awareness shifts completely to the breathing. The session guides the settling, then leaves you with the breath in silence.",
-            artwork = Artwork.FRONT, instrument = Instrument.NONE,
+            artwork = Artwork.POSE_PALMSUP, instrument = Instrument.NONE,
             cautionGated = false,
             defaultMinutes = 11, minuteOptions = listOf(5, 11, 15),
             paleBackground = true,
@@ -312,7 +454,7 @@ object Techniques {
             id = "golden_egg_dhyana", name = "Dhyana — The Golden Egg", section = Section.SATYANANDA,
             difficulty = "Intermediate", tagline = "The closing meditation of the Satyananda series — light taking form",
             pattern = "The final kriya of the Satyananda series: you have realised your astral body as a single point of light. Look closer — it takes the form of a golden egg, luminous and glowing intensely, yet giving off no rays. As you watch, it expands and takes the shape of your own body, made of glowing light: your causal self, as the tradition describes it. Rest in this meditation; the series ends here.",
-            artwork = Artwork.FRONT, instrument = Instrument.TIDE,
+            artwork = Artwork.BABAJI_HERO, instrument = Instrument.TIDE,
             cautionGated = false,
             defaultMinutes = 15, minuteOptions = listOf(11, 15, 21),
             paleBackground = true,
@@ -325,7 +467,7 @@ object Techniques {
             id = "utthan", name = "Utthan", section = Section.SATYANANDA,
             difficulty = "Intermediate", tagline = "The rising — the coiled energy stirs at the base",
             pattern = "Awareness rests at mooladhara: visualise a dark shivalingam of smoky substance, circled by a red baby snake. The snake tries to uncoil and move upward through sushumna, hissing as it struggles, its tail fixed at the base while head and body rise and fall back. The tradition teaches that after some time the body may contract, followed by a sensation of bliss. Breathe normally throughout; this is visualisation, not force.",
-            artwork = Artwork.FRONT, instrument = Instrument.STAIRCASE,
+            artwork = Artwork.BABAJI_SPINE, instrument = Instrument.STAIRCASE,
             cautionGated = false,
             defaultMinutes = 11, minuteOptions = listOf(5, 11, 15),
             paleBackground = true,
@@ -337,8 +479,8 @@ object Techniques {
         Technique(
             id = "shambhavi", name = "Shambhavi Mudra", section = Section.CLASSICAL,
             difficulty = "Beginner", tagline = "The gaze rests between the eyebrows — attention on the Self within",
-            pattern = "The classical seal: fix the gaze softly between the eyebrows, eyes open and gently seeing outward while attention rests within, as the Gheranda Samhita describes it. The texts give no blink rule and no object — unlike Trataka's strict unblinking, Shambhavi is a soft, sustained inward gaze. Blink naturally whenever you need; the session alternates gaze and eye-rest so the practice stays kind.",
-            artwork = Artwork.FRONT, instrument = Instrument.NONE,
+            pattern = "The classical seal: fix the gaze softly between the eyebrows, eyes open and gently seeing outward while attention rests within, as the Gheranda Samhita describes it. Hatha Yoga Pradipika 4.36 does state the rule — gaze steady, without blinking — and this app softens it deliberately: blink naturally whenever you need, and the session alternates gaze and eye-rest so the practice stays kind.",
+            artwork = Artwork.POSE_SHAMBHAVI, instrument = Instrument.NONE,
             cautionGated = true,
             defaultMinutes = 5, minuteOptions = listOf(3, 5, 11),
             paleBackground = true,
@@ -351,7 +493,7 @@ object Techniques {
             id = "trataka", name = "Trataka — Steady Gazing", section = Section.CLASSICAL,
             difficulty = "Beginner", tagline = "One small mark, one steady gaze — the classical cleansing of sight",
             pattern = "The Hatha Yoga Pradipika and Gheranda Samhita describe gazing steadily, without blinking, at a small mark until tears flow — neither text names a candle; the candle is a modern choice. This app guides a gentle adaptation: gaze softly at one small point, blink whenever you must, and rest the eyes between rounds. Tears are never the goal here; steadiness is.",
-            artwork = Artwork.FRONT, instrument = Instrument.COUNT_RING,
+            artwork = Artwork.POSE_TRATAKA, instrument = Instrument.COUNT_RING,
             cautionGated = true,
             defaultMinutes = 5, minuteOptions = listOf(3, 5, 7),
             paleBackground = true,
@@ -362,9 +504,9 @@ object Techniques {
         ),
         Technique(
             id = "om_japa_chakras", name = "Om Japa in the Chakras", section = Section.LAHIRI,
-            difficulty = "Intermediate", tagline = "Om at each centre — Lahiri's published mental practice",
-            pattern = "From the published Lahiri-tradition sources: rest awareness at each centre in turn — mooladhara to sahasrara — repeating Om mentally at each, with attention finally steady at the brow centre. The breath is left natural; this is mental japa, not breath control. The sources describe a deep silence settling afterwards, which Lahiri called Paravastha; the session ends by resting in that stillness.",
-            artwork = Artwork.FRONT, instrument = Instrument.STAIRCASE,
+            difficulty = "Intermediate", tagline = "Om at each centre — as described by Nimis",
+            pattern = "As described by Ennio Nimis in his freely published account of Lahiri-tradition practice: rest awareness at each centre in turn — mooladhara to sahasrara — repeating Om mentally at each, with attention finally steady at the brow centre. The breath is left natural; this is mental japa, not breath control. The sources describe a deep silence settling afterwards, which Lahiri called Paravastha; the session ends by resting in that stillness.",
+            artwork = Artwork.BABAJI_SPINE, instrument = Instrument.STAIRCASE,
             cautionGated = false,
             defaultMinutes = 15, minuteOptions = listOf(11, 15, 21),
             paleBackground = true,
@@ -377,7 +519,7 @@ object Techniques {
             id = "vipareeta_karani", name = "Vipareeta Karani", section = Section.SATYANANDA,
             difficulty = "Intermediate", tagline = "Legs raised, breath flowing upward — the inverted seal, supported",
             pattern = "The first kriya of the Satyananda series, in its supported modern form: lie on your back with legs raised and supported, trunk inclined, chin free of the chest. Breathe slowly; on the inhalation, feel the current flowing up from manipura to vishuddhi, and exhale as comfortably as you wish. The classical verses describe a fuller inversion learned from a guru; this session keeps the gentle supported form, with no breath hold.",
-            artwork = Artwork.FRONT, instrument = Instrument.TIDE,
+            artwork = Artwork.POSE_VIPAREETA, instrument = Instrument.TIDE,
             cautionGated = true,
             defaultMinutes = 5, minuteOptions = listOf(3, 5, 11),
             paleBackground = true,
@@ -388,9 +530,9 @@ object Techniques {
         ),
         Technique(
             id = "sitkari", name = "Sitkari Pranayama", section = Section.KUNDALINI,
-            difficulty = "Beginner", tagline = "The cooling breath through the teeth — counted, gentle, complete",
+            difficulty = "Beginner", tagline = "The cooling-sensation breath through the teeth — counted, gentle, complete",
             pattern = "Sitkari is Sitali's companion for those who cannot curl the tongue: sip the air in through gently clenched teeth, feeling its coolness, then close the mouth and breathe out through the nose. Practised as counted breaths — 26 to begin — exactly as the published Kundalini sources dose the cooling breaths. Keep every sip slow; never gasp.",
-            artwork = Artwork.FRONT, instrument = Instrument.COUNT_RING,
+            artwork = Artwork.POSE_SITKARI, instrument = Instrument.COUNT_RING,
             cautionGated = false,
             defaultMinutes = 3, minuteOptions = listOf(3, 5),
             paleBackground = false,
@@ -403,7 +545,7 @@ object Techniques {
             id = "meditation_basics", name = "Meditation Basics", section = Section.YOGANANDA,
             difficulty = "Beginner", tagline = "SRF's public foundation — pray, release tension, watch the breath",
             pattern = "The public beginner sequence of the Yogananda path: settle into the meditation posture, offer a prayer from the heart, then cast off tension — inhale while tensing the whole body and clenching the fists, then relax everything at once. Then simply watch the natural breath with attention at the point between the eyebrows. This is the foundation on which Hong-Sau and the later techniques are built.",
-            artwork = Artwork.FRONT, instrument = Instrument.TIDE,
+            artwork = Artwork.POSE_ENERGIZATION, instrument = Instrument.TIDE,
             cautionGated = false,
             defaultMinutes = 10, minuteOptions = listOf(5, 10, 15),
             paleBackground = true,
@@ -419,13 +561,13 @@ object Techniques {
     /** Sit in Silence — silent Dhyana with Babaji (panel selection). Free, always. */
     val silence = Technique(
         id = "silence", name = "Sit in Silence", section = Section.YOGANANDA,
-        difficulty = "All levels", tagline = "Silent Dhyana — sit with Babaji",
+        difficulty = "All levels", tagline = "Silent Dhyana — an unstructured sit with Babaji",
         pattern = "No counting, no mantra, no control of the breath. Sit tall, " +
             "let the breath flow naturally, and rest your attention gently at " +
             "the point between the eyebrows. When the mind wanders, return " +
             "gently — that returning is the practice. A bowl marks the " +
             "threshold of silence, and another brings you back.",
-        artwork = Artwork.FRONT, instrument = Instrument.NONE,
+        artwork = Artwork.POSE_PALMSUP, instrument = Instrument.NONE,
         defaultMinutes = 10, minuteOptions = listOf(5, 10, 15, 20, 30, 45, 60),
         paleBackground = true
     )
@@ -495,7 +637,7 @@ object Techniques {
         id = "long_deep", name = "Long Deep Breathing", section = Section.KUNDALINI,
         difficulty = "Beginner", tagline = "The gentle alternative to Breath of Fire",
         pattern = "Slow, deep breathing through the nose — in for 4, out for 6.",
-        artwork = Artwork.FRONT, instrument = Instrument.NONE,
+        artwork = Artwork.BABAJI_HERO, instrument = Instrument.NONE,
         defaultMinutes = 3, minuteOptions = listOf(3)
     )
 

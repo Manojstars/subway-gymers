@@ -256,15 +256,24 @@ fun BreatheScreen(
             }
         }
 
-        // ---- The medallion, presented as a medallion ----
+        // ---- v0.8.0 hero: Babaji crossfading inhale↔exhale at
+        // idle pace (still hero under reduced motion) ----
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Medallion(sizeDp = 186, breathing = true)
+            IdleCrossfadeHero(sizeDp = 220)
         }
         Text(
             "Babaji breathes with you.",
             fontFamily = KriyaFonts.Display, fontSize = 22.sp,
             fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+        )
+        Text(
+            "Publicly taught breath and meditation practices from several lineages — " +
+                "each technique names its lineage and source. This is not a Kriya Yoga " +
+                "curriculum; initiation techniques are described, never guided.",
+            fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 12.dp, end = 12.dp)
         )
         if (totalSessions > 0) {
             Text(
@@ -333,7 +342,7 @@ fun BreatheScreen(
         ) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painter = painterResource(com.kriyabreathing.app.R.drawable.art_kriyaba_golden),
+                    painter = painterResource(com.kriyabreathing.app.R.drawable.art_babaji_closeup),
                     contentDescription = "Kriyaba, the golden teacher",
                     modifier = Modifier.size(64.dp).clip(CircleShape)
                         .border(2.dp, DarkTemple.Gold, CircleShape),
@@ -604,18 +613,23 @@ fun DetailScreen(
             .background(if (technique.paleBackground) KriyaColors.PaleCream else KriyaColors.Cream)
             .verticalScroll(rememberScrollState())
     ) {
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-            if (technique.artwork == com.kriyabreathing.app.data.Artwork.FRONT) {
-                Medallion(sizeDp = 200, breathing = true)
-            } else {
-                Image(
-                    painter = painterResource(technique.artwork.artRes),
-                    contentDescription = technique.name,
-                    modifier = Modifier.fillMaxWidth(0.55f).height(300.dp).clip(RoundedCornerShape(Tokens.RadiusCard)),
-                    contentScale = ContentScale.Crop
-                )
-            }
-            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(6.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp, start = 20.dp, end = 20.dp), contentAlignment = Alignment.Center) {
+            // v0.8.0: every detail screen shows the technique's own
+            // pose render (or the Babaji hero for crossfade breaths).
+            Image(
+                painter = painterResource(
+                    com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(technique).artwork.artRes
+                ),
+                contentDescription = technique.name,
+                modifier = Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(Tokens.RadiusCard)),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center
+            )
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                    .clip(CircleShape).background(KriyaColors.PaleCream.copy(alpha = 0.85f))
+            ) {
                 Icon(KriyaIcons.Back, contentDescription = "Back", tint = KriyaColors.BodyBrown)
             }
         }
@@ -630,6 +644,18 @@ fun DetailScreen(
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
             )
             Text(technique.pattern, fontSize = 15.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(top = 12.dp))
+            Text(
+                "Lineage: ${technique.lineageLabel} · Evidence tier ${technique.evidenceTierLabel}",
+                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+            if (technique.citationsLabel.isNotEmpty()) {
+                Text(
+                    "Source: " + technique.citationsLabel.joinToString("; "),
+                    fontSize = 12.sp, color = KriyaColors.SecondaryBrown,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
 
             if (technique.minuteOptions.size > 1) {
                 OptionLabel("Duration")
@@ -808,11 +834,15 @@ fun InfoScreen(entry: InfoEntry, onBack: () -> Unit) {
         IconButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
             Icon(KriyaIcons.Back, contentDescription = "Back", tint = KriyaColors.BodyBrown)
         }
+        // Restricted info-only entry: one still emblem, never an
+        // animated or technique-depicting image (v0.8.0).
         Image(
-            painter = painterResource(R.drawable.art_calm),
+            painter = painterResource(
+                com.kriyabreathing.app.data.TechniqueVisuals.infoVisual(entry).artwork.artRes
+            ),
             contentDescription = null,
             modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(Tokens.RadiusCard)),
-            contentScale = ContentScale.Crop, alignment = Alignment.TopCenter
+            contentScale = ContentScale.Crop, alignment = Alignment.Center
         )
         Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(

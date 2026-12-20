@@ -224,6 +224,12 @@ fun LearnPathScreen(
                     profileName = profile?.displayName.orEmpty(),
                     onProfile = onProfile
                 )
+                // v0.8.0 Learn scene header.
+                SceneHeaderImage(
+                    artRes = R.drawable.art_scene_learn,
+                    heightDp = 120,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
                 Text(
                     stringResource(R.string.learn_path_progress, doneCount, totalCount),
                     fontSize = 13.sp, color = KriyaColors.SecondaryBrown,

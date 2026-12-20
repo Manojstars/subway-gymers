@@ -55,7 +55,9 @@ object BreathMotion {
 
     /**
      * Natural breathing (Sit in Silence, stillness, mantra, calibration):
-     * 5.5 s in, 5.5 s out, fullness swinging gently around [base].
+     * 5.5 s in, 5.5 s out. F2 stillness micro-motion (v0.8.0): the
+     * swing is deliberately small (±0.12 fullness, amplitude 0.5) so
+     * stillness reads as stillness, not as a guided breath.
      */
     fun natural(elapsedMs: Long, base: Float = 0.35f): BreathMotionState {
         val cycle = NATURAL_IN_MS + NATURAL_OUT_MS
@@ -63,17 +65,17 @@ object BreathMotion {
         return if (t < NATURAL_IN_MS) {
             val p = t.toFloat() / NATURAL_IN_MS
             BreathMotionState(
-                fullness = clamp01(base + (easeInOut(p) - 0.5f) * 0.34f),
+                fullness = clamp01(base + (easeInOut(p) - 0.5f) * 0.24f),
                 airflow = sin(PI.toFloat() * p),
-                amplitude = 0.7f,
+                amplitude = 0.5f,
                 kind = BreathKind.NATURAL
             )
         } else {
             val p = (t - NATURAL_IN_MS).toFloat() / NATURAL_OUT_MS
             BreathMotionState(
-                fullness = clamp01(base + (0.5f - easeInOut(p)) * 0.34f),
+                fullness = clamp01(base + (0.5f - easeInOut(p)) * 0.24f),
                 airflow = -sin(PI.toFloat() * p),
-                amplitude = 0.7f,
+                amplitude = 0.5f,
                 kind = BreathKind.NATURAL
             )
         }
@@ -100,25 +102,35 @@ object BreathMotion {
         val amplitude = if (step.segmentCount > 0) 0.6f else 1f
         val isHold = step.ombPhase == 1 ||
             step.phaseLabel.contains("Hold", ignoreCase = true)
+        // F3 staircase (v0.8.0): segmented/stroke steps move in a
+        // quick step then plateau — stepped easing, not a sine.
+        // Eight Stroke, Segmented Breath and the centre-by-centre
+        // ascents (segmentCount > 0) all read as stairs.
+        val stepped = step.segmentCount > 0
         return when {
             step.ombPhase == 0 || (step.ombPhase != 2 && delta > 0.005f) -> BreathMotionState(
-                fullness = clamp01(lerp(step.fillFrom, step.fillTo, easeInOut(p))),
-                airflow = sin(PI.toFloat() * p),
+                fullness = clamp01(
+                    lerp(step.fillFrom, step.fillTo, if (stepped) steppedEase(p) else easeInOut(p))
+                ),
+                airflow = if (stepped) steppedAirflow(p) else sin(PI.toFloat() * p),
                 amplitude = amplitude,
                 kind = BreathKind.INHALE
             )
             step.ombPhase == 2 || delta < -0.005f -> BreathMotionState(
-                fullness = clamp01(lerp(step.fillFrom, step.fillTo, easeOut(p))),
-                airflow = -sin(PI.toFloat() * p),
+                fullness = clamp01(
+                    lerp(step.fillFrom, step.fillTo, if (stepped) steppedEase(p) else easeOut(p))
+                ),
+                airflow = if (stepped) -steppedAirflow(p) else -sin(PI.toFloat() * p),
                 amplitude = amplitude,
                 kind = BreathKind.EXHALE
             )
             isHold -> {
                 val full = step.fillFrom >= 0.5f
-                // Held full: rests full with a tiny settle at mid-hold.
-                val settle = if (full) 0.02f * sin(PI.toFloat() * p) else 0f
+                // Holds freeze (v0.8.0): fullness is exactly constant
+                // for the whole hold (box / 4-7-8 / One-Minute style);
+                // only the glow may pulse, and that lives in the UI.
                 BreathMotionState(
-                    fullness = clamp01(step.fillFrom - settle),
+                    fullness = clamp01(step.fillFrom),
                     airflow = 0f,
                     amplitude = amplitude,
                     kind = if (full) BreathKind.HOLD_FULL else BreathKind.HOLD_EMPTY
@@ -169,6 +181,56 @@ object BreathMotion {
             lerp(step.fillFrom, step.fillTo, easeInOut(p)).coerceIn(0.25f, 0.65f)
         else -> 0.35f
     }
+
+    // ------------------------------------------------- v0.8.0 figure mapping
+
+    /**
+     * Crossfade alpha of the inhale master over the exhale master:
+     * eased fullness, always in 0..1. Full breath → inhale image,
+     * empty → exhale image, holds sit wherever fullness froze.
+     */
+    fun crossfadeAlpha(fullness: Float): Float = easeInOut(clamp01(fullness))
+
+    /** Subtle figure scale: 1.0 empty → 1.02 full; 1.0 if reduced motion. */
+    fun figureScale(fullness: Float, reducedMotion: Boolean = false): Float =
+        if (reducedMotion) 1f else 1f + 0.02f * clamp01(fullness)
+
+    /**
+     * Glow overlay alpha (0..1) following fullness. During a hold
+     * the figure is frozen, so the glow alone pulses gently with
+     * [holdPulse] (0..1, supplied by the UI clock); reduced motion
+     * keeps the glow steady at the fullness level.
+     */
+    fun glowAlpha(
+        fullness: Float,
+        kind: BreathKind,
+        holdPulse: Float = 0f,
+        reducedMotion: Boolean = false
+    ): Float {
+        val base = 0.18f + 0.62f * clamp01(fullness)
+        val pulse = if (!reducedMotion &&
+            (kind == BreathKind.HOLD_FULL || kind == BreathKind.HOLD_EMPTY)
+        ) 0.10f * clamp01(holdPulse) else 0f
+        return clamp01(base + pulse)
+    }
+
+    /**
+     * Stepped easing for staircase strokes: the step completes in
+     * the first ~55% of the stroke, then fullness plateaus exactly
+     * until the next stroke — a stair tread, not a ramp.
+     */
+    fun steppedEase(t: Float): Float {
+        val x = t.coerceIn(0f, 1f)
+        return if (x >= STEPPED_RISE_FRACTION) 1f
+        else easeInOut(x / STEPPED_RISE_FRACTION)
+    }
+
+    /** Air moves only while the step is rising; still on the tread. */
+    private fun steppedAirflow(p: Float): Float =
+        if (p >= STEPPED_RISE_FRACTION) 0f
+        else sin(PI.toFloat() * (p / STEPPED_RISE_FRACTION))
+
+    const val STEPPED_RISE_FRACTION = 0.55f
 
     // ------------------------------------------------------------------ math
 
