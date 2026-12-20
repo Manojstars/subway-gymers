@@ -333,6 +333,14 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     var pendingPracticeNodeId by remember { mutableStateOf<String?>(null) }
 
     var screen by remember { mutableStateOf<Screen>(Screen.Breathe) }
+    // Anti-slop gate 2026-12-20 (audit L2): diary + account screens are
+    // kept out of recents screenshots / screen capture.
+    val activity = context as? android.app.Activity
+    LaunchedEffect(screen) {
+        val secure = screen is Screen.Diary || screen is Screen.Account
+        if (secure) activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        else activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+    }
     var settingsReturn by remember { mutableStateOf<Screen>(Screen.Breathe) }
     var runCounter by remember { mutableIntStateOf(0) }
     var recordedRun by remember { mutableIntStateOf(-1) }

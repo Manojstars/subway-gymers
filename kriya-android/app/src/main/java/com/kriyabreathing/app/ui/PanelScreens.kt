@@ -188,7 +188,7 @@ fun WeeklyView(days: List<DayStat>) {
                                 )
                         )
                         Text(
-                            day.date.dayOfWeek.name.take(1), fontSize = 10.sp,
+                            day.date.dayOfWeek.name.take(1), fontSize = 11.sp,
                             color = KriyaColors.SecondaryBrown,
                             modifier = Modifier.padding(top = 4.dp)
                         )
@@ -1139,7 +1139,11 @@ private fun shareDiaryText(context: android.content.Context, entries: List<Diary
 private fun shareDiaryJson(context: android.content.Context, entries: List<DiaryEntry>) {
     runCatching {
         val dir = java.io.File(context.cacheDir, "share-cards").apply { mkdirs() }
-        val file = java.io.File(dir, "kriya-diary-export.json")
+        // Anti-slop gate 2026-12-20: never leave a predictable plaintext
+        // diary file sitting in cache — clear prior exports, use a
+        // one-off name for this share.
+        dir.listFiles()?.filter { it.name.startsWith("kriya-diary-export") }?.forEach { it.delete() }
+        val file = java.io.File(dir, "kriya-diary-export-${System.currentTimeMillis()}.json")
         file.writeText(DiaryExport.toJson(entries))
         val uri = FileProvider.getUriForFile(
             context, "com.kriyabreathing.app.fileprovider", file

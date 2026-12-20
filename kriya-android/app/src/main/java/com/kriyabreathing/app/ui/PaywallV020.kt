@@ -546,7 +546,7 @@ private fun PlanCard(
 private fun Chip(label: String) {
     Text(
         label,
-        fontSize = 10.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         color = KriyaColors.OnGold,
         modifier = Modifier

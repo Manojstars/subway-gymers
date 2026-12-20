@@ -45,7 +45,7 @@
     <string name="settings_recorded_voice">Recorded guide voice</string>
     <string name="settings_recorded_voice_note">On: the recorded guide voice bundled with the app. Off: your phone\'s own text-to-speech voice speaks every cue instead.</string>
     <string name="settings_your_data">YOUR DATA</string>
-    <string name="settings_data_body">Everything lives only on this phone — no cloud backup, no trackers. An account is optional and never required to practise. Export your diary any time, or erase it here.</string>
+    <string name="settings_data_body">Your diary, practice history and profile live only on this phone — no cloud backup, no trackers. Only Talk with Kriyaba sends anything off the phone, and only with your consent. An account is optional and never required to practise. Export your diary any time, or erase it here.</string>
     <string name="settings_export_diary">Export my diary</string>
     <string name="settings_export_empty">Write your first reflection and it can be exported from here.</string>
     <string name="settings_delete_diary">Delete my diary</string>
@@ -106,7 +106,7 @@
     <string name="kriya_talk_safety_note">Kriyaba never teaches initiation-only techniques and never gives medical or financial advice. In distress, call 112 or Tele-MANAS 14416.</string>
     <string name="kriyaba_honesty">Kriyaba — an AI companion inspired by Mahavatar Babaji\'s teachings. Guidance in his spirit, not the words of Babaji himself.</string>
     <string name="kriyaba_consent_title">Talk with Kriyaba</string>
-    <string name="kriyaba_consent_body">Kriyaba is an AI companion inspired by Mahavatar Babaji\'s teachings — not Babaji himself, and not a channel. Your questions are sent to our server to compose a reply, grounded in our Kriya library. Questions are not stored after your session. Kriyaba never teaches initiation-only techniques and never gives medical or financial advice.</string>
+    <string name="kriyaba_consent_body">Kriyaba is an AI companion inspired by Mahavatar Babaji\'s teachings — not Babaji himself, and not a channel. Your questions are sent to our server and onward to third-party AI providers to compose a reply, grounded in our Kriya library. The server keeps the conversation in memory for up to two hours so Kriyaba can follow the thread, then it is gone; it is never written to a database. Do not share anything you would not want processed by an AI provider. Kriyaba never teaches initiation-only techniques and never gives medical or financial advice.</string>
     <string name="kriyaba_consent_begin">Begin</string>
     <string name="kriyaba_consent_not_now">Not now</string>
     <string name="kriyaba_consent_privacy">Read the privacy policy</string>

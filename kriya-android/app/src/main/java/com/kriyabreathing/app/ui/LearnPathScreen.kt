@@ -582,7 +582,7 @@ private fun PathNodeRow(
                 ) {
                     Text(
                         stringResource(R.string.learn_path_start).uppercase(),
-                        fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         color = KriyaColors.OnGold
                     )
                 }

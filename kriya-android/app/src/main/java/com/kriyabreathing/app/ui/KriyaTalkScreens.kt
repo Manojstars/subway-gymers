@@ -351,7 +351,7 @@ fun KriyaTalkShelfScreen(
                         ) {
                             Text(
                                 stringResource(R.string.kriya_talk_ai_chip),
-                                fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre
+                                fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.Ochre
                             )
                         }
                     }
@@ -437,7 +437,7 @@ private fun FreeBadge(onDark: Boolean = false) {
     ) {
         Text(
             stringResource(R.string.kriya_talk_free),
-            fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
             color = if (onDark) DarkTemple.Gold else KriyaColors.Success
         )
     }
@@ -458,7 +458,7 @@ private fun HeardBadge(onDark: Boolean = true) {
         )
         Text(
             " " + stringResource(R.string.kriya_talk_heard),
-            fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
             color = if (onDark) DarkTemple.Gold else KriyaColors.Ochre
         )
     }

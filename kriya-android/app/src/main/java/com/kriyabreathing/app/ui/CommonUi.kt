@@ -275,7 +275,7 @@ fun KriyaFilterChip(
         // per-letter columns, and every chip keeps the same height.
         label = { Text(label, maxLines = 1, softWrap = false) },
         colors = colors,
-        modifier = modifier.heightIn(min = 40.dp)
+        modifier = modifier.heightIn(min = 48.dp)
     )
 }
 
@@ -430,7 +430,7 @@ fun TechniqueArtwork(
 @Composable
 fun RatioPill(ratio: String, accent: Color) {
     Text(
-        ratio, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = accent,
+        ratio, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = accent,
         maxLines = 1, softWrap = false,
         modifier = Modifier.clip(RoundedCornerShape(8.dp))
             .background(KriyaColors.GoldTint)

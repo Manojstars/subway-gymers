@@ -681,13 +681,9 @@ fun DetailScreen(
                 "sitali" -> {
                     OptionLabel("Breaths")
                     KriyaChipFlow {
-                        listOf(26, 52).forEach { c ->
+                        listOf(26, 52, 108).forEach { c ->
                             KriyaFilterChip("$c breaths", selected = breathCount == c, onClick = { breathCount = c }, colors = chipColors())
                         }
-                        KriyaFilterChip(
-                            "108 · deep practice — build up first",
-                            selected = false, onClick = {}, enabled = false, colors = chipColors()
-                        )
                     }
                     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(

@@ -131,7 +131,7 @@ fun PremiumChip(modifier: Modifier = Modifier) {
     if (!com.kriyabreathing.app.data.PremiumConfig.ENABLED) return
     Text(
         "PREMIUM",
-        fontSize = 10.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         color = Color(0xFF6B5410),
         modifier = modifier

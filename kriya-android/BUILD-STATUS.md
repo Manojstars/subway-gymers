@@ -1,3 +1,23 @@
+# Build status — current: v0.7.3 (versionCode 13), 20 Dec 2026
+
+**v0.7.3 — anti-slop + security pass gate (Manu's order 2026-12-20).**
+Ran all 10 gate sources; evidence + per-tool verdicts + blockers in
+`ANTI-SLOP-GATE-2026-12-20.md`. Fixed: false claims (Settings data copy,
+Kriyaba consent now names third-party AI providers + 2h server memory,
+web privacy rewritten, web paywall theatre replaced with honest free
+notice), FLAG_SECURE on Diary/Account, diary-export cache hygiene,
+48dp chips, Sitali 108 enabled, 10sp→11sp, placeholder pin domain
+removed; web ID-token claim validation + avatar allowlist, CSP/referrer
+meta, SW same-origin-OK-only cache v14, dark-on-gold contrast, tap
+targets/label sizes. Backend fixes in `~/workspace/kriyaba-ai-app/`
+(daily LLM cap, rate limits, report rotation, bounded state, session-id
+hardening, body cap, security headers, INITIATION-ONLY text no longer
+sent to providers, non-root Docker) — **not deployed to cotax yet**;
+deploy + auth/domain/licence/tool decisions are Manu's (gate doc).
+176/176 unit tests pass (JUnitCore; Gradle test executor loopback crash
+is the known sandbox quirk — CI runs the standard task), lintRelease
+0 errors, assembleRelease green, signed same key (cert a1214b61…).
+
 # Build status — current: v0.7.2 (versionCode 12), 16 Dec 2026
 
 **v0.7.2 — Learn roadmap bottom-to-top (Manu's direction).**
