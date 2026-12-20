@@ -511,3 +511,31 @@ body.in-session #bottom-nav{display:none}
   .home-controls .pill-toggle{padding:6px 9px;font-size:12px}
   .wf-age-grid .onboard-opt{font-size:13.5px;padding:12px 6px}
 }
+
+/* ================= v0.8.0: Babaji master-set artwork ================= */
+/* Scene banners (Learn / Diary) + wide scene images (welcome / Sit Together) */
+.scene-banner{display:block;width:100%;height:172px;object-fit:cover;object-position:center 30%;border-radius:20px;box-shadow:var(--shadow);margin-bottom:16px;background:var(--cream)}
+img.scene-wide{width:100%;height:176px;border-radius:18px;object-fit:cover;object-position:center 30%;border:1px solid var(--gold-tint);box-shadow:var(--shadow);margin:2px auto 14px;animation:none}
+.onboard-card img.scene-wide{height:152px}
+/* Home hero: inhale/exhale breathing figure crossfade (11s natural cycle) */
+.hero-backdrop{opacity:0}
+.hero-backdrop.bf-in{animation:bf-home-in 11s ease-in-out infinite}
+.hero-backdrop.bf-out{animation:bf-home-out 11s ease-in-out infinite}
+@keyframes bf-home-in{0%,100%{opacity:.42;transform:scale(1.045)}50%{opacity:0;transform:scale(1)}}
+@keyframes bf-home-out{0%,100%{opacity:0;transform:scale(1.045)}50%{opacity:.42;transform:scale(1)}}
+.home-hero .hero-text{text-shadow:0 1px 14px var(--cream),0 0 4px var(--cream)}
+/* Session breathing figure: photo layer driven by the one breath clock
+   (app.js sets inhale opacity + container scale from SE.level each frame;
+   holds freeze because the level holds). The vector rig stays mounted for
+   anchors/state but is not painted over the photograph. */
+#breath-figure{position:absolute;inset:2% 5%;z-index:2;border-radius:24px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.45);border:1px solid rgba(240,210,140,.35);transform-origin:50% 82%;will-change:transform}
+#breath-figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;display:block}
+#bf-inhale{opacity:0;will-change:opacity}
+#fx-canvas{z-index:3}
+#rig-host{opacity:0;pointer-events:none}
+.detail-hero{height:232px}
+.posture-hero{height:224px}
+@media (prefers-reduced-motion: reduce){
+  .hero-backdrop.bf-in{animation:none;opacity:.42}
+  .hero-backdrop.bf-out{animation:none;opacity:0}
+}

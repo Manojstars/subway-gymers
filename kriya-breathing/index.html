@@ -11,7 +11,8 @@
 <script>try{var t=localStorage.getItem("kb-theme");if(t){var v=JSON.parse(t);if(v==="dark"||v==="light")document.documentElement.dataset.theme=v;}var l=localStorage.getItem("kb-lang");if(l)document.documentElement.lang=JSON.parse(l)==="hi"?"hi":"en";}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="yogi-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="yogi-icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
 <!-- Google Identity Services (optional account; loads only when configured — see app.js GOOGLE_WEB_CLIENT_ID) -->
@@ -38,7 +39,8 @@
         <p id="breathe-greeting" class="breathe-greeting hidden"></p>
         <p>Ancient breath, guided gently — <strong>Kriyaba</strong> breathes with you. You follow his breath.</p>
       </div>
-      <img id="hero-img" class="hero-backdrop" alt="" aria-hidden="true">
+      <img id="hero-img" class="hero-backdrop bf-in" alt="" aria-hidden="true">
+      <img id="hero-img-exhale" class="hero-backdrop bf-out" alt="" aria-hidden="true">
     </header>
     <div id="today-sitting"></div>
     <div id="sacred-strip"></div>
@@ -110,6 +112,11 @@
     <div class="scene" id="scene">
       <canvas id="fx-canvas"></canvas>
       <div id="scene-back"></div>
+      <div id="breath-figure" aria-hidden="true">
+        <img id="bf-exhale" alt="">
+        <img id="bf-inhale" alt="">
+        <img id="bf-pose" class="hidden" alt="">
+      </div>
       <div id="rig-host"></div>
       <div id="scene-ui"></div>
     </div>
@@ -231,6 +238,7 @@
       <div class="topbar-right"></div>
     </header>
     <main class="page-body">
+      <img id="diary-scene" class="scene-banner" alt="Babaji reflecting in quiet diary light">
       <div id="diary-list"></div>
       <div class="card">
         <h2 class="card-title">Your diary stays yours</h2>
@@ -262,6 +270,7 @@
     </header>
     <main class="page-body">
       <p class="section-intro">A gentle path, lesson by lesson — read, listen, practise, reflect. Ask the Knowledge Base, follow the Sacred Calendar, and prepare your seat with posture cards.</p>
+      <img id="learn-scene" class="scene-banner" alt="Babaji teaching">
       <div id="learn-hub"></div>
       <div id="learn-body"></div>
     </main>
@@ -483,6 +492,7 @@
 
 </div>
 <script src="assets-data.js"></script>
+<script src="assets-data-2.js"></script>
 <script src="icons.js"></script>
 <script src="rig.js"></script>
 <script src="learn-data.js"></script>

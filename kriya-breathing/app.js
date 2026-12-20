@@ -317,8 +317,8 @@ async function renderJourney(){
 /* ---------------- Technique data ---------------- */
 const TECHNIQUES = [
  { id:'sitali', name:'Sitali Pranayama', section:'kundalini', icon:'sitali', difficulty:'Beginner',
-   tag:'The cooling breath', meta:'26 breaths',
-   purpose:'Tradition says this cooling breath calms heat and anger, and settles the mind. Practised slowly, sipping the air through a curled tongue.',
+   tag:'The cooling-sensation breath', meta:'26 breaths',
+   purpose:'Tradition calls this a cooling breath — a cooling sensation, not a measured drop in body temperature. Practised slowly, sipping the air through a curled tongue.',
    pattern:'Curl your tongue into a tube and sip the air in (about 4 seconds). Close your mouth and breathe out through the nose (about 4 seconds). Counted in breaths, not minutes.',
    caution:'Keep the inhale gentle — never force a deep gasp through the curl. Avoid in very cold weather or with a irritated throat. Stop if dizzy.',
    art:'neutral', heroPos:'center 20%',
@@ -340,14 +340,16 @@ const TECHNIQUES = [
    tag:'Energy and stress release', meta:'3 min',
    purpose:'Taught for energy and stress release — the counting itself is said to force full breath awareness. Breathe with Babaji — his chest rises with each stroke, and softens as you exhale.',
    pattern:'Sit tall. Breathe in through the nose in 8 equal strokes, filling the lungs step by step. Breathe out in one deep, powerful stroke. Start with 3–7 minutes; the traditional practice is 11.',
-   caution:'Ease off or stop if you feel dizzy. Keep the strokes comfortable, never forced. The short hold in the finish can be skipped if you are pregnant or have high blood pressure.',
+   caution:'Ease off or stop if you feel dizzy. Keep the strokes comfortable, never forced. The book finish (Praana, Praanee, Praanayam, KRI) holds the breath 15–20 seconds with shoulder rolls — skip the holds if you are pregnant or have high blood pressure.',
+   cautionGate:{ title:'Before you begin 8 Stroke Breath',
+     text:'The finishing sequence holds the breath for 15–20 seconds with shoulder rolls. Skip the holds if you are pregnant or have high blood pressure or a heart condition, keep every stroke comfortable, and stop if dizzy. This breath is energising, never calming.' },
    art:'neutral', heroPos:'center 20%',
    options:[
      {key:'minutes', label:'Session length', def:3, choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:7,t:'7 min'},{v:11,t:'11 min · traditional'}]}
    ]},
  { id:'antarnaad', name:'Antar Naad', section:'kundalini', icon:'antarnaad', difficulty:'Beginner',
-   tag:'Mantra meditation · the full-moon practice', meta:'11 min',
-   purpose:'“Antar Naad” means inner sound. A mantra-and-mudra meditation — honestly, no breath counting here: your breath stays natural while your hands journey from navel to brow. The academy that teaches it never skips it on a full moon.',
+   tag:'Mantra meditation · full-moon form; everyday form is still', meta:'11 min',
+   purpose:'“Antar Naad” means inner sound. A mantra-and-mudra meditation — no breath counting: your breath stays natural. The hand journey from navel to brow is the full-moon form, as taught by Imagine Yoga Academy; the everyday form is still, hands resting, mantra alone.',
    pattern:'Palms together at the navel. On SA RE SA SA the hands rise slowly; on SA RANG they open like a lotus at the brow. On HAR RE HAR HAR the fingers turn down and the hands float back to the navel. 11 minutes for beginners, up to 31.',
    caution:'No breath cautions — the breath is natural. Rest your hands in your lap for a cycle whenever your shoulders tire.',
    art:'moon', heroPos:'center 30%',
@@ -371,6 +373,8 @@ const TECHNIQUES = [
    purpose:'The advanced Kundalini benchmark: one complete breath lasting a whole minute. Tradition claims profound calm and meditative depth. It is a goal to grow toward — the levels build you there gently.',
    pattern:'Breathe in, hold, and breathe out for equal counts of time — 5-5-5 at Level 1, growing to the full 20-20-20 at Level 4. The app suggests levelling up only after a week of comfortable practice.',
    caution:'Breath retention is involved: the hold must always feel soft — never strain, and release the hold early if you need to. Not for pregnancy or uncontrolled high blood pressure. Stop if dizzy.',
+   cautionGate:{ title:'Before you begin One-Minute Breath',
+     text:'This is a retention practice — up to 20 seconds held at the full level. Build up level by level, keep the hold soft, and release it early whenever it strains. Not for pregnancy or uncontrolled high blood pressure. Stop if dizzy.' },
    art:'neutral', heroPos:'center 20%',
    options:[
      {key:'level', label:'Level', def:10, choices:[{v:5,t:'Level 1 · 5-5-5'},{v:10,t:'Level 2 · 10-10-10'},{v:15,t:'Level 3 · 15-15-15'},{v:20,t:'Level 4 · 20-20-20'}]},
@@ -378,7 +382,7 @@ const TECHNIQUES = [
    ]},
  { id:'breathoffire', name:'Breath of Fire', section:'kundalini', icon:'breathoffire', difficulty:'Intermediate',
    tag:'The foundational fire breath', meta:'3 rounds · gentle pace',
-   purpose:'Agni Pran — the foundational Kundalini breath. Tradition claims it energises and oxygenates. Rapid, even breathing through the nose, powered from the navel, with no pauses.',
+   purpose:'Agni Pran — the foundational Kundalini breath. Tradition claims it energises. It does not oxygenate the brain — fast breathing lowers carbon dioxide, which is why lightheadedness can occur. Energising and arousing, never calming. Rapid, even breathing through the nose, powered from the navel, with no pauses.',
    pattern:'Exhale — navel pulls in and up. Inhale — navel releases and the breath flows in by itself. Equal in, equal out, no pauses. Beginners start at 1 breath per second, in 1-minute rounds with rests.',
    caution:'Avoid during pregnancy and menstruation. Stop at once if dizzy. If you have a medical condition, check with your healthcare provider first. When in doubt, 3HO itself recommends Long Deep Breathing instead — offered on the caution screen.',
    cautionGate:{ title:'Before you begin Breath of Fire',
@@ -407,7 +411,7 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:3,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}]},
  { id:'comeback', name:'Come Back to Yourself', section:'kundalini', icon:'heart', difficulty:'Beginner',
    tag:'5-5-5 heart-mudra recentering', meta:'3 min',
-   purpose:'An in-the-moment recentering taught for the moments life knocks you off centre: hands resting at the heart, four slow breaths a minute. Start with a few rounds and add more day by day.',
+   purpose:'As taught by Imagine Yoga Academy — an in-the-moment recentering for the moments life knocks you off centre: hands resting at the heart, four slow breaths a minute. Start with a few rounds and add more day by day.',
    pattern:'Sit tall, hands at the heart. Inhale 5 seconds, hold 5, exhale 5. If you are pregnant or have a heart or blood-pressure condition, use the no-hold version: 5 in, 5 out.',
    caution:'Skip the hold if pregnant, or with a heart or blood-pressure condition. Return to natural breath if dizzy.',
    art:'neutral', heroPos:'center 20%',
@@ -423,12 +427,12 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:11,t:'11 min'},{v:12,t:'12 min'},{v:31,t:'31 min'}]}]},
  { id:'egoeradicator', name:'Ego Eradicator', section:'kundalini', icon:'flame2', difficulty:'Intermediate',
    tag:'Arms at 60° · fire breath', meta:'3 min',
-   purpose:'A Kundalini meditation taught to clear the mind and build radiant strength: arms raised at 60 degrees, thumbs touching, with Breath of Fire. Tradition claims it opens the lungs and heart centre; receive that as the tradition\'s claim.',
-   pattern:'Sit tall, raise the arms to 60 degrees, curl the fingertips into the pads at the base of the fingers, thumbs pointing toward each other. Breathe Breath of Fire for the round, then inhale deep, hold briefly, and lower the arms slowly. Rest between rounds.',
+   purpose:'A Kundalini meditation taught to clear the mind and build radiant strength: arms raised at 60 degrees, thumbs extended up, with Breath of Fire. Tradition claims it opens the lungs and heart centre; receive that as the tradition\'s claim.',
+   pattern:'Sit tall, raise the arms to 60 degrees, curl the fingertips into the pads at the base of the fingers, thumbs extended up toward the sky (the current KRI form). Breathe Breath of Fire for the round, then inhale deep, hold briefly, and lower the arms slowly. Rest between rounds.',
    caution:'All Breath of Fire cautions apply: avoid during pregnancy and menstruation, stop if dizzy, check with a healthcare provider if you have a medical condition. Lower the arms and rest whenever shoulders tire.',
    cautionGate:{title:'Before you begin Ego Eradicator',text:'This practice uses Breath of Fire with arms raised. Please do not practise during pregnancy or menstruation, and stop at once if dizzy. If you have a medical condition, check with your healthcare provider first. Lower your arms and rest whenever your shoulders tire.'},
    art:'neutral', heroPos:'center 20%',
-   engine:{type:'rapid', pace:1, roundSec:60, restSec:30, cue:'Arms at <span class="gold-word">60 degrees</span> — fire breath', sub:'Thumbs toward each other · navel pumps', say:'Raise the arms to sixty degrees. Breath of Fire.'},
+   engine:{type:'rapid', pace:1, roundSec:60, restSec:30, cue:'Arms at <span class="gold-word">60 degrees</span> — fire breath', sub:'Thumbs up · navel pumps', say:'Raise the arms to sixty degrees. Breath of Fire.'},
    options:[{key:'minutes',label:'Session length',def:3,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:7,t:'7 min'}]}]},
  { id:'layayoga', name:'Laya Yoga Kriya', section:'kundalini', icon:'wave', difficulty:'Intermediate',
    tag:'Rhythmic chant with the breath', meta:'11 min',
@@ -440,7 +444,7 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:31,t:'31 min'}]}]},
  { id:'chakra-anusandhana', name:'Chakra Anusandhana', section:'satyananda', icon:'spine', difficulty:'Beginner',
    tag:'Exploring the spinal centres · Bihar School', meta:'9 rounds',
-   purpose:'Kriya No. 2 of the Bihar School series: locating each chakra and its frontal contact point, ascending and descending, to familiarise you with the two psychic passages used throughout the series. Preparatory — and quietly profound.',
+   purpose:'Kriya No. 2 of the Bihar School series: locating each chakra and its frontal contact point, ascending and descending, to familiarise you with the two psychic passages used throughout the series. Preparatory — and quietly profound. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Fix awareness at mooladhara (perineum). Ascend the frontal passage, naming each point: mooladhara, swadhisthana, manipura, anahata, vishuddhi, ajna, bindu. Descend the spinal passage back down. Ascent plus descent is one round; nine rounds. Awareness keeps moving — never force concentration.',
    caution:'Do not strain physically or mentally. If you feel nothing at a centre, nothing is wrong — maps reward patient travellers.',
    art:'neutral', heroPos:'center 20%',
@@ -464,7 +468,7 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:7,choices:[{v:5,t:'5 min'},{v:7,t:'7 min'},{v:11,t:'11 min'}]}]},
  { id:'sushumna-darshan', name:'Sushumna Darshan', section:'satyananda', icon:'spine', difficulty:'Intermediate',
    tag:'Drawing the centres — the spine seen from within', meta:'15 min',
-   purpose:'Breath and awareness are unrelated in this kriya: breathe normally while you build each centre as if drawing with a pencil, then see all the centres at one glance.',
+   purpose:'Breath and awareness are unrelated in this kriya: breathe normally while you build each centre as if drawing with a pencil, then see all the centres at one glance. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Build mooladhara as a square with triangle and four petals, swadhisthana as a crescent circle of six petals, manipura as a fiery triangle of ten, anahata as two interlaced triangles of twelve, vishuddhi as a nectar drop of sixteen, ajna as an Om of two petals, bindu as a crescent with a tiny circle, and sahasrara as a thousand-petalled circle. Finally, rest with the whole spine in view.',
    caution:'Do not link the breath to the drawing. If a centre will not form, rest awareness at its place and move on — the drawing is an offering, not a test.',
    art:'neutral', heroPos:'center 20%',
@@ -472,7 +476,7 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
  { id:'prana-ahuti', name:'Prana Ahuti', section:'satyananda', icon:'sparkle', difficulty:'Beginner',
    tag:'The offering — prana received at the crown', meta:'11 min',
-   purpose:'Feel the soft touch of a divine hand resting on your head, infusing subtle prana into body and mind; the prana travels down from sahasrara through the spinal passage to mooladhara. Receive whatever comes — coolness, warmth, light, or quiet — without grasping.',
+   purpose:'Feel the soft touch of a divine hand resting on your head, infusing subtle prana into body and mind; the prana travels down from sahasrara through the spinal passage to mooladhara. Receive whatever comes — coolness, warmth, light, or quiet — without grasping. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Sit with eyes closed, breathing normally. Feel a hand resting on your head. Let the current flow down the spine to mooladhara, then rest. The offering is received once; do not wait to experience it a second time.',
    caution:'Whatever you feel — or do not feel — is received without grasping. Sensations are the tradition’s description, not a requirement.',
    art:'neutral', heroPos:'center 20%',
@@ -480,7 +484,7 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
  { id:'swaroopa-darshan', name:'Swaroopa Darshan', section:'satyananda', icon:'lotus', difficulty:'Beginner',
    tag:'Steady as a rock — the body stills, the breath remains', meta:'11 min',
-   purpose:'Become aware of the physical body, completely motionless, steady like a rock. Then watch the natural breath while the body stays steady. Stillness itself becomes the object.',
+   purpose:'Become aware of the physical body, completely motionless, steady like a rock. Then watch the natural breath while the body stays steady. Stillness itself becomes the object. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Sit so still that stillness itself becomes the object. Adjust once at the start, then let the body be. Watch the breath flow while the body remains steady.',
    caution:'If discomfort becomes pain, move gently and re-settle — steadiness is never punishment.',
    art:'neutral', heroPos:'center 20%',
@@ -488,7 +492,7 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
  { id:'golden-egg', name:'Dhyana — The Golden Egg', section:'satyananda', icon:'sparkle', difficulty:'Intermediate',
    tag:'Light taking form — the closing meditation', meta:'15 min',
-   purpose:'The final kriya of the Satyananda series: your astral body as a single point of light becomes a golden egg, luminous yet giving off no rays, then expands into your own shape made of glowing light. Rest in this meditation.',
+   purpose:'The final kriya of the Satyananda series: your astral body as a single point of light becomes a golden egg, luminous yet giving off no rays, then expands into your own shape made of glowing light. Rest in this meditation. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'See a point of light. The light becomes a golden egg. The egg expands into light, taking your own shape. Rest in this meditation; the series ends here.',
    caution:'Let the image arise rather than forcing it — a point of light is enough to begin.',
    art:'neutral', heroPos:'center 20%',
@@ -496,15 +500,15 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
  { id:'utthan', name:'Utthan', section:'satyananda', icon:'spine', difficulty:'Intermediate',
    tag:'The rising — the coiled energy stirs at the base', meta:'11 min',
-   purpose:'Awareness rests at mooladhara: visualise a dark shivalingam circled by a red baby snake. The snake tries to uncoil upward through sushumna, tail fixed at the base while head and body rise and fall back. Breathe normally throughout; this is visualisation, not force.',
+   purpose:'Awareness rests at mooladhara: visualise a dark shivalingam circled by a red baby snake. The snake tries to uncoil upward through sushumna, tail fixed at the base while head and body rise and fall back. Breathe normally throughout; this is visualisation, not force. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'See the coiled snake at the base. The snake tries to rise, and falls back. Rest at the base. The tradition teaches that after some time the body may contract, followed by bliss — receive that as the tradition’s description.',
    caution:'If the imagery feels intense, open the eyes, breathe slowly, and rest — return another day.',
    art:'neutral', heroPos:'center 20%',
    engine:{type:'awareness', points:['See the coiled snake at the base','The snake tries to rise'], pointSec:50, rounds:1, say:'Utthan. See the coiled snake at the base. Breathe normally.'},
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
  { id:'om-japa', name:'Om Japa in the Chakras', section:'lahiri', icon:'sound', difficulty:'Intermediate',
-   tag:'Om at each centre — Lahiri’s published mental practice', meta:'15 min',
-   purpose:'From the published Lahiri-tradition sources: rest awareness at each centre in turn — mooladhara to sahasrara — repeating Om mentally at each, with attention finally steady at the brow centre. The breath is left natural; this is mental japa, not breath control.',
+   tag:'Om at each centre — as described by Nimis', meta:'15 min',
+   purpose:'As described by Ennio Nimis in his freely published account of Lahiri-tradition practice: rest awareness at each centre in turn — mooladhara to sahasrara — repeating Om mentally at each, with attention finally steady at the brow centre. The breath is left natural; this is mental japa, not breath control.',
    pattern:'Repeat Om mentally at mooladhara, swadhisthana, manipura, anahata, vishuddhi, ajna, bindu and sahasrara. Then rest in the stillness after practice — the sources suggest ten to twenty minutes of Paravastha.',
    caution:'The caution in the sources is about correctness of focus, never force. If you notice yourself controlling the breath, simply return to the Om.',
    art:'neutral', heroPos:'center 20%',
@@ -512,7 +516,7 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
  { id:'vipareeta-karani', name:'Vipareeta Karani', section:'satyananda', icon:'wave', difficulty:'Intermediate',
    tag:'Legs raised, breath flowing upward — supported', meta:'5 min',
-   purpose:'The first kriya of the Satyananda series, in its supported modern form: lie on your back with legs raised and supported, trunk inclined, chin free of the chest. On the inhalation, feel the current flowing up from manipura to vishuddhi; exhale as comfortably as you wish. No breath hold.',
+   purpose:'The first kriya of the Satyananda series, in its supported modern form: lie on your back with legs raised and supported, trunk inclined, chin free of the chest. On the inhalation, feel the current flowing up from manipura to vishuddhi; exhale as comfortably as you wish. No breath hold. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Lie back with legs raised and supported by a wall or cushions. Breathe in and feel the current rise to the throat. Breathe out slowly and completely. Come down slowly and rest on your back.',
    caution:'Avoid inversions with uncontrolled blood pressure, glaucoma, neck problems, or pregnancy. The neck stays free and the chin never presses the chest.',
    cautionGate:{title:'Before you begin Vipareeta Karani',text:'This supported inversion is not for uncontrolled blood pressure, glaucoma, neck problems, or pregnancy. Keep the chin free of the chest, breathe without holding, and come down slowly. Stop if dizzy.'},
@@ -520,10 +524,10 @@ const TECHNIQUES = [
    engine:{type:'ratio', phases:[{n:'Breathe in',s:5,from:0,to:1,cue:'Breathe in — <span class="gold-word">current rises to the throat</span>',sub:'From manipura to vishuddhi · no hold',say:'Breathe in. Feel the current rise to the throat.'},{n:'Breathe out',s:6,from:1,to:0,cue:'Breathe out — <span class="gold-word">slowly, completely</span>',sub:'No fixed passage on the exhale',say:'Breathe out, slowly and completely.'}]},
    options:[{key:'minutes',label:'Session length',def:5,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}]},
  { id:'sitkari', name:'Sitkari Pranayama', section:'kundalini', icon:'sitali', difficulty:'Beginner',
-   tag:'The cooling breath through the teeth', meta:'26 breaths',
+   tag:'The cooling-sensation breath through the teeth', meta:'26 breaths',
    purpose:'Sitkari is Sitali’s companion for those who cannot curl the tongue: sip the air in through gently clenched teeth, feeling its coolness, then close the mouth and breathe out through the nose. Counted breaths — 26 to begin.',
-   pattern:'Teeth gently clenched, lips parted just enough to sip. Sip the air in slowly, close the mouth, and breathe out through the nose. Counted in breaths, exactly as the published Kundalini sources dose the cooling breaths.',
-   caution:'Keep every sip slow; never gasp. Avoid cooling breaths in very cold weather or with respiratory irritation. Stop if dizzy.',
+   pattern:'Teeth gently clenched, lips parted just enough to sip. Sip the air in slowly, close the mouth, and breathe out through the nose. Counted in breaths, exactly as the published Kundalini sources dose them — a cooling sensation, not a measured temperature drop.',
+   caution:'Keep every sip slow; never gasp. Avoid these breaths in very cold weather or with respiratory irritation. Stop if dizzy.',
    art:'neutral', heroPos:'center 20%',
    options:[
      {key:'breaths', label:'Breaths', def:26, choices:[{v:13,t:'13 breaths · short'},{v:26,t:'26 breaths'},{v:52,t:'52 breaths · long'}]},
@@ -539,6 +543,36 @@ const TECHNIQUES = [
    options:[{key:'minutes',label:'Session length',def:10,choices:[{v:5,t:'5 min'},{v:10,t:'10 min'},{v:15,t:'15 min'}]}]}
 
 ];
+
+
+// Authenticity ledger (v0.7.5): lineage + source shown on every detail screen.
+const TECH_SOURCE = {
+ sitali:'Lineage: Kundalini Yoga (3HO/KRI) · Evidence tier B · Source: 3HO Pranayam guide; Praana, Praanee, Praanayam (KRI, 2006).',
+ segmented:'Lineage: Kundalini Yoga (KRI) · Evidence tier B · Source: Praana, Praanee, Praanayam (KRI, 2006) ratio table; advanced ratios 8:4 and 4:1 withheld.',
+ eightstroke:'Lineage: Kundalini Yoga (KRI) · Evidence tier B · Source: Praana, Praanee, Praanayam (KRI, 2006); Eight-Stroke lineage sheet.',
+ antarnaad:'Lineage: Kundalini Yoga, as taught by Imagine Yoga Academy · Evidence tier C · Weakest provenance in the app — no KRI manual source found.',
+ satkriya:'Lineage: Kundalini Yoga (3HO/KRI) · Evidence tier B · Source: 3HO / KRI Sadhana Guidelines.',
+ oneminute:'Lineage: Kundalini Yoga (3HO) · Evidence tier B · Source: 3HO One-Minute Breath guide.',
+ breathoffire:'Lineage: Kundalini Yoga (3HO) · Evidence tier B · Source: 3HO Breath of Fire guidance.',
+ hongsau:'Lineage: Babaji–Yogananda (SRF/Ananda public teaching) · Evidence tier B · The optional forefinger aid is taught in Learn; the session voice does not cue it, so hands stay still.',
+ longdeep:'Lineage: Kundalini Yoga (3HO/KRI) · Evidence tier B · Source: 3HO/KRI yogic-breathing guidance.',
+ comeback:'Lineage: Kundalini Yoga, as taught by Imagine Yoga Academy · Evidence tier C · No KRI/3HO original found; credited to the academy by name.',
+ kirtankriya:'Lineage: Kundalini Yoga (KRI) · Evidence tier B · Source: Library of Teachings; The Aquarian Teacher.',
+ egoeradicator:'Lineage: Kundalini Yoga (KRI) · Evidence tier B · Source: The Aquarian Teacher p.337; Sadhana Guidelines.',
+ layayoga:'Lineage: Kundalini Yoga (KRI) · Evidence tier B · Source: KRI-licensed teaching sheet (© 2008).',
+ 'chakra-anusandhana':'Lineage: Satyananda / Bihar School · Evidence tier B · Source: Kundalini Tantra ch.13–14.',
+ trataka:'Lineage: Classical Hatha · Evidence tier A · Source: Hatha Yoga Pradipika 2.31; Gheranda Samhita 1.53.',
+ shambhavi:'Lineage: Satyananda / Bihar School (classical Shambhavi: HYP 4.36 states the no-blink rule; this practice softens it — blink whenever you need) · Evidence tier B.',
+ 'sushumna-darshan':'Lineage: Satyananda / Bihar School · Evidence tier B · Source: Kundalini Tantra ch.13–14.',
+ 'prana-ahuti':'Lineage: Satyananda / Bihar School · Evidence tier B · Source: Kundalini Tantra ch.13–14.',
+ 'swaroopa-darshan':'Lineage: Satyananda / Bihar School · Evidence tier B · Source: Kundalini Tantra ch.13–14.',
+ 'golden-egg':'Lineage: Satyananda / Bihar School · Evidence tier B · Source: Kundalini Tantra ch.13–14.',
+ utthan:'Lineage: Satyananda / Bihar School · Evidence tier B · Source: Kundalini Tantra ch.13–14.',
+ 'om-japa':'Lineage: Lahiri tradition, as described by Ennio Nimis · Evidence tier D · Source: Nimis, Kriya Yoga: Synthesis of a Personal Experience (freely published).',
+ 'vipareeta-karani':'Lineage: Satyananda / Bihar School · Classical Hatha · Evidence tier A+B · Source: Kundalini Tantra; HYP 3.79–81.',
+ sitkari:'Lineage: Kundalini Yoga (3HO/KRI) · Evidence tier B · Source: 3HO Pranayam guide; Praana, Praanee, Praanayam (KRI, 2006).',
+ 'meditation-basics':'Lineage: Babaji–Yogananda (SRF public teaching) · Evidence tier B · Source: SRF public beginner instruction.',
+};
 
 const INFO = [
  { id:'aum', name:'Aum Technique', section:'yogananda', icon:'lotus', art:'detail',
@@ -694,18 +728,46 @@ function intentionCategoryNote(){
   const p = getProfile();
   if(!p || !p.intention) return '';
   return {
-    calm:'Stillness and the cooling breaths come first, for a calm mind.',
+    calm:'Stillness and the cooling-sensation breaths come first, for a calm mind.',
     deeper:'Hong-Sau and the deepening practices come first, for deeper meditation.',
     learn:'Foundations come first — the path, step by step.',
     daily:'Short daily sits come first, for a steady discipline.'
   }[p.intention] || '';
 }
 
+/* ---------------- v0.8.0 artwork mapping ----------------
+   Detail/posture art for every technique; SESSION_POSE is the subset with a
+   dedicated pose photograph shown in-session — every other technique uses
+   the inhale/exhale breathing-figure crossfade. Bhramari / Nadi Shodhana
+   poses are embedded (ART.poseBhramari / ART.poseNadiShodhana) but have no
+   web technique yet, so nothing maps to them. */
+const TECH_ART = {
+  satkriya:'poseSatKriya', antarnaad:'poseAntarNaad', kirtankriya:'poseKirtan',
+  egoeradicator:'poseEnergization', 'meditation-basics':'poseEnergization',
+  'vipareeta-karani':'poseVipareeta', sitali:'poseSitali', sitkari:'poseSitkari',
+  shambhavi:'poseShambhavi', trataka:'poseTrataka', hongsau:'posePalmsUp',
+  segmented:'posePalmsUp', eightstroke:'posePalmsUp', oneminute:'posePalmsUp',
+  breathoffire:'posePalmsUp', longdeep:'posePalmsUp', comeback:'posePalmsUp',
+  layayoga:'posePalmsUp', 'swaroopa-darshan':'posePalmsUp', 'prana-ahuti':'posePalmsUp',
+  'chakra-anusandhana':'spine', 'sushumna-darshan':'spine', utthan:'spine',
+  'om-japa':'spine', 'golden-egg':'closeup'
+};
+const SESSION_POSE = {
+  satkriya:'poseSatKriya', antarnaad:'poseAntarNaad', kirtankriya:'poseKirtan',
+  egoeradicator:'poseEnergization', 'meditation-basics':'poseEnergization',
+  'vipareeta-karani':'poseVipareeta', sitali:'poseSitali', sitkari:'poseSitkari',
+  shambhavi:'poseShambhavi', trataka:'poseTrataka'
+};
+const INFO_ART = { aum:'poseBhramari', kriyapranayama:'spine', mahamudra:'posePalmsUp',
+  navikriya:'poseEnergization', jyotimudra:'poseShambhavi' };
+function techArtSrc(t){ return (t && ART[TECH_ART[t.id]]) || (t && ART[t.art]) || ART.neutral; }
+
 /* ---------------- Home ---------------- */
 function renderHome(){
-  const hi=$('#hero-img'); if(hi) hi.src = ART.hero;
+  const hi=$('#hero-img'); if(hi) hi.src = ART.inhale || ART.neutral;
+  const he=$('#hero-img-exhale'); if(he) he.src = ART.exhale || ART.neutral;
   $('#emblem-img').src = ART.emblem;
-  $('#complete-emblem').src = ART.emblem;
+  $('#complete-emblem').src = ART.closeup || ART.emblem;
   $('#moon-banner-img').src = ART.banner;
   const host = $('#home-lists'); host.innerHTML='';
   paintProfileChip();
@@ -870,6 +932,7 @@ async function renderWeeklyInto(host){
 
 /* ---------- Learn hub (Ask KB, Sacred Calendar, Posture, Talks) ---------- */
 function renderLearnHub(){
+  const ls = $('#learn-scene'); if(ls && ART.sceneLearn) ls.src = ART.sceneLearn;
   const host = $('#learn-hub'); if(!host) return;
   host.innerHTML='';
   const kb = KB();
@@ -946,14 +1009,14 @@ function openDetail(id){
   $('#detail-name').textContent = t.name;
   $('#detail-title').textContent = t.name;
   $('#detail-eyebrow').textContent = ({kundalini:'KUNDALINI KRIYAS',yogananda:'THE YOGANANDA PATH',satyananda:'BIHAR SCHOOL KRIYAS',classical:'CLASSICAL BREATHS'})[t.section] || 'KRIYA BREATHING';
-  const img = $('#detail-img'); img.src = ART[t.art] || ART.neutral; img.style.objectPosition = t.heroPos || 'center 20%';
+  const img = $('#detail-img'); img.src = techArtSrc(t); img.style.objectPosition = t.heroPos || 'center 20%';
   $('#detail-chips').innerHTML =
     `<span class="chip">${t.difficulty}</span><span class="chip">${t.meta}</span><span class="chip plain">${esc(techCategoryLabel(t))}</span><span class="chip plain">${({kundalini:'Kundalini Kriyas',yogananda:'The Yogananda Path',satyananda:'Bihar School',classical:'Classical',lahiri:'Lahiri Tradition'})[t.section]||''}</span>`;
   // Access copy sits AFTER the caution box in the DOM (safety first, always).
   $('#detail-access').textContent = isPremiumTech(t)
     ? 'Free right now — Premium is not on sale yet, so this practice is open to everyone, with nothing to pay.'
     : 'Free — this is one of the core free practices, and everything here is free right now.';
-  $('#detail-purpose').textContent = t.purpose;
+  $('#detail-purpose').textContent = t.purpose + (TECH_SOURCE[t.id] ? ' ' + TECH_SOURCE[t.id] : '');
   $('#detail-pattern').textContent = t.pattern;
   $('#detail-caution').innerHTML = '<strong>Take care —</strong> ' + t.caution;
   $('#detail-posture').innerHTML = postureHTML(t.id);
@@ -1033,7 +1096,7 @@ const POSTURE = {
   longdeep:'Place one hand on the belly and one on the chest at first, so you can feel the wave: belly, ribs, chest. Then rest the hands in the lap and let the wave continue on its own.',
   comeback:'Hands resting at the heart, palms together or one over the other. Sit tall and let the heart be the anchor of attention for the whole practice.',
   kirtankriya:'Easy Pose, straight spine, light neck lock. Wrists rest on the knees, arms straight, hands in Gyan Mudra to begin. Eyes closed, attention at the brow point. Touch each fingertip with firm, gentle pressure.',
-  egoeradicator:'Sit tall. Raise the arms to 60 degrees, fingertips curled into the pads at the base of the fingers, thumbs pointing toward each other. Lower the arms and rest whenever the shoulders tire.',
+  egoeradicator:'Sit tall. Raise the arms to 60 degrees, fingertips curled into the pads at the base of the fingers, thumbs extended up toward the sky (the current KRI form). Lower the arms and rest whenever the shoulders tire.',
   layayoga:'Sit tall with the hands in the lap. Let the chant be soft enough that the breath leads and the voice follows.',
   'chakra-anusandhana':'Sit in a meditative posture, eyes open or softly closed, body relaxed. Awareness keeps moving from centre to centre — concentration is not forced.',
   trataka:'Sit at a comfortable distance from the point of light, spine tall, eyes level with the point. Blink whenever you need to — comfort over duration.',
@@ -1079,7 +1142,7 @@ $('#detail-start').addEventListener('click',()=>{
 function openInfo(id){
   const t = INFO.find(x=>x.id===id);
   $('#info-name').textContent = t.name;
-  $('#info-art').innerHTML = `<img src="${ART[t.art]||ART.detail}" alt="">`;
+  $('#info-art').innerHTML = `<img src="${ART[INFO_ART[t.id]]||ART[t.art]||ART.detail}" alt="">`;
   $('#info-what').textContent = t.what;
   $('#info-why').textContent = t.why;
   $('#info-learn').textContent = t.learn;
@@ -1204,11 +1267,35 @@ function mountRig(){
   if(rigReady || !window.Rig) return;
   Rig.mount($('#rig-host')); rigReady = true;
 }
+let bfHost=null, bfIn=null, bfPose=null;
+function paintBreathFigure(){
+  // Driven by the one breath clock: SE.level is eased toward each phase's
+  // target every frame, so inhale fades in as the breath fills, exhale
+  // returns as it empties, and holds/pauses freeze (level does not move).
+  const l = Math.max(0, Math.min(1, SE.level || 0));
+  if(bfIn) bfIn.style.opacity = l.toFixed(3);
+  if(bfPose && !bfPose.classList.contains('hidden')) bfPose.style.opacity = (0.94 + l*0.06).toFixed(3);
+  if(bfHost) bfHost.style.transform = REDUCED ? '' : 'scale(' + (1 + l*0.035).toFixed(4) + ')';
+}
 function setFigureArt(tech){
-  mountRig(); if(!rigReady) return;
-  Rig.reset();
-  Rig.setPose(tech.id==='satkriya' ? 'rock' : 'lotus');
-  FX.anchors = Rig.anchors();
+  mountRig();
+  if(rigReady){
+    Rig.reset();
+    Rig.setPose(tech.id==='satkriya' ? 'rock' : 'lotus');
+    FX.anchors = Rig.anchors();
+  }
+  bfHost = $('#breath-figure'); bfIn = $('#bf-inhale'); bfPose = $('#bf-pose');
+  const ex = $('#bf-exhale');
+  const poseKey = SESSION_POSE[tech.id];
+  if(poseKey && ART[poseKey]){
+    bfPose.src = ART[poseKey]; bfPose.classList.remove('hidden');
+    if(ex) ex.classList.add('hidden'); if(bfIn) bfIn.classList.add('hidden');
+  } else {
+    bfPose.classList.add('hidden');
+    if(ex){ ex.src = ART.exhale || ART.neutral; ex.classList.remove('hidden'); }
+    if(bfIn){ bfIn.src = ART.inhale || ART.neutral; bfIn.classList.remove('hidden'); }
+  }
+  SE.level = 0; paintBreathFigure();
 }
 
 /* ---------------- The air itself (v0.3.0) ----------------
@@ -1317,6 +1404,7 @@ function resetAura(){
   if(rigReady){ Rig.reset(); }
   FX.clear(); FX.setTint('gold');
   SE.level = 0; SE.target = 0; SE.dLevel = 0; SE.auraBoost = 0; SE.natural = false;
+  paintBreathFigure();
 }
 
 /* ---------------- Immersive chrome (U5) ---------------- */
@@ -1363,7 +1451,7 @@ function startSession(tech, opts){
   if(navigator.wakeLock){ navigator.wakeLock.request('screen').then(w=>SE.wakeLock=w).catch(()=>{}); }
   // Presence ritual: darshan before the plan clock starts (skipped for later routine segments)
   if(opts && opts._skipDarshan){ beginSessionClock(); return; }
-  $('#darshan-emblem').src = ART.emblem;
+  $('#darshan-emblem').src = ART.closeup || ART.emblem;
   $('#darshan-overlay').classList.remove('hidden');
   bell(396, 1.4, 0.05);
   Voice.say('Babaji, be with me in this practice. Let this sitting be an offering.');
@@ -1402,6 +1490,7 @@ function beginSessionClock(){
       SE.level += (SE.target - SE.level) * Math.min(1, dt*lambda);
       if(Math.abs(SE.target - SE.level) < 0.0015) SE.level = SE.target;
       SE.dLevel = dt > 0 ? (SE.level - prev)/dt : 0;
+      paintBreathFigure();
       if(rigReady){
         Rig.setFill(SE.level);
         Rig.setBreath(SE.level, Math.max(-1, Math.min(1, SE.dLevel*2.2)));
@@ -2292,7 +2381,7 @@ function openSilence(theme){
   SIL.segmentMode = false; SIL.together = false;
   SIL.theme = theme || null;
   SIL.presetMin = theme ? theme.minutes : null;
-  $('#silence-emblem').src = ART.emblem;
+  $('#silence-emblem').src = ART.hero || ART.emblem;
   const themeBox = $('#silence-theme-box');
   if(theme){
     $('#silence-theme-name').textContent = 'Silent sit · ' + theme.name;
@@ -2323,7 +2412,7 @@ function startSilence(mins, segmentMode, opts){
   SIL.durSec = SIL.together && SIL.endAtMs ? Math.max(1, Math.round((SIL.endAtMs - Date.now())/1000)) : mins*60;
   SIL.paused=false; SIL.autoPaused=false; SIL.pausedTotal=0;
   SIL.t0 = performance.now();
-  $('#silence-stage-img').src = ART.emblem;
+  $('#silence-stage-img').src = ART.hero || ART.emblem;
   $('#silence-stage-img').classList.add('breathing'); // Babaji breathes with you (11 s natural cycle)
   $('#silence-stage-img').classList.remove('paused');
   $('#silence-setup').classList.add('hidden');
@@ -2562,6 +2651,7 @@ function startRoutineSegment(){
 
 /* ================= Diary ================= */
 function renderDiary(){
+  const ds = $('#diary-scene'); if(ds && ART.sceneDiary) ds.src = ART.sceneDiary;
   renderWeeklySummary();
   const host = $('#diary-list'); if(!host) return;
   const entries = store.get('diary', []);
@@ -3063,7 +3153,7 @@ function openPosture(id){
   $('#posture-topbar').textContent = t.name;
   const host = $('#posture-body');
   const steps = postureSteps(t);
-  host.innerHTML = `<div class="posture-hero"><img src="${ART[t.art] || ART.neutral}" alt=""></div>
+  host.innerHTML = `<div class="posture-hero"><img src="${techArtSrc(t)}" alt=""></div>
     <div class="eyebrow">POSTURE &amp; PREPARATION</div>
     <h2 class="lesson-title">${esc(t.name)}</h2>
     <p style="color:var(--brown-soft);font-size:13.5px;margin-bottom:6px">${esc(t.tag)} · ${esc(t.difficulty)} · ${esc(techLibraryMeta(t))}</p>
@@ -3158,8 +3248,8 @@ function renderTogetherSchedule(){
   }
 }
 function renderTogether(){
-  $('#together-emblem').src = ART.emblem;
-  $('#gathering-emblem').src = ART.emblem;
+  const te = $('#together-emblem'); te.src = ART.sceneSitTogether || ART.emblem; te.classList.add('scene-wide'); te.alt = 'Babaji sitting together with devotees';
+  $('#gathering-emblem').src = ART.closeup || ART.emblem;
   const note = $('#together-room-note');
   if(SIT_ROOM_URL){
     note.textContent = 'Our live room opens 5 minutes before each sit, and stays open until the closing bell.';
@@ -3685,7 +3775,7 @@ function openWelcomeFlow(opts){
   WF.ageBand = existing ? existing.ageBand : null;
   WF.intention = existing ? (existing.intention || null) : legacyIntentionFromGoal(legacy && legacy.goal);
   WF.googleSub = (existing && existing.googleSub) || (acct && acct.sub) || null;
-  $('#onboard-emblem').src = ART.emblem;
+  const oe = $('#onboard-emblem'); oe.src = ART.cave || ART.emblem; oe.classList.add('scene-wide'); oe.alt = 'Babaji in the Himalayan cave';
   renderWelcome();
   $('#onboard-overlay').classList.remove('hidden');
   funnel(WF.migration ? 'welcome_migration_started' : 'welcome_started');
@@ -3798,7 +3888,7 @@ function renderWelcome(){
     const fn = firstNameOf(WF.name);
     const line = WF.ageBand==='under18'
       ? 'Your free practice is ready — no account, nothing to pay. Breathe gently, and stop any practice if you feel dizzy or unwell.'
-      : ({calm:'Stillness and the cooling breaths will come first in Breathe.',
+      : ({calm:'Stillness and the cooling-sensation breaths will come first in Breathe.',
           deeper:'Hong-Sau and the deepening practices will come first in Breathe.',
           learn:'Foundations will come first in Breathe, and the Learn path is ready when you are.',
           daily:'Short daily sits will come first in Breathe — one sitting is enough.'}[WF.intention]
