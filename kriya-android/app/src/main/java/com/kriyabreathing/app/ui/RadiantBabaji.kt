@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kriyabreathing.app.R
+import com.kriyabreathing.app.data.Artwork
+import com.kriyabreathing.app.session.BreathMotion
 import com.kriyabreathing.app.session.BreathMotionState
 import com.kriyabreathing.app.session.RadianceLogic
 import kotlin.math.PI
@@ -198,11 +200,11 @@ fun RadiantBabajiFigure(
             }
         }
 
-        // The figure: pristine, circle-cropped, gently breathing.
-        Image(
-            painter = painterResource(R.drawable.art_kriyaba_golden),
-            contentDescription = null,
-            modifier = Modifier
+        // The figure: v0.8.0 inhale/exhale pair crossfading with
+        // fullness inside the radiance, circle-cropped. Reduced
+        // motion rests on the hero still.
+        Box(
+            Modifier
                 .fillMaxSize(0.76f)
                 .graphicsLayer {
                     scaleX = params.figureScale
@@ -214,9 +216,31 @@ fun RadiantBabajiFigure(
                     width = 1.5.dp,
                     color = goldRay.copy(alpha = 0.35f + 0.35f * params.haloAlpha),
                     shape = CircleShape
-                ),
-            contentScale = ContentScale.Crop,
-            alignment = BiasAlignment(0f, -0.35f)
-        )
+                )
+        ) {
+            if (reducedMotion) {
+                Image(
+                    painter = painterResource(Artwork.BABAJI_HERO.artRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Image(
+                    painter = painterResource(Artwork.BABAJI_EXHALE.artRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Image(
+                    painter = painterResource(Artwork.BABAJI_INHALE.artRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        alpha = BreathMotion.crossfadeAlpha(breath.fullness)
+                    },
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
     }
 }

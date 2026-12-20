@@ -68,7 +68,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kriyabreathing.app.data.Artwork
 import com.kriyabreathing.app.data.Instrument
 import com.kriyabreathing.app.data.Technique
 import com.kriyabreathing.app.data.anchorsFor
@@ -293,33 +292,21 @@ fun SessionScreen(
                 }
             }
 
-            val figureWidth = if (technique.artwork == Artwork.FRONT) 0.92f else 0.56f
+            // v0.8.0: the figure comes from the TechniqueVisuals
+            // map — inhale/exhale crossfade for slow/staircase/pump
+            // breaths, the pose render for pose techniques, glow
+            // and motes kept. Square renders take the wide box;
+            // any tall art keeps the narrow one.
+            val visual = com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(technique)
+            val figureWidth = if (visual.artwork.aspect >= 0.9f) 0.92f else 0.56f
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.fillMaxWidth(figureWidth).graphicsLayer {
                         scaleX = darshanScale; scaleY = darshanScale
                     }
                 ) {
-                    // v0.7.1: Manu's golden Babaji with radiance
-                    // emanating outward is the session figure for
-                    // front-facing techniques (incl. Hong-Sau and
-                    // Sit in Silence); pose-specific art stays for
-                    // Sat Kriya / Antar Naad, whose overlays are
-                    // registered to those poses.
-                    if (technique.artwork == Artwork.FRONT) {
-                        RadiantBabajiFigure(
-                            breath = com.kriyabreathing.app.session.BreathMotionState(
-                                fullness = state.breathFullness,
-                                airflow = state.breathAirflow,
-                                amplitude = state.breathAmplitude,
-                                kind = state.breathKind
-                            ),
-                            running = state.running && !state.paused,
-                            modifier = Modifier.fillMaxWidth(),
-                            onDark = dark
-                        )
-                    } else BreathingFigure(
-                        artwork = technique.artwork,
+                    SessionFigure(
+                        visual = visual,
                         breath = com.kriyabreathing.app.session.BreathMotionState(
                             fullness = state.breathFullness,
                             airflow = state.breathAirflow,
@@ -333,10 +320,10 @@ fun SessionScreen(
                         onDark = dark
                     )
                     if (technique.instrument == Instrument.PULSE_COUNTER && state.pulseActive) {
-                        NavelRipples(anchorsFor(technique.artwork), state.breathPulse, Modifier.matchParentSize(), dark)
+                        NavelRipples(anchorsFor(visual.artwork), state.breathPulse, Modifier.matchParentSize(), dark)
                     }
                     if (technique.instrument == Instrument.MANTRA_HANDS) {
-                        MantraHands(state, anchorsFor(technique.artwork), Modifier.matchParentSize(), dark)
+                        MantraHands(state, anchorsFor(visual.artwork), Modifier.matchParentSize(), dark)
                     }
                 }
                 if (!darshanDone) {
@@ -745,7 +732,7 @@ fun CautionScreen(
         Text("Before you begin", fontFamily = KriyaFonts.Display, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown)
         Spacer(Modifier.height(10.dp))
         Image(
-            painter = painterResource(technique.artwork.artRes),
+            painter = painterResource(com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(technique).artwork.artRes),
             contentDescription = technique.name,
             modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(Tokens.RadiusCard)),
             contentScale = ContentScale.Crop

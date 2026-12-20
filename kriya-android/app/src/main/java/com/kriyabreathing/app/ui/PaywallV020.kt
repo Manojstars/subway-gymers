@@ -162,7 +162,7 @@ fun PaywallV020Screen(
         )
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Image(
-                painter = painterResource(R.drawable.art_peak),
+                painter = painterResource(R.drawable.art_babaji_hero),
                 contentDescription = "Kriyaba, seated in meditation at the peak of the breath",
                 modifier = Modifier
                     .size(width = 190.dp, height = 190.dp)
@@ -349,9 +349,9 @@ private fun BenefitArtStrip() {
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         listOf(
-            R.drawable.art_front to "Every kriya, guided",
-            R.drawable.art_satkriya to "Sat Kriya & levels",
-            R.drawable.art_antarnaad to "Antar Naad journeys"
+            R.drawable.art_babaji_hero to "Every kriya, guided",
+            R.drawable.art_pose_satkriya to "Sat Kriya & levels",
+            R.drawable.art_pose_antarnaad to "Antar Naad journeys"
         ).forEach { (res, label) ->
             Column(
                 Modifier.weight(1f),

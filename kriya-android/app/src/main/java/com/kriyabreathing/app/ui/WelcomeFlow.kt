@@ -104,8 +104,13 @@ fun WelcomeFlowScreen(
             .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(28.dp))
-        Medallion(sizeDp = 184, breathing = true)
+        Spacer(Modifier.height(20.dp))
+        // v0.8.0: Babaji in the Himalayan cave opens the welcome.
+        SceneHeaderImage(
+            artRes = R.drawable.art_babaji_cave,
+            contentDescription = "Babaji meditating in a Himalayan cave",
+            heightDp = 215
+        )
         Spacer(Modifier.height(14.dp))
         // Progress: 4 questions + welcome
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
