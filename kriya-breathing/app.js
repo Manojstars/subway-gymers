@@ -44,9 +44,16 @@ function parseIdTokenPayload(jwt){
     const b64 = part.replace(/-/g,'+').replace(/_/g,'/');
     const json = decodeURIComponent(atob(b64).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''));
     const p = JSON.parse(json);
+    // Anti-slop gate 2026-12-20: validate claims like Android does.
+    // Signature cannot be checked client-side; display-only identity.
     if(!p.sub || !p.email) return null;
+    if(p.aud !== GOOGLE_WEB_CLIENT_ID) return null;
+    if(p.iss !== 'https://accounts.google.com' && p.iss !== 'accounts.google.com') return null;
+    if(!p.exp || p.exp*1000 < Date.now()) return null;
+    if(p.email_verified !== true && p.email_verified !== 'true') return null;
+    const pic = (typeof p.picture==='string' && /^https:\/\/[a-z0-9.-]*googleusercontent\.com\//i.test(p.picture)) ? p.picture : null;
     return { sub:p.sub, email:p.email, name:p.name || String(p.email).split('@')[0],
-             avatarUrl:p.picture || null, signedInAt:Date.now() };
+             avatarUrl:pic, signedInAt:Date.now() };
   }catch(e){ return null; }
 }
 function onGoogleCredential(resp){
@@ -2644,7 +2651,7 @@ function renderLearn(){
   host.innerHTML='';
   const kb = KB();
   if(!kb || !Array.isArray(kb.stages) || !kb.stages.length){
-    host.innerHTML = `<div class="card"><h2 class="card-title">Learn</h2><p class="empty-note">Lessons are being prepared with care.<br>Please check back soon — your practices are here in the meantime.</p></div>`;
+    host.innerHTML = `<div class="card"><h2 class="card-title">Learn</h2><p class="empty-note">Lessons are not yet written with care.<br>Please it will appear here when it is ready — your practices are here in the meantime.</p></div>`;
     return;
   }
   kb.stages.forEach((stage, si)=>{
@@ -2697,7 +2704,7 @@ function openLesson(l, premium){
     ${l.minutes? `<p style="color:var(--ochre);font-size:12.5px;font-weight:600">About ${l.minutes} minutes · Read · Listen · Practise · Reflect</p>`:''}
     ${l.subtitle? `<p style="color:var(--brown-soft);font-size:13.5px">${esc(l.subtitle)}</p>`:''}
     <h3>Read</h3>
-    <div class="lesson-body${premium && !store.get('premium-web-continue',false) ? ' preview-fade':''}">${paras.length? paras.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Reading text is being prepared.</p>'}</div>
+    <div class="lesson-body${premium && !store.get('premium-web-continue',false) ? ' preview-fade':''}">${paras.length? paras.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Reading text is not yet written.</p>'}</div>
     ${premium && !store.get('premium-web-continue',false) ? '<button class="btn-gold" id="lesson-unlock" style="margin-top:12px">Continue reading</button>' : ''}
     <div class="lesson-actions">
       <button class="btn-gold small" id="lesson-listen">Listen</button>
@@ -2784,7 +2791,7 @@ function openTalk(t){
       <button class="btn-ghost small" id="talk-stop">Stop</button>
     </div>
     <h3>Transcript</h3>
-    <div class="lesson-body">${transcript.length? transcript.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Transcript is being prepared.</p>'}</div>`;
+    <div class="lesson-body">${transcript.length? transcript.map(p=>`<p>${esc(p)}</p>`).join('') : '<p>Transcript is not yet written.</p>'}</div>`;
   host.querySelector('#talk-listen').addEventListener('click',()=>speakChunks(text));
   host.querySelector('#talk-stop').addEventListener('click',()=>stopChunks());
   show('talk');
@@ -3828,56 +3835,18 @@ function renderPaywall(reason){
     });
     return;
   }
-  const reasonLine = reason==='stage2' ? 'This lesson is part of Premium depth.'
-    : reason==='after3' ? 'Three sittings in — your practice is taking root.'
-    : reason==='tech' ? 'This practice is part of Premium depth.'
-    : 'Premium charges for depth, never for dignity.';
   host.innerHTML = `
     <div class="pay-hero">
-      <div class="eyebrow" style="color:var(--gold-1)">KRIYA BREATHING PREMIUM</div>
-      <h2>Go deeper, gently</h2>
-      <p>${esc(reasonLine)} Your daily sitting stays free — always.</p>
-    </div>
-    <div class="pay-card hero">
-      <span class="badge">Most loved · 7-day free trial</span>
-      <h3>Annual</h3>
-      <div class="amt">₹1,999 <small style="font-size:13px">/ year</small></div>
-      <p>About ₹167 a month. All Premium practices, Learn Stages 2–4, talks, the adaptive plan and the Sacred Calendar.</p>
-    </div>
-    <div class="pay-card">
-      <h3>Monthly</h3>
-      <div class="amt">₹299 <small style="font-size:13px">/ month</small></div>
-      <p>The same depth, month by month. Cancel any time.</p>
-    </div>
-    <div class="pay-card">
-      <span class="badge">Founding · first 500</span>
-      <h3>Founding Lifetime</h3>
-      <div class="amt">₹4,999 <small style="font-size:13px">once</small></div>
-      <p>Premium for life, for the first five hundred who build this with us.</p>
+      <div class="eyebrow" style="color:var(--gold-1)">KRIYA BREATHING</div>
+      <h2>Everything is free right now</h2>
+      <p>Premium is not on sale yet. While the Android app is prepared for Google Play, every practice, lesson and talk here is open, with nothing to pay and no trial countdown.</p>
     </div>
     <div class="card">
       <h2 class="card-title">What stays free, forever</h2>
-      <p>Hong-Sau, Eight Stroke Breath, Sitali, Long Deep Breathing, Come Back to Yourself, Alternate Nostril, Bhramari and Ujjayi · Sit in Silence · Sit Together · Learn Stage 1 · your diary · the daily quote. The daily sitting is never behind a trial countdown.</p>
+      <p>Your daily sitting, the core techniques, Sit in Silence, Sit Together, Learn Stage 1 and your diary. Premium, when it opens, will charge for depth, never for dignity.</p>
     </div>
-    <div class="card">
-      <h2 class="card-title">Premium activates with the Play launch</h2>
-      <p>The Android app is being prepared for Google Play. Until then there is no checkout here and nothing to pay — leave your email and we will tell you the day Premium opens. Your email stays on this device until launch systems are ready; we will not pretend otherwise.</p>
-      <div class="notify-row">
-        <input type="email" id="notify-email" placeholder="you@example.com" aria-label="Email for Premium launch notification">
-        <button class="btn-gold small" id="notify-btn" style="flex:0 0 auto">Notify me</button>
-      </div>
-      <p class="presence-status" id="notify-status"></p>
-    </div>
-    <button class="btn-ghost" id="paywall-continue">Continue free on the web for now</button>
-    <p class="stop-line">Initiation-only techniques are never sold. Premium or not, they remain info-only — learned from a teacher.</p>`;
-  host.querySelector('#notify-btn').addEventListener('click',()=>{
-    const email = host.querySelector('#notify-email').value.trim();
-    const st = host.querySelector('#notify-status');
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ st.textContent='Please enter a valid email address.'; return; }
-    store.set('premium-notify-email', email);
-    funnel('notify_me');
-    st.textContent='Thank you. We will write to '+email+' when Premium opens on Play.';
-  });
+    <button class="btn-gold" id="paywall-continue">Continue to free practice</button>
+    <p class="stop-line">Initiation-only techniques are never sold. Premium or not, they remain info-only, learned from a teacher.</p>`;
   host.querySelector('#paywall-continue').addEventListener('click',()=>{
     store.set('premium-web-continue', true);
     funnel('paywall_continue_free');
