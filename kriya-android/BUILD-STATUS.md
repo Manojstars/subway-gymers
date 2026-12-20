@@ -1,3 +1,34 @@
+# Build status — current: v0.7.5 (versionCode 15), 20 Dec 2026
+
+**v0.7.5 — authenticity ledger + deep-research fixes (Manu: "fix it").**
+Copy corrected: Shambhavi blink rule (HYP 4.36 states it; softening named),
+Sitali/Sitkari "cooling sensation" (not temperature), Antar Naad lotus
+journey = full-moon form / everyday still, Om Japa "as described by Nimis",
+Breath of Fire never "oxygenates the brain" + full contraindications,
+fast breathing never sold as calming (Android + web + KB + Learn).
+Provenance: 9 unlinked techniques linked to KB excerpts with citations;
+Sit in Silence labelled unstructured (tier E), Long Deep cited to 3HO/KRI;
+every technique now carries lineage + evidenceTier (A–E) in
+techniques.json + TechniqueProvenance, shown on the detail screen.
+Retention gated: One-Minute Breath + Eight Stroke (book named:
+Praana, Praanee, Praanayam, KRI 2006) join the caution gate.
+Satyananda series shows Kundalini Tantra's "not a practice book / not
+for self-teaching" line; Come Back + Antar Naad credited "as taught by
+Imagine Yoga Academy"; Segmented cites the KRI manual, advanced ratios
+still withheld. Ego Eradicator gets its own ultra-realistic 60°-V
+thumbs-up artwork (Artwork.EGOERADICATOR + mask + anchors; b64 +
+checksums refreshed, decode verified). New Babaji logo installed:
+launcher densities + adaptive foreground, store icon-512, feature
+graphic, web favicon/PWA icons. Positioning honesty line on Breathe
+home + web manifest: publicly taught practices from several lineages,
+not a Kriya Yoga curriculum. LICENSING-NOTES.md flags KRI/Satyananda
+trademark + permission checks before charging (Premium stays hidden).
+Hong-Sau finger marker: taught in Learn, not voice-cued — figure hands
+stay still (documented in pattern copy). Web mirrored + SW v16.
+196/196 unit tests pass (6 new AuthenticityLedgerTest; JUnitCore),
+lintRelease 0 errors, assembleRelease green, signed same key
+(cert a1214b61…), APK your_files/kriya-breathing/KriyaBreathing-v0.7.5.apk.
+
 # Build status — current: v0.7.3 (versionCode 13), 20 Dec 2026
 
 **v0.7.3 — anti-slop + security pass gate (Manu's order 2026-12-20).**
@@ -778,3 +809,38 @@ cert a1214b61… same key). Phone test owed: language-chip recreate,
 header width narrow phone, hint placement, Breathe-first chain.
 Deferred: full Hindi UI localization of ~91 hardcoded strings; web
 Talk-with-Kriyaba parity (L); stale web harness refresh.
+
+## v0.8.0 (2026-12-21) — visual upgrade (Manu approved 2026-12-21 00:04 IST)
+Ultra-realistic 3D Babaji master set implemented Android + web.
+- 21 new renders processed to 1200x1200 WebP q80 (1,860,542 B total):
+  hero, inhale/exhale crossfade pair, closeup, cave, spine, 12 poses
+  (Sat Kriya, Antar Naad, Kirtan, Nadi, Bhramari, Sitali, Sitkari,
+  Shambhavi, Trataka, Vipareeta, palms-up, Energization), 3 scenes
+  (Sit Together, diary, Learn). b64 + checksums 524->545, decode verified.
+- Session figure: phase-driven inhale<->exhale crossfade (alpha=eased
+  BreathMotion fullness, scale 1.0->1.02, glow follows fullness, holds
+  freeze exactly with glow pulse); pose techniques show pose render with
+  gentle scale/glow; reduced-motion = still image. TechniqueVisual map:
+  every guided technique mapped F1 slow/F2 stillness/F3 staircase/F4 pump;
+  restricted info entries = still cave emblem only, never animated.
+  BreathMotion: F3 stepped easing (plateau), F2 micro swing, holds exact
+  freeze; BoF equal in/out (default 1/s beginner, classic 2/s selectable),
+  Sat Kriya 0.8/s. Bhramari/Nadi poses registered unmapped (no such
+  technique in app) rather than inventing sessions.
+- Screens: welcome=cave, Breathe home=idle breathing figure, detail=pose,
+  Learn/talks=learn scene, Sit Together=circle scene, diary=lake scene,
+  Talk with Kriyaba=closeup, paywall hero=hero (Premium still hidden).
+- Web mirror: assets-data-2.js (21 embedded), session crossfade figure,
+  scene banners, SW kriya-breathing-v17; node --check clean, jsdom verify
+  pass, stale harness 23/7 unchanged.
+Verification: 204/204 unit tests (8 new VisualUpgradeTest; gradle test
+executor needs -Djava.net.preferIPv4Stack=true in sandbox), lintRelease
+0 errors, assembleRelease green (clean build). Signed APK v0.8.0
+(versionCode 16, 88,322,402 bytes, +1,864,877 vs v0.7.5, SHA-256
+912791aba4fb8526dfc40ffc58e1ec2da295f30e7dac36465923cdb46672cfe4,
+cert a1214b61… same key).
+Push lists: Android push-list-v080-a*.txt (includes v0.7.5 files — that
+push was interrupted/unconfirmed, union included), web
+push-list-v080-01/02.txt. Not pushed (parent handles).
+Owed: phone visual test (figure framing/anchors are centred estimates,
+Antar Naad/Nadi/Shambhavi renders accepted as-is), backend deploy SSH flip.
