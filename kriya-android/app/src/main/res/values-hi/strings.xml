@@ -143,6 +143,12 @@
     <string name="kriya_talk_reflection_saved">आपकी डायरी में सहेजा गया</string>
     <string name="kriya_talk_sit_with_this">इसके साथ बैठिए</string>
     <string name="kriya_talk_all_talks">पहली वार्ता</string>
+    <string name="kriya_talk_transcript">पाठ</string>
+    <string name="kriya_talk_hide_transcript">पाठ छिपाएँ</string>
+    <string name="kriya_talk_speed">गति</string>
+    <string name="kriya_talk_back_10">10 सेकंड पीछे</string>
+    <string name="kriya_talk_forward_10">10 सेकंड आगे</string>
+    <string name="kriya_talk_seek">वार्ता में आगे-पीछे करें</string>
     <string name="kriya_talk_stage_breathing">क्रियाबा, स्वर्णिम गुरु, शांत श्वास लेते हुए</string>
     <string name="kriya_talk_stage_speaking">क्रियाबा बोल रहे हैं</string>
     <string name="learn_path_subtitle">एक समय में एक कदम</string>

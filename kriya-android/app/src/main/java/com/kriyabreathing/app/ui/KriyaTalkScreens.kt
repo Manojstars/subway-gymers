@@ -37,13 +37,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,10 +85,13 @@ import com.kriyabreathing.app.data.KriyabaOfflineReason
 import com.kriyabreathing.app.data.KriyabaResult
 import com.kriyabreathing.app.data.KriyaTalk
 import com.kriyabreathing.app.data.KriyaTalks
+import com.kriyabreathing.app.data.TalkLogic
 import com.kriyabreathing.app.voice.KriyaVoice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -542,8 +548,20 @@ private fun KriyabaConsentCard(
 
 private sealed interface ChatItem {
     data class UserQ(val text: String) : ChatItem
-    data class AiReply(val text: String, val serverFallback: Boolean) : ChatItem
-    data class LibraryAnswer(val answer: KbAnswer, val noteRes: Int) : ChatItem
+    data class AiReply(
+        val text: String,
+        val serverFallback: Boolean,
+        /** v0.8.1: stream ended early — offer Continue. */
+        val partial: Boolean = false
+    ) : ChatItem
+    data class LibraryAnswer(
+        val answer: KbAnswer,
+        val noteRes: Int,
+        /** v0.8.1: true when this excerpt stands in for a live
+         *  reply that could not arrive (offline/rate/server) —
+         *  labelled an offline excerpt, never live Kriyaba. */
+        val offline: Boolean = false
+    ) : ChatItem
     data class Notice(val textRes: Int) : ChatItem
     data object CapCard : ChatItem
 }
@@ -562,7 +580,12 @@ fun TalkWithKriyabaScreen(
     onMicDisclosureAccepted: () -> Unit,
     recognitionHindi: Boolean,
     onPaywall: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    // v0.8.1 Talk upgrade: greeting + grounded chips context.
+    profileName: String = "",
+    todayTechniqueName: String = "",
+    learnStageTitle: String = "",
+    learnLessonTitle: String = ""
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -583,9 +606,15 @@ fun TalkWithKriyabaScreen(
     var micNotice by remember { mutableStateOf<Int?>(null) }
     var showMicDisclosure by remember { mutableStateOf(false) }
     var streamGeneration by remember { mutableStateOf(0) }
+    // v0.8.1: conversation language follows the user (EN/HI),
+    // switchable mid-talk; drives recognition, greeting, chips
+    // and the localized UI strings via a locale override below.
+    var talkHindi by remember { mutableStateOf(recognitionHindi) }
+    var greetedHindi by remember { mutableStateOf<Boolean?>(null) }
+    var slowAsking by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val remaining = KriyabaFreeCap.remaining(usage.first, usage.second, today, isPremium)
-    val showConsent = !consent && !libraryMode
+    val showConsent = (!consent || under18Restricted) && !libraryMode
     val speechInput = remember { com.kriyabreathing.app.voice.SpeechInput(context) }
     val micAvailable = remember { speechInput.isAvailable() }
     val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
@@ -626,6 +655,8 @@ fun TalkWithKriyabaScreen(
         speaking = false
         speakingIndex = -1
         caption = ""
+        asking = false
+        slowAsking = false
     }
 
     fun addLibraryAnswer(question: String, noteRes: Int) {
@@ -634,12 +665,14 @@ fun TalkWithKriyabaScreen(
 
     fun ask(raw: String) {
         val question = raw.trim()
-        if (question.isEmpty() || asking) return
+        if (question.isEmpty()) return
+        // Language follows the user, mid-talk included.
+        talkHindi = TalkLogic.detectHindi(question, talkHindi)
         draft = ""
         partialText = ""
         stopSpeaking()
         items = items + ChatItem.UserQ(question)
-        if (libraryMode || !consent) {
+        if (libraryMode || !consent || under18Restricted) {
             addLibraryAnswer(question, R.string.kriyaba_library_mode_banner)
             return
         }
@@ -694,11 +727,17 @@ fun TalkWithKriyabaScreen(
                         if (firstSentence) {
                             // Stream completed without a spoken sentence
                             // (voice off): show the full reply.
-                            items = items + ChatItem.AiReply(result.reply, result.serverFallback)
+                            items = items + ChatItem.AiReply(
+                                result.reply, result.serverFallback, result.partial
+                            )
                         } else {
                             items = items.mapIndexed { i, item ->
                                 if (i == replyIndex && item is ChatItem.AiReply)
-                                    item.copy(text = result.reply, serverFallback = result.serverFallback)
+                                    item.copy(
+                                        text = result.reply,
+                                        serverFallback = result.serverFallback,
+                                        partial = result.partial
+                                    )
                                 else item
                             }
                         }
@@ -714,7 +753,7 @@ fun TalkWithKriyabaScreen(
                             KriyabaOfflineReason.SERVER -> R.string.kriyaba_server_note
                             else -> R.string.kriyaba_offline_note
                         }
-                        items = items + ChatItem.LibraryAnswer(result.answer, note)
+                        items = items + ChatItem.LibraryAnswer(result.answer, note, offline = true)
                     }
                     com.kriyabreathing.app.data.KriyabaStreamResult.CapReached -> {
                         voice.stopSpeaking()
@@ -741,7 +780,7 @@ fun TalkWithKriyabaScreen(
         partialText = ""
         listening = true
         speechInput.start(
-            languageTag = com.kriyabreathing.app.voice.SpeechInput.languageTagFor(recognitionHindi),
+            languageTag = com.kriyabreathing.app.voice.SpeechInput.languageTagFor(talkHindi),
             onPartial = { partialText = it },
             onFinal = { text ->
                 listening = false
@@ -791,6 +830,40 @@ fun TalkWithKriyabaScreen(
         else micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
     }
 
+    // Slow-reply honesty: after 12 s without a first sentence the
+    // status line says so and names the exits (Stop / interrupt).
+    LaunchedEffect(asking) {
+        slowAsking = false
+        if (asking) {
+            delay(12_000)
+            if (asking) slowAsking = true
+        }
+    }
+
+    // Talk-first greeting (v0.8.1): once the conversation is open
+    // (consent given or library mode), Kriyaba greets by name with
+    // one gentle question, spoken and shown. A language switch
+    // before the first question re-greets in the new language.
+    // Local TTS only — no network, nothing counted.
+    val greeting = TalkLogic.greeting(profileName, talkHindi, LocalTime.now().hour)
+    LaunchedEffect(consent, libraryMode, talkHindi) {
+        if (!showConsent && items.isEmpty() && greetedHindi != talkHindi) {
+            greetedHindi = talkHindi
+            speaking = true
+            voice.speakSentences(
+                greeting,
+                onSentence = { _, sentence -> caption = sentence },
+                onDone = {
+                    speaking = false
+                    caption = ""
+                }
+            )
+        }
+    }
+    val chips = TalkLogic.suggestionChips(
+        todayTechniqueName, learnStageTitle, learnLessonTitle, talkHindi
+    )
+
     // Blessing bloom decays gently after a reply arrives.
     LaunchedEffect(bloom) {
         if (bloom > 0f) {
@@ -799,6 +872,18 @@ fun TalkWithKriyabaScreen(
         }
     }
 
+    // Mid-talk language switch: localized strings follow talkHindi
+    // without recreating the activity or losing the conversation.
+    val talkConfig = remember(talkHindi) {
+        android.content.res.Configuration(context.resources.configuration).apply {
+            setLocale(if (talkHindi) Locale("hi", "IN") else Locale("en", "IN"))
+        }
+    }
+    val talkContext = remember(talkHindi) { context.createConfigurationContext(talkConfig) }
+    CompositionLocalProvider(
+        LocalConfiguration provides talkConfig,
+        LocalContext provides talkContext
+    ) {
     Column(Modifier.fillMaxSize().background(DarkTemple.Bg).padding(horizontal = 20.dp)) {
         ScreenTopBar(stringResource(R.string.kriya_talk_with_kriyaba), onBack, onDark = true)
         Text(
@@ -806,6 +891,31 @@ fun TalkWithKriyabaScreen(
             fontSize = 11.sp, color = DarkTemple.Muted,
             modifier = Modifier.padding(top = 2.dp)
         )
+        // EN / हिन्दी — the conversation language, switchable any
+        // time; recognition, greeting, chips and strings follow.
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            listOf(false to "English", true to "हिन्दी").forEach { (hindi, label) ->
+                KriyaFilterChip(
+                    label,
+                    selected = talkHindi == hindi,
+                    onClick = {
+                        if (talkHindi != hindi) {
+                            stopSpeaking()
+                            talkHindi = hindi
+                        }
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = DarkTemple.Gold,
+                        selectedLabelColor = DarkTemple.OnGold,
+                        labelColor = DarkTemple.Text
+                    ),
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        }
 
         Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
             GoldenStage(
@@ -837,6 +947,7 @@ fun TalkWithKriyabaScreen(
                     listening && partialText.isNotBlank() -> partialText
                     listening -> stringResource(R.string.kriyaba_mic_listening)
                     speaking && caption.isNotBlank() -> caption
+                    asking && slowAsking -> TalkLogic.slowReplyNote(talkHindi)
                     asking -> stringResource(R.string.kriyaba_listening)
                     else -> ""
                 },
@@ -879,9 +990,11 @@ fun TalkWithKriyabaScreen(
 
             if (items.isEmpty() && !asking && !listening) {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    // Kriyaba speaks first: name-aware greeting with
+                    // one gentle question (also spoken, see above).
                     Text(
-                        stringResource(R.string.kriyaba_empty_title),
-                        fontFamily = KriyaFonts.Display, fontSize = 19.sp,
+                        greeting,
+                        fontFamily = KriyaFonts.Display, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold, color = DarkTemple.Text,
                         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                     )
@@ -891,12 +1004,8 @@ fun TalkWithKriyabaScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp)
                     )
-                    listOf(
-                        R.string.kriyaba_suggest_1,
-                        R.string.kriyaba_suggest_2,
-                        R.string.kriyaba_suggest_3
-                    ).forEach { res ->
-                        val suggestion = stringResource(res)
+                    // Chips grounded in today's practice + Learn stage.
+                    chips.forEach { suggestion ->
                         Card(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                                 .clickable { ask(suggestion) },
@@ -973,8 +1082,25 @@ fun TalkWithKriyabaScreen(
                                     )
                                 }
                             }
+                            if (item.partial && !asking) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        TalkLogic.partialReplyNote(talkHindi),
+                                        fontSize = 12.sp, color = DarkTemple.Muted
+                                    )
+                                    TextButton(onClick = {
+                                        ask(TalkLogic.continuePrompt(talkHindi))
+                                    }) {
+                                        Text(
+                                            TalkLogic.continueLabel(talkHindi),
+                                            color = DarkTemple.Gold,
+                                            fontWeight = FontWeight.SemiBold, fontSize = 12.sp
+                                        )
+                                    }
+                                }
+                            }
                         }
-                        is ChatItem.LibraryAnswer -> LibraryAnswerCard(item)
+                        is ChatItem.LibraryAnswer -> LibraryAnswerCard(item, talkHindi)
                         is ChatItem.Notice -> Text(
                             stringResource(item.textRes),
                             fontSize = 13.sp, color = DarkTemple.Muted,
@@ -993,7 +1119,11 @@ fun TalkWithKriyabaScreen(
                                     fontWeight = FontWeight.SemiBold, color = DarkTemple.Text
                                 )
                                 Text(
-                                    stringResource(R.string.kriyaba_cap_body, com.kriyabreathing.app.data.KriyabaConfig.FREE_DAILY_QUESTIONS),
+                                    TalkLogic.capBody(
+                                        com.kriyabreathing.app.data.PremiumConfig.ENABLED,
+                                        com.kriyabreathing.app.data.KriyabaConfig.FREE_DAILY_QUESTIONS,
+                                        talkHindi
+                                    ),
                                     fontSize = 13.sp, color = DarkTemple.Text,
                                     modifier = Modifier.padding(top = 6.dp)
                                 )
@@ -1032,6 +1162,21 @@ fun TalkWithKriyabaScreen(
                 }
             }
 
+            if (items.isNotEmpty() && !asking && !listening && !speaking) {
+                KriyaChipFlow(Modifier.padding(top = 8.dp)) {
+                    chips.forEach { suggestion ->
+                        KriyaFilterChip(
+                            suggestion,
+                            selected = false,
+                            onClick = { ask(suggestion) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                labelColor = DarkTemple.Text
+                            )
+                        )
+                    }
+                }
+            }
+
             micNotice?.let { noticeRes ->
                 Text(
                     stringResource(noticeRes),
@@ -1042,14 +1187,16 @@ fun TalkWithKriyabaScreen(
             }
 
             Text(
-                if (isPremium) stringResource(
-                    if (com.kriyabreathing.app.data.PremiumConfig.ENABLED)
-                        R.string.kriyaba_premium_unlimited
-                    else R.string.kriyaba_unlimited_neutral
-                )
-                else if (consent && !libraryMode) stringResource(
-                    R.string.kriyaba_remaining, remaining, com.kriyabreathing.app.data.KriyabaConfig.FREE_DAILY_QUESTIONS
-                ) else "",
+                TalkLogic.footerLine(
+                    premiumEnabled = com.kriyabreathing.app.data.PremiumConfig.ENABLED,
+                    isPremium = isPremium,
+                    consent = consent,
+                    libraryMode = libraryMode,
+                    remaining = remaining,
+                    freeDailyQuestions =
+                        com.kriyabreathing.app.data.KriyabaConfig.FREE_DAILY_QUESTIONS,
+                    hindi = talkHindi
+                ) ?: "",
                 fontSize = 11.sp, color = DarkTemple.Muted,
                 modifier = Modifier.padding(top = 6.dp)
             )
@@ -1072,9 +1219,11 @@ fun TalkWithKriyabaScreen(
                     )
                 }
                 Spacer(Modifier.width(18.dp))
+                // Barge-in: the mic stays live while Kriyaba thinks
+                // or speaks — tapping it interrupts (startListening
+                // stops the reply/stream first).
                 Button(
                     onClick = { onMicTap() },
-                    enabled = !asking,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (listening) DarkTemple.GoldDeep else DarkTemple.Gold,
                         contentColor = DarkTemple.OnGold,
@@ -1084,7 +1233,8 @@ fun TalkWithKriyabaScreen(
                     shape = CircleShape,
                     modifier = Modifier.size(76.dp)
                         .semantics {
-                            contentDescription = if (listening) "Listening, tap to stop" else "Tap to speak"
+                            contentDescription =
+                                TalkLogic.micHint(listening, speaking, asking, talkHindi)
                         }
                 ) {
                     Icon(
@@ -1093,16 +1243,33 @@ fun TalkWithKriyabaScreen(
                         modifier = Modifier.size(32.dp)
                     )
                 }
-                Spacer(Modifier.width(70.dp))
+                Spacer(Modifier.width(18.dp))
+                // Stop is always visible; it silences speech and
+                // cancels an in-flight question.
+                OutlinedButton(
+                    onClick = {
+                        stopSpeaking()
+                        if (listening) {
+                            speechInput.stop()
+                            listening = false
+                            partialText = ""
+                        }
+                    },
+                    enabled = speaking || asking || listening,
+                    shape = CircleShape,
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Icon(
+                        KriyaIcons.Pause,
+                        contentDescription = stringResource(R.string.kriyaba_stop),
+                        tint = if (speaking || asking || listening) DarkTemple.Gold
+                            else DarkTemple.Muted,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
             Text(
-                stringResource(
-                    when {
-                        listening -> R.string.kriyaba_mic_stop
-                        speaking -> R.string.kriyaba_speaking_now
-                        else -> R.string.kriyaba_mic_talk
-                    }
-                ),
+                TalkLogic.micHint(listening, speaking, asking, talkHindi),
                 fontSize = 12.sp, color = DarkTemple.Muted,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(bottom = if (showTextInput) 6.dp else 16.dp)
@@ -1131,7 +1298,7 @@ fun TalkWithKriyabaScreen(
                     Spacer(Modifier.width(10.dp))
                     Button(
                         onClick = { ask(draft) },
-                        enabled = draft.isNotBlank() && !asking,
+                        enabled = draft.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = DarkTemple.Gold, contentColor = DarkTemple.OnGold,
                             disabledContainerColor = DarkTemple.BgCard, disabledContentColor = DarkTemple.Muted
@@ -1201,10 +1368,11 @@ fun TalkWithKriyabaScreen(
             }
         )
     }
+    } // CompositionLocalProvider (talk locale)
 }
 
 @Composable
-private fun LibraryAnswerCard(item: ChatItem.LibraryAnswer) {
+private fun LibraryAnswerCard(item: ChatItem.LibraryAnswer, hindi: Boolean = false) {
     Card(
         modifier = Modifier.fillMaxWidth(0.92f),
         colors = CardDefaults.cardColors(containerColor = DarkTemple.BgRaised),
@@ -1212,7 +1380,8 @@ private fun LibraryAnswerCard(item: ChatItem.LibraryAnswer) {
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(
-                stringResource(R.string.kriyaba_from_library),
+                if (item.offline) TalkLogic.offlineExcerptLabel(hindi)
+                else stringResource(R.string.kriyaba_from_library),
                 fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = DarkTemple.Gold
             )
             Text(
@@ -1390,6 +1559,10 @@ fun KriyaTalkPlayerScreen(
     var reflectionSaved by remember { mutableStateOf(false) }
     var pendingSeekSec by remember { mutableStateOf<Float?>(null) }
     var pendingResume by remember { mutableStateOf(false) }
+    // v0.8.1 player polish: seek, speed, transcript.
+    var speed by remember { mutableFloatStateOf(1.0f) }
+    var scrubbing by remember { mutableStateOf(false) }
+    var showTranscript by remember { mutableStateOf(false) }
 
     fun createPlayer(res: Int): MediaPlayer? =
         MediaPlayer.create(context, res)?.apply {
@@ -1426,7 +1599,7 @@ fun KriyaTalkPlayerScreen(
 
     LaunchedEffect(playing) {
         while (playing) {
-            positionSec = (player?.currentPosition ?: 0) / 1000f
+            if (!scrubbing) positionSec = (player?.currentPosition ?: 0) / 1000f
             if (!heardMarked &&
                 com.kriyabreathing.app.data.KriyaTalks.isHeardAt(positionSec, durationSec)
             ) {
@@ -1479,6 +1652,20 @@ fun KriyaTalkPlayerScreen(
         }
     }
 
+    LaunchedEffect(speed, player) {
+        val mp = player ?: return@LaunchedEffect
+        runCatching {
+            mp.playbackParams = android.media.PlaybackParams().setSpeed(speed)
+        }
+    }
+
+    fun seekBy(deltaSec: Float) {
+        val target = TalkLogic.clampSeek(positionSec, deltaSec, durationSec)
+        player?.seekTo((target * 1000).toInt())
+        positionSec = target
+        if (target < durationSec) finished = false
+    }
+
     val caption = com.kriyabreathing.app.data.KriyaTalks.captionAt(captions, positionSec)
     val bloom = remember(positionSec, voiceLanguage) {
         val blessing = captions.getOrNull(talk.blessingLineIndex)
@@ -1499,6 +1686,12 @@ fun KriyaTalkPlayerScreen(
             .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
         ScreenTopBar(stringResource(R.string.kriya_talk_title), onBack, onDark = true)
+        // Series honesty: roster is one talk, and it says so.
+        Text(
+            stringResource(R.string.kriya_talk_all),
+            fontSize = 12.sp, color = DarkTemple.Muted,
+            modifier = Modifier.padding(top = 2.dp)
+        )
 
         Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
             GoldenStage(
@@ -1581,11 +1774,27 @@ fun KriyaTalkPlayerScreen(
             )
         }
 
-        LinearProgressIndicator(
-            progress = { (positionSec / durationSec).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            color = DarkTemple.Gold,
-            trackColor = DarkTemple.BgCard
+        Slider(
+            value = positionSec.coerceIn(0f, durationSec),
+            onValueChange = {
+                scrubbing = true
+                positionSec = it
+            },
+            onValueChangeFinished = {
+                player?.seekTo((positionSec * 1000).toInt())
+                if (positionSec < durationSec) finished = false
+                scrubbing = false
+            },
+            valueRange = 0f..durationSec.coerceAtLeast(1f),
+            colors = SliderDefaults.colors(
+                thumbColor = DarkTemple.Gold,
+                activeTrackColor = DarkTemple.Gold,
+                inactiveTrackColor = DarkTemple.BgCard
+            ),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                .semantics {
+                    contentDescription = "Seek within the talk"
+                }
         )
 
         Row(
@@ -1609,7 +1818,13 @@ fun KriyaTalkPlayerScreen(
                     tint = DarkTemple.Muted, modifier = Modifier.size(26.dp)
                 )
             }
-            Spacer(Modifier.width(14.dp))
+            TextButton(onClick = { seekBy(-10f) }) {
+                Text(
+                    "−10s", color = DarkTemple.Gold, fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.width(6.dp))
             Button(
                 onClick = {
                     if (playing) {
@@ -1639,7 +1854,83 @@ fun KriyaTalkPlayerScreen(
                     modifier = Modifier.size(30.dp)
                 )
             }
-            Spacer(Modifier.width(66.dp))
+            Spacer(Modifier.width(6.dp))
+            TextButton(onClick = { seekBy(10f) }) {
+                Text(
+                    "+10s", color = DarkTemple.Gold, fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.width(52.dp))
+        }
+
+        // Speed + transcript controls.
+        KriyaChipFlow(Modifier.padding(top = 10.dp)) {
+            Text(
+                stringResource(R.string.kriya_talk_speed),
+                fontSize = 12.sp, color = DarkTemple.Muted,
+                modifier = Modifier.padding(top = 12.dp, end = 2.dp)
+            )
+            TalkLogic.SPEEDS.forEach { option ->
+                KriyaFilterChip(
+                    TalkLogic.speedLabel(option),
+                    selected = speed == option,
+                    onClick = { speed = option },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = DarkTemple.Gold,
+                        selectedLabelColor = DarkTemple.OnGold,
+                        labelColor = DarkTemple.Text
+                    )
+                )
+            }
+            KriyaFilterChip(
+                stringResource(
+                    if (showTranscript) R.string.kriya_talk_hide_transcript
+                    else R.string.kriya_talk_transcript
+                ),
+                selected = showTranscript,
+                onClick = { showTranscript = !showTranscript },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = DarkTemple.Gold,
+                    selectedLabelColor = DarkTemple.OnGold,
+                    labelColor = DarkTemple.Text
+                )
+            )
+        }
+
+        if (showTranscript) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkTemple.BgRaised),
+                shape = RoundedCornerShape(Tokens.RadiusCard)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    captions.forEachIndexed { lineIndex, line ->
+                        val isCurrent = caption === line
+                        Text(
+                            if (voiceLanguage ==
+                                com.kriyabreathing.app.data.TalkLanguage.HINDI
+                            ) line.hindi else line.english,
+                            fontSize = 14.sp,
+                            fontWeight = if (isCurrent) FontWeight.SemiBold
+                                else FontWeight.Normal,
+                            color = if (isCurrent) DarkTemple.Gold else DarkTemple.Text,
+                            modifier = Modifier.fillMaxWidth()
+                                .clickable {
+                                    player?.seekTo((line.startSec * 1000).toInt())
+                                    positionSec = line.startSec
+                                    finished = false
+                                    started = true
+                                }
+                                .padding(vertical = 6.dp)
+                                .semantics {
+                                    contentDescription =
+                                        "Line ${lineIndex + 1}, tap to listen from here"
+                                }
+                        )
+                    }
+                }
+            }
         }
 
         if (finished) {

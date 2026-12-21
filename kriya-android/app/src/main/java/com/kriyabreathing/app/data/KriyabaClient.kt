@@ -225,7 +225,10 @@ sealed interface KriyabaStreamResult {
     data class Online(
         val reply: String,
         val serverFallback: Boolean,
-        val filter: String?
+        val filter: String?,
+        /** v0.8.1: true when the stream died after some sentences
+         *  but before the done event — the UI offers Continue. */
+        val partial: Boolean = false
     ) : KriyabaStreamResult
 
     /** No usable stream (after the one retry) — library answered. */
@@ -367,7 +370,8 @@ class KriyabaClient(
                 sentences.isNotEmpty() -> return KriyabaStreamResult.Online(
                     reply = sentences.joinToString(" "),
                     serverFallback = fallback,
-                    filter = filter
+                    filter = filter,
+                    partial = !done
                 )
                 code == 429 -> return KriyabaStreamResult.Offline(
                     AskKb.answer(q, excerpts), KriyabaOfflineReason.RATE_LIMITED

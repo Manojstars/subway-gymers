@@ -82,6 +82,7 @@ import com.kriyabreathing.app.ui.KriyaColors
 import com.kriyabreathing.app.ui.KriyaTalkPlayerScreen
 import com.kriyabreathing.app.ui.KriyaTalkShelfScreen
 import com.kriyabreathing.app.ui.TalkWithKriyabaScreen
+import com.kriyabreathing.app.ui.todaysSitting
 import com.kriyabreathing.app.ui.KriyaIcons
 import com.kriyabreathing.app.ui.KriyaTheme
 import com.kriyabreathing.app.ui.LearnPathScreen
@@ -1302,6 +1303,26 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                             scope.launch { prefs.setMicDisclosureAccepted(true) }
                         },
                         recognitionHindi = effectiveLanguageCode == "hi",
+                        // v0.8.1: greeting name + grounded chips context
+                        // (today's technique, current Learn stage/lesson).
+                        profileName = profile?.displayName.orEmpty(),
+                        todayTechniqueName = todaysSitting(
+                            totalSessions, weekDays, userRoutines,
+                            completedLessons, onboardingComplete, profile
+                        ).techniqueId.takeIf { it.isNotBlank() }?.let { id ->
+                            runCatching {
+                                com.kriyabreathing.app.data.Techniques
+                                    .byIdOrSilence(id).name
+                            }.getOrNull()
+                        }.orEmpty(),
+                        learnStageTitle = com.kriyabreathing.app.data.LearnContent.stages
+                            .firstOrNull { stage ->
+                                stage.lessons.any { it.id !in completedLessons }
+                            }?.title.orEmpty(),
+                        learnLessonTitle = com.kriyabreathing.app.data.LearnContent.stages
+                            .flatMap { it.lessons }
+                            .firstOrNull { it.id !in completedLessons }
+                            ?.title.orEmpty(),
                         onPaywall = { screen = Screen.Paywall },
                         onBack = {
                             voice.stopSpeaking()

@@ -2,6 +2,7 @@ package com.kriyabreathing.app.data
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -165,6 +166,21 @@ class KriyabaStreamTest {
         assertEquals(listOf("Fear not."), spoken)
         assertTrue(r is KriyabaStreamResult.Online)
         assertEquals("Fear not.", (r as KriyabaStreamResult.Online).reply)
+        // v0.8.1: a stream that died before done is partial, so the
+        // UI can honestly offer Continue.
+        assertTrue((r as KriyabaStreamResult.Online).partial)
+    }
+
+    @Test
+    fun `completed stream is not partial`() = runBlocking {
+        val t = FakeStreamTransport(
+            events = listOf(sentence("Fear not."), done())
+        )
+        val r = client(t).askStreaming(
+            "I feel anxious", true, "", 0, "2026-12-15", false, excerpts
+        ) {}
+        assertTrue(r is KriyabaStreamResult.Online)
+        assertFalse((r as KriyabaStreamResult.Online).partial)
     }
 
     @Test

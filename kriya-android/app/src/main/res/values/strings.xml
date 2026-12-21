@@ -160,6 +160,12 @@
     <string name="kriya_talk_reflection_saved">Saved to your diary</string>
     <string name="kriya_talk_sit_with_this">Sit with this</string>
     <string name="kriya_talk_all_talks">The first talk</string>
+    <string name="kriya_talk_transcript">Transcript</string>
+    <string name="kriya_talk_hide_transcript">Hide transcript</string>
+    <string name="kriya_talk_speed">Speed</string>
+    <string name="kriya_talk_back_10">Back 10 seconds</string>
+    <string name="kriya_talk_forward_10">Forward 10 seconds</string>
+    <string name="kriya_talk_seek">Seek within the talk</string>
     <string name="kriya_talk_stage_breathing">Kriyaba, the golden teacher, breathing quietly</string>
     <string name="kriya_talk_stage_speaking">Kriyaba is speaking</string>
     <!-- v0.7.0: Learn path -->

@@ -1,3 +1,48 @@
+# Build status — current: v0.8.1 (versionCode 17), 21 Dec 2026
+
+**v0.8.1 — Talk upgrade (Manu 2026-12-21: "update talk for kriya app").**
+Talk with Kriyaba: talk-first greeting on the close-up stage —
+name-aware (profile first name), time-of-day, one gentle question,
+spoken + shown, re-greets on a pre-question language switch.
+Voice loop: sentence-streaming TTS kept; Stop always visible
+(silences speech + cancels an in-flight question); mic stays live
+while Kriyaba thinks/speaks (barge-in interrupts); mic/status
+hints for every state EN/HI. Suggestion chips grounded in
+today's technique + current Learn stage/lesson + a breathing
+question (empty state and follow-up row); initiation-only titles
+fall back to generic chips, no medical claims (TalkLogic, tested).
+Language follows the user: Devanagari↔Latin detection switches
+recognition, greeting, chips and localized UI strings mid-talk
+(locale override, no recreate) plus explicit English/हिन्दी toggle;
+reply voice already follows Devanagari. Honest states: offline
+answers labelled "Offline excerpt — not live Kriyaba", slow reply
+(>12 s) names the exits, partial stream (client `partial` flag)
+shows "reply stopped partway" + Continue, cap/footer copy never
+mentions Premium while Premium is hidden. Under-18 block hardened
+(holds even if consent predates the under-18 declaration);
+consent + report flow unchanged. Kriya Talk player: seek slider,
+−10s/+10s, speed 0.75×/1×/1.25×/1.5×, tappable transcript with
+current-line highlight, "The first Kriya Talk" honesty line kept.
+Web parity: Talk with Kriyaba view (#/learn/kriyaba) with consent,
+under-18 block, greeting/chips, SSE sentence TTS, mic, stop,
+report, offline-excerpt fallback; CSP connect-src now allows the
+backend origin; privacy page corrected; SW kriya-breathing-v18.
+**Web live chat is CORS-blocked until the backend adds CORS**
+(verified 2026-12-21: OPTIONS preflight → 405, no
+Access-Control-Allow-Origin) — questions honestly fall back to
+labelled offline excerpts and live chat starts working with no
+web change once CORS lands with the backend deploy.
+Verification: 224/224 unit tests (19 new TalkLogicTest + 1 stream
+partial test; clean Gradle home), lintRelease 0 errors,
+assembleRelease green. Signed APK v0.8.1 (versionCode 17,
+88,342,882 bytes, SHA-256
+d7ecd11c8df49146c86c527ec9d632bb5ec56d358eb1bccab6a713707dd3877c,
+cert a1214b61… same key — installs over v0.8.0).
+Push lists: Android push-list-v081-a01.txt + push-list-v081-all.txt,
+web push-list-v081-01.txt. Not pushed (parent handles).
+Owed: phone test (greeting voice, barge-in, language switch,
+player seek/speed), backend CORS + deploy (separate task).
+
 # Build status — current: v0.7.5 (versionCode 15), 20 Dec 2026
 
 **v0.7.5 — authenticity ledger + deep-research fixes (Manu: "fix it").**
