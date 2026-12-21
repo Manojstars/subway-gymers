@@ -14,6 +14,7 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.ContentScale
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.layout.Column
@@ -73,6 +74,7 @@ private fun WidgetContent(quoteText: String, sitLabel: String, countdown: String
             Image(
                 provider = ImageProvider(R.drawable.art_front),
                 contentDescription = "Kriyaba medallion",
+                contentScale = ContentScale.Crop,
                 modifier = GlanceModifier.size(40.dp)
             )
             Spacer(GlanceModifier.size(8.dp))

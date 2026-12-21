@@ -109,7 +109,8 @@ fun WelcomeFlowScreen(
         SceneHeaderImage(
             artRes = R.drawable.art_babaji_cave,
             contentDescription = "Babaji meditating in a Himalayan cave",
-            heightDp = 215
+            heightDp = 215,
+            focalX = 0.36f, focalY = 0.38f
         )
         Spacer(Modifier.height(14.dp))
         // Progress: 4 questions + welcome

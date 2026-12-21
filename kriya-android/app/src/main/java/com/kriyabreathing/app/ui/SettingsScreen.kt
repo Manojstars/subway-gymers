@@ -479,7 +479,8 @@ fun SettingsScreen(
                         .size(84.dp)
                         .clip(CircleShape)
                         .border(2.dp, KriyaColors.GoldIcon, CircleShape),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.35f)
                 )
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(

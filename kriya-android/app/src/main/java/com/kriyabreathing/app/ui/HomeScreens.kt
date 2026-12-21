@@ -346,7 +346,8 @@ fun BreatheScreen(
                     contentDescription = "Kriyaba, the golden teacher",
                     modifier = Modifier.size(64.dp).clip(CircleShape)
                         .border(2.dp, DarkTemple.Gold, CircleShape),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.3f)
                 )
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(
@@ -616,14 +617,16 @@ fun DetailScreen(
         Box(Modifier.fillMaxWidth().padding(top = 8.dp, start = 20.dp, end = 20.dp), contentAlignment = Alignment.Center) {
             // v0.8.0: every detail screen shows the technique's own
             // pose render (or the Babaji hero for crossfade breaths).
-            Image(
-                painter = painterResource(
-                    com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(technique).artwork.artRes
-                ),
+            // v0.8.2: full pose contain-fit over its own dimmed
+            // backdrop — the wide card no longer crops the head
+            // or raised arms off the square render.
+            val detailArt = com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(technique).artwork
+            PoseFitImage(
+                artRes = detailArt.artRes,
                 contentDescription = technique.name,
-                modifier = Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(Tokens.RadiusCard)),
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.Center
+                heightDp = 300,
+                focalX = detailArt.focalX,
+                focalY = detailArt.focalY
             )
             IconButton(
                 onClick = onBack,
@@ -836,13 +839,13 @@ fun InfoScreen(entry: InfoEntry, onBack: () -> Unit) {
         }
         // Restricted info-only entry: one still emblem, never an
         // animated or technique-depicting image (v0.8.0).
-        Image(
-            painter = painterResource(
-                com.kriyabreathing.app.data.TechniqueVisuals.infoVisual(entry).artwork.artRes
-            ),
+        val emblemArt = com.kriyabreathing.app.data.TechniqueVisuals.infoVisual(entry).artwork
+        PoseFitImage(
+            artRes = emblemArt.artRes,
             contentDescription = null,
-            modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(Tokens.RadiusCard)),
-            contentScale = ContentScale.Crop, alignment = Alignment.Center
+            heightDp = 210,
+            focalX = emblemArt.focalX,
+            focalY = emblemArt.focalY
         )
         Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(

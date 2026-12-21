@@ -131,7 +131,11 @@ fun GoldenStage(
     // v0.8.0: Talk with Kriyaba stages the Babaji close-up; the
     // talk player keeps the golden stage art.
     artRes: Int = R.drawable.art_kriyaba_golden,
-    artAspect: Float = 1080f / 1350f
+    artAspect: Float = 1080f / 1350f,
+    // Measured face/heart fractions for the staged art
+    // (golden defaults; close-up caller passes its own).
+    headY: Float = 0.22f,
+    heartY: Float = 0.38f
 ) {
     val reducedMotion = rememberReducedMotion()
     var frameMs by remember { mutableStateOf(0L) }
@@ -141,12 +145,13 @@ fun GoldenStage(
         }
     }
     val tSec = frameMs / 1000f
-    // 6-second breathing light cycle (sample math): slow in, slow out.
-    val breath = if (reducedMotion) 0.5f else 0.5f - 0.5f * cos(2f * PI.toFloat() * tSec / 6f)
+    // 12-second breathing light cycle (v0.8.2; was 6 s ≈
+    // 10/min): 6 s in, 6 s out — 5 breaths/min like the home hero.
+    val breath = if (reducedMotion) 0.5f else 0.5f - 0.5f * cos(2f * PI.toFloat() * tSec / 12f)
     val auraBase = 0.30f + 0.25f * breath
     val aura = (auraBase + if (speaking) 0.30f else 0f +
         if (listening) 0.22f + 0.10f * breath else 0f).coerceIn(0f, 1f)
-    val imgScale = if (reducedMotion) 1f else 1f + 0.016f * breath
+    val imgScale = if (reducedMotion) 1f else 1f + 0.010f * breath
     val motes = remember { mutableListOf<StageMote>() }
     var lastMs by remember { mutableStateOf(0L) }
     var spawnAcc by remember { mutableStateOf(0f) }
@@ -166,7 +171,7 @@ fun GoldenStage(
         // Aura behind the head + heart glow, under the artwork's own light.
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
-            val head = Offset(w * 0.5f, h * 0.30f)
+            val head = Offset(w * 0.5f, h * headY)
             val auraR = w * (0.62f + 0.10f * breath)
             drawCircle(
                 brush = Brush.radialGradient(
@@ -187,12 +192,12 @@ fun GoldenStage(
                 scaleX = imgScale; scaleY = imgScale
                 transformOrigin = TransformOrigin(0.5f, 0.82f)
             },
-            contentScale = ContentScale.FillBounds
+            contentScale = ContentScale.Fit
         )
         // Light over the figure: heart glow, blessing bloom, motes.
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
-            val heart = Offset(w * 0.5f, h * 0.52f)
+            val heart = Offset(w * 0.5f, h * heartY)
             val heartR = w * (0.20f + 0.06f * breath)
             drawCircle(
                 brush = Brush.radialGradient(
@@ -294,6 +299,7 @@ fun KriyaTalkShelfScreen(
         SceneHeaderImage(
             artRes = R.drawable.art_scene_learn,
             heightDp = 120,
+            focalX = 0.25f, focalY = 0.21f,
             modifier = Modifier.padding(top = 12.dp)
         )
 
@@ -310,7 +316,8 @@ fun KriyaTalkShelfScreen(
                     contentDescription = stringResource(R.string.kriya_talk_stage_breathing),
                     modifier = Modifier.size(76.dp).clip(CircleShape)
                         .border(2.dp, DarkTemple.Gold, CircleShape),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.3f)
                 )
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(
@@ -404,7 +411,8 @@ fun KriyaTalkShelfScreen(
                         painter = painterResource(R.drawable.art_babaji_closeup),
                         contentDescription = null,
                         modifier = Modifier.size(52.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        alignment = androidx.compose.ui.BiasAlignment(0f, -0.3f)
                     )
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(
@@ -924,6 +932,7 @@ fun TalkWithKriyabaScreen(
                 listening = listening,
                 artRes = R.drawable.art_babaji_closeup,
                 artAspect = 1f,
+                headY = 0.30f, heartY = 0.80f,
                 modifier = Modifier.heightIn(max = 280.dp).fillMaxWidth(0.66f),
                 stageDescription = stringResource(
                     when {

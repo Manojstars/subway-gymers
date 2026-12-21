@@ -228,6 +228,7 @@ fun LearnPathScreen(
                 SceneHeaderImage(
                     artRes = R.drawable.art_scene_learn,
                     heightDp = 120,
+                    focalX = 0.25f, focalY = 0.21f,
                     modifier = Modifier.padding(top = 10.dp)
                 )
                 Text(
@@ -667,7 +668,10 @@ private fun NodeCircle(node: PathNode, state: PathNodeState) {
                     painter = painterResource(R.drawable.art_kriyaba_golden),
                     contentDescription = null,
                     modifier = Modifier.size(64.dp).clip(CircleShape),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    // Golden art is 4:5 in a square node: bias up
+                    // so the crown is not clipped by the circle.
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.55f)
                 )
                 if (node.kind == PathNodeKind.KRIYABA) {
                     Box(

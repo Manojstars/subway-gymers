@@ -89,6 +89,7 @@ fun ConnectScreen(
                 SceneHeaderImage(
                     artRes = com.kriyabreathing.app.R.drawable.art_scene_sittogether,
                     heightDp = 130,
+                    focalX = 0.5f, focalY = 0.34f,
                     modifier = Modifier.padding(bottom = 14.dp)
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {

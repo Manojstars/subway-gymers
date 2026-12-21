@@ -168,7 +168,8 @@ fun PaywallV020Screen(
                     .size(width = 190.dp, height = 190.dp)
                     .clip(archShape)
                     .border(2.dp, KriyaColors.GoldIcon, archShape),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.55f)
             )
         }
         Text(
@@ -357,15 +358,11 @@ private fun BenefitArtStrip() {
                 Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    painter = painterResource(res),
+                PoseFitImage(
+                    artRes = res,
                     contentDescription = label,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(88.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, KriyaColors.GoldIcon, RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Crop
+                    heightDp = 88,
+                    focalY = 0.25f
                 )
                 Text(
                     label,

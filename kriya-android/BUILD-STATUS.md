@@ -1,3 +1,39 @@
+# Build status — current: v0.8.2 (versionCode 18), 21 Dec 2026
+
+**v0.8.2 — slower breathing + Babaji image fit (Manu 2026-12-21:
+"the overall breathing could be more slower and most of the places
+babaji's photo is not matching actual the html/css grid make it fit").**
+Tempo: idle/home 12s cycle partial crossfade; settle 4/4→5/6;
+Sitali/Sitkari 4/4→5.5/5.5 coherent; Long Deep 4/6→5/6; Hong-Sau
+uncalibrated fallback 5.5s→11s cycle (calibrated still user's rhythm);
+Eight Stroke 0.9→1.25s/stroke + 6s exhale; Segmented 1.15→1.5s/stroke;
+Chakra steps 5/4/3→6/5/4; Om Japa 8→10s/centre; Breath of Fire/Ego
+ramp 15s@60%→15s@80%→target; Sat Kriya 0.5→0.65→0.8/s; smootherstep
+crossfade, softer glow/scale/springs/motes. Named ratios unchanged
+(Come Back 5-5-5, One-Minute, Hong-Sau prep 8-8-8; no box/4-7-8 in app).
+Fit: root cause square 1200x1200 renders centre-cropped in wide
+banners (heads cut) + anchors ~0.15 low. New ImageFit focal-crop math
++ measured focal per Artwork; no FillBounds anywhere. Scene banners
+focal-biased crop; detail/info/caution/paywall pose = full-pose Fit
+over dimmed focal backdrop; session figure Fit + fit-in-box; Talk
+closeup Fit; anchors re-measured (hero crown .14→.05, nose .30→.17,
+heart .52→.37). Web mirror: home 11→12s, settle 5→10s cycle,
+Sitali/Sitkari 4/4→5/5, staircase slower, pump 60→100% 15s ramp,
+Sat Kriya ease-in; CSS grid fit — ellipse-radius bug on Sit Together/
+welcome fixed, fixed heights→aspect-ratio cells (16/9 banners, 4/3
+detail), session figure contain on temple ground, focal points per
+placement, SW kriya-breathing-v19. No headless browser on VM: web
+verified by exact object-fit math simulation (fit-check-v082/),
+node --check clean, jsdom harness 23/7 unchanged pre-existing.
+Verification: 232/232 unit tests (8 new SlowTempoFitTest),
+lintRelease 0 errors, clean assembleRelease green. Signed APK
+v0.8.2 (versionCode 18, 88,342,882 bytes, SHA-256
+41d5e81a852a6ec6801664a27fdad1de14a19f757bf772e9a5a18ace2c9c3697,
+cert a1214b61… same key — installs over v0.8.1).
+Push lists: Android push-list-v082-a01.txt (28 files, 1.21MB) +
+push-list-v082-all.txt; web push-list-v082-01.txt. Not pushed.
+Owed: Manu phone visual test (framing, banner focals, ramp feel).
+
 # Build status — current: v0.8.1 (versionCode 17), 21 Dec 2026
 
 **v0.8.1 — Talk upgrade (Manu 2026-12-21: "update talk for kriya app").**

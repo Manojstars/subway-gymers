@@ -76,7 +76,7 @@ fun RadiantBabajiFigure(
         }
     }
     val tSec = frameMs / 1000f
-    val rayRotation = if (reducedMotion || !running) 0f else (tSec * 2f) % 360f
+    val rayRotation = if (reducedMotion || !running) 0f else (tSec * 1f) % 360f
 
     val motes = remember { mutableListOf<RadianceMote>() }
     var lastMs by remember { mutableStateOf(0L) }
@@ -100,8 +100,11 @@ fun RadiantBabajiFigure(
             val h = size.height
             val center = Offset(w * 0.5f, h * 0.5f)
             val medallionR = w * 0.38f
-            val head = Offset(w * 0.5f, h * 0.34f)
-            val heart = Offset(w * 0.5f, h * 0.55f)
+            // Figure inset is 0.76 of the box, centred: hero nose
+            // y=0.17 → 0.12+0.76*0.17≈0.25; heart y=0.37 → ≈0.40
+            // (v0.8.2 re-measured; was 0.34/0.55, below the face).
+            val head = Offset(w * 0.5f, h * 0.25f)
+            val heart = Offset(w * 0.5f, h * 0.40f)
 
             // Halo behind the head.
             val haloR = w * (0.40f + 0.10f * params.haloAlpha)
@@ -223,14 +226,16 @@ fun RadiantBabajiFigure(
                     painter = painterResource(Artwork.BABAJI_HERO.artRes),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = BiasAlignment(0f, -0.55f)
                 )
             } else {
                 Image(
                     painter = painterResource(Artwork.BABAJI_EXHALE.artRes),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = BiasAlignment(0f, -0.55f)
                 )
                 Image(
                     painter = painterResource(Artwork.BABAJI_INHALE.artRes),
@@ -238,7 +243,8 @@ fun RadiantBabajiFigure(
                     modifier = Modifier.fillMaxSize().graphicsLayer {
                         alpha = BreathMotion.crossfadeAlpha(breath.fullness)
                     },
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = BiasAlignment(0f, -0.55f)
                 )
             }
         }

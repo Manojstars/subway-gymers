@@ -168,7 +168,11 @@ private fun EntryArtwork(entry: LibraryEntry, sizeDp: Int) {
             modifier = Modifier.fillMaxSize().clip(CircleShape)
                 .border(2.dp, accent, CircleShape),
             contentScale = ContentScale.Crop,
-            alignment = if (entry.action is LibraryAction.RoutineAction) androidx.compose.ui.BiasAlignment(0f, -0.2f) else Alignment.Center
+            // Routine art is the 4:5 golden figure in a square
+            // circle — bias to its face focal (y=0.22) so the
+            // crown survives the crop; square art is exact-fit.
+            alignment = if (entry.action is LibraryAction.RoutineAction) androidx.compose.ui.BiasAlignment(0f, -0.55f)
+            else androidx.compose.ui.BiasAlignment(0f, -0.35f)
         )
         Box(
             Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape)
@@ -468,6 +472,7 @@ fun SitTogetherScreen(
             artRes = R.drawable.art_scene_sittogether,
             contentDescription = "Practitioners sitting together in shared silence",
             heightDp = 200,
+            focalX = 0.5f, focalY = 0.34f,
             modifier = Modifier.padding(top = 8.dp)
         )
         Text(

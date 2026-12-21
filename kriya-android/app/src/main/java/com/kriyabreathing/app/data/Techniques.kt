@@ -19,43 +19,53 @@ enum class Instrument {
  * unclipped radial (null mask). [aspect] is width/height of the
  * bundled render, so the figure box never distorts it.
  */
-enum class Artwork(val artRes: Int, val maskRes: Int? = null, val aspect: Float = 1f) {
+enum class Artwork(
+    val artRes: Int,
+    val maskRes: Int? = null,
+    val aspect: Float = 1f,
+    /** Face focal point as a fraction of the render (v0.8.2,
+     *  measured on the bundled artwork). Crop placements bias
+     *  toward it so the face stays in the upper third and is
+     *  never the part a wide banner cuts off. */
+    val focalX: Float = 0.5f,
+    val focalY: Float = 0.20f
+) {
     // Earlier artwork (kept: medallion, share card, caution, library).
-    FRONT(R.drawable.art_front, R.drawable.mask_front),
-    SATKRIYA(R.drawable.art_satkriya, R.drawable.mask_satkriya, 0.5f),
-    ANTARNAAD(R.drawable.art_antarnaad, R.drawable.mask_antarnaad, 0.5f),
-    EGOERADICATOR(R.drawable.art_egoeradicator, R.drawable.mask_egoeradicator),
-    GOLDEN(R.drawable.art_kriyaba_golden, aspect = 0.8f),
-    CLASSIC(R.drawable.art_classic),
-    CALM(R.drawable.art_calm),
-    PEAK(R.drawable.art_peak),
+    FRONT(R.drawable.art_front, R.drawable.mask_front, focalY = 0.25f),
+    SATKRIYA(R.drawable.art_satkriya, R.drawable.mask_satkriya, 0.5f, focalY = 0.30f),
+    ANTARNAAD(R.drawable.art_antarnaad, R.drawable.mask_antarnaad, 0.5f, focalY = 0.34f),
+    EGOERADICATOR(R.drawable.art_egoeradicator, R.drawable.mask_egoeradicator, focalY = 0.19f),
+    GOLDEN(R.drawable.art_kriyaba_golden, aspect = 0.8f, focalY = 0.22f),
+    CLASSIC(R.drawable.art_classic, focalY = 0.24f),
+    CALM(R.drawable.art_calm, focalY = 0.25f),
+    PEAK(R.drawable.art_peak, focalY = 0.25f),
     // v0.8.0 Babaji master set.
-    BABAJI_HERO(R.drawable.art_babaji_hero),
-    BABAJI_INHALE(R.drawable.art_babaji_inhale),
-    BABAJI_EXHALE(R.drawable.art_babaji_exhale),
-    BABAJI_CLOSEUP(R.drawable.art_babaji_closeup),
-    BABAJI_CAVE(R.drawable.art_babaji_cave),
-    BABAJI_SPINE(R.drawable.art_babaji_spine),
+    BABAJI_HERO(R.drawable.art_babaji_hero, focalY = 0.17f),
+    BABAJI_INHALE(R.drawable.art_babaji_inhale, focalY = 0.17f),
+    BABAJI_EXHALE(R.drawable.art_babaji_exhale, focalY = 0.17f),
+    BABAJI_CLOSEUP(R.drawable.art_babaji_closeup, focalY = 0.30f),
+    BABAJI_CAVE(R.drawable.art_babaji_cave, focalX = 0.36f, focalY = 0.38f),
+    BABAJI_SPINE(R.drawable.art_babaji_spine, focalX = 0.66f, focalY = 0.17f),
     // v0.8.0 pose renders. POSE_NADI / POSE_BHRAMARI have no guided
     // technique yet (no alternate-nostril or bhramari session exists);
     // they are registered so the asset is addressable when one lands,
     // and are deliberately mapped to nothing today.
-    POSE_SATKRIYA(R.drawable.art_pose_satkriya),
-    POSE_ANTARNAAD(R.drawable.art_pose_antarnaad),
-    POSE_KIRTAN(R.drawable.art_pose_kirtan),
-    POSE_NADI(R.drawable.art_pose_nadi),
-    POSE_BHRAMARI(R.drawable.art_pose_bhramari),
-    POSE_SITALI(R.drawable.art_pose_sitali),
-    POSE_SITKARI(R.drawable.art_pose_sitkari),
-    POSE_SHAMBHAVI(R.drawable.art_pose_shambhavi),
-    POSE_TRATAKA(R.drawable.art_pose_trataka),
-    POSE_VIPAREETA(R.drawable.art_pose_vipareeta),
-    POSE_PALMSUP(R.drawable.art_pose_palmsup),
-    POSE_ENERGIZATION(R.drawable.art_pose_energization),
+    POSE_SATKRIYA(R.drawable.art_pose_satkriya, focalY = 0.30f),
+    POSE_ANTARNAAD(R.drawable.art_pose_antarnaad, focalY = 0.19f),
+    POSE_KIRTAN(R.drawable.art_pose_kirtan, focalY = 0.18f),
+    POSE_NADI(R.drawable.art_pose_nadi, focalY = 0.18f),
+    POSE_BHRAMARI(R.drawable.art_pose_bhramari, focalY = 0.18f),
+    POSE_SITALI(R.drawable.art_pose_sitali, focalY = 0.18f),
+    POSE_SITKARI(R.drawable.art_pose_sitkari, focalY = 0.18f),
+    POSE_SHAMBHAVI(R.drawable.art_pose_shambhavi, focalY = 0.17f),
+    POSE_TRATAKA(R.drawable.art_pose_trataka, focalY = 0.17f),
+    POSE_VIPAREETA(R.drawable.art_pose_vipareeta, focalX = 0.30f, focalY = 0.72f),
+    POSE_PALMSUP(R.drawable.art_pose_palmsup, focalY = 0.17f),
+    POSE_ENERGIZATION(R.drawable.art_pose_energization, focalY = 0.17f),
     // v0.8.0 scene renders (screen headers, never session figures).
-    SCENE_SITTOGETHER(R.drawable.art_scene_sittogether),
-    SCENE_DIARY(R.drawable.art_scene_diary),
-    SCENE_LEARN(R.drawable.art_scene_learn)
+    SCENE_SITTOGETHER(R.drawable.art_scene_sittogether, focalY = 0.34f),
+    SCENE_DIARY(R.drawable.art_scene_diary, focalX = 0.73f, focalY = 0.27f),
+    SCENE_LEARN(R.drawable.art_scene_learn, focalX = 0.25f, focalY = 0.21f)
 }
 
 /**
@@ -87,11 +97,12 @@ fun anchorsFor(art: Artwork): Anchors = when (art) {
         nose = 0.50f to 0.367f,
         fillBase = 0.940f, fillTop = 0.430f
     )
-    // v0.7.5 ultra-realistic 60°-V render, measured on the 1600px master:
-    // crown 0.05, nose 0.185, heart-light 0.44, navel 0.63.
+    // v0.8.2 re-measured on the bundled renders (grid overlay):
+    // the v0.8.0 centred estimates sat ~0.15 of the frame too low,
+    // so glow/motes registered on the belly instead of the heart.
     Artwork.EGOERADICATOR -> Anchors(
-        navel = 0.50f to 0.63f, heart = 0.50f to 0.44f, crown = 0.50f to 0.05f,
-        nose = 0.50f to 0.185f,
+        navel = 0.50f to 0.56f, heart = 0.50f to 0.40f, crown = 0.50f to 0.08f,
+        nose = 0.50f to 0.19f,
         fillBase = 0.92f, fillTop = 0.35f
     )
     Artwork.ANTARNAAD -> Anchors(
@@ -99,33 +110,88 @@ fun anchorsFor(art: Artwork): Anchors = when (art) {
         nose = 0.50f to 0.345f,
         fillBase = 0.812f, fillTop = 0.440f
     )
-    // v0.8.0 square renders: centred seated figure estimates
-    // (crown ~0.14, nose ~0.30, heart ~0.52, navel ~0.66). These
-    // only register the soft glow and air motes; re-measure on
-    // device if a render's framing differs.
+    // Seated square renders: crown ~0.05, nose ~0.17, heart-light
+    // ~0.37, navel ~0.54 (hero/inhale/exhale and the seated poses).
     Artwork.BABAJI_HERO, Artwork.BABAJI_INHALE, Artwork.BABAJI_EXHALE,
-    Artwork.BABAJI_SPINE, Artwork.POSE_PALMSUP, Artwork.POSE_ENERGIZATION,
+    Artwork.POSE_PALMSUP, Artwork.POSE_SHAMBHAVI, Artwork.POSE_TRATAKA -> Anchors(
+        navel = 0.50f to 0.54f, heart = 0.50f to 0.37f, crown = 0.50f to 0.05f,
+        nose = 0.50f to 0.17f,
+        fillBase = 0.90f, fillTop = 0.30f
+    )
     Artwork.POSE_KIRTAN, Artwork.POSE_NADI, Artwork.POSE_BHRAMARI,
-    Artwork.POSE_SITALI, Artwork.POSE_SITKARI, Artwork.GOLDEN,
-    Artwork.CLASSIC, Artwork.CALM, Artwork.PEAK -> Anchors(
-        navel = 0.50f to 0.66f, heart = 0.50f to 0.52f, crown = 0.50f to 0.14f,
+    Artwork.POSE_SITALI, Artwork.POSE_SITKARI -> Anchors(
+        navel = 0.50f to 0.55f, heart = 0.50f to 0.39f, crown = 0.50f to 0.06f,
+        nose = 0.50f to 0.18f,
+        fillBase = 0.90f, fillTop = 0.32f
+    )
+    // Hands to the face: heart-light sits a little lower.
+    Artwork.POSE_ANTARNAAD -> Anchors(
+        navel = 0.50f to 0.56f, heart = 0.50f to 0.42f, crown = 0.50f to 0.07f,
+        nose = 0.50f to 0.19f,
+        fillBase = 0.90f, fillTop = 0.34f
+    )
+    // Arms overhead: the whole figure sits lower in frame.
+    Artwork.POSE_SATKRIYA -> Anchors(
+        navel = 0.50f to 0.59f, heart = 0.50f to 0.45f, crown = 0.50f to 0.23f,
+        nose = 0.50f to 0.31f,
+        fillBase = 0.92f, fillTop = 0.38f
+    )
+    // Standing figure: heart/navel higher than the seated poses.
+    Artwork.POSE_ENERGIZATION -> Anchors(
+        navel = 0.50f to 0.43f, heart = 0.50f to 0.31f, crown = 0.50f to 0.09f,
+        nose = 0.50f to 0.17f,
+        fillBase = 0.95f, fillTop = 0.26f
+    )
+    // Profile spine-of-light: figure right of centre.
+    Artwork.BABAJI_SPINE -> Anchors(
+        navel = 0.68f to 0.54f, heart = 0.68f to 0.37f, crown = 0.68f to 0.04f,
+        nose = 0.63f to 0.16f,
+        fillBase = 0.90f, fillTop = 0.30f
+    )
+    // Inverted pose: head low-left, heart mid-frame.
+    Artwork.POSE_VIPAREETA -> Anchors(
+        navel = 0.52f to 0.70f, heart = 0.38f to 0.72f, crown = 0.18f to 0.72f,
+        nose = 0.24f to 0.74f,
+        fillBase = 0.85f, fillTop = 0.60f
+    )
+    // Close-up: face fills the frame, chest at the bottom edge.
+    Artwork.BABAJI_CLOSEUP -> Anchors(
+        navel = 0.50f to 0.95f, heart = 0.50f to 0.80f, crown = 0.50f to 0.05f,
         nose = 0.50f to 0.30f,
-        fillBase = 0.90f, fillTop = 0.40f
+        fillBase = 0.98f, fillTop = 0.70f
     )
-    // Arms raised / gaze poses: heart sits a little higher.
-    Artwork.POSE_SATKRIYA, Artwork.POSE_ANTARNAAD,
-    Artwork.POSE_SHAMBHAVI, Artwork.POSE_TRATAKA -> Anchors(
-        navel = 0.50f to 0.64f, heart = 0.50f to 0.48f, crown = 0.50f to 0.10f,
-        nose = 0.50f to 0.28f,
-        fillBase = 0.90f, fillTop = 0.38f
+    // Cave emblem: figure left-of-centre, smaller in frame.
+    Artwork.BABAJI_CAVE -> Anchors(
+        navel = 0.36f to 0.62f, heart = 0.36f to 0.52f, crown = 0.36f to 0.31f,
+        nose = 0.36f to 0.38f,
+        fillBase = 0.85f, fillTop = 0.45f
     )
-    // Inverted / scene / close-up art is never a breathing figure;
-    // anchors exist only so overlays can register harmlessly.
-    Artwork.POSE_VIPAREETA, Artwork.BABAJI_CLOSEUP, Artwork.BABAJI_CAVE,
-    Artwork.SCENE_SITTOGETHER, Artwork.SCENE_DIARY, Artwork.SCENE_LEARN -> Anchors(
-        navel = 0.50f to 0.60f, heart = 0.50f to 0.50f, crown = 0.50f to 0.16f,
-        nose = 0.50f to 0.32f,
-        fillBase = 0.90f, fillTop = 0.40f
+    // Scene renders (headers, never breathing figures).
+    Artwork.SCENE_SITTOGETHER -> Anchors(
+        navel = 0.50f to 0.58f, heart = 0.50f to 0.47f, crown = 0.50f to 0.27f,
+        nose = 0.50f to 0.34f,
+        fillBase = 0.85f, fillTop = 0.40f
+    )
+    Artwork.SCENE_DIARY -> Anchors(
+        navel = 0.73f to 0.58f, heart = 0.73f to 0.44f, crown = 0.73f to 0.18f,
+        nose = 0.71f to 0.27f,
+        fillBase = 0.88f, fillTop = 0.38f
+    )
+    Artwork.SCENE_LEARN -> Anchors(
+        navel = 0.25f to 0.52f, heart = 0.25f to 0.37f, crown = 0.25f to 0.13f,
+        nose = 0.25f to 0.21f,
+        fillBase = 0.85f, fillTop = 0.32f
+    )
+    // Earlier medallion art (front measured separately above).
+    Artwork.GOLDEN -> Anchors(
+        navel = 0.50f to 0.52f, heart = 0.50f to 0.38f, crown = 0.50f to 0.13f,
+        nose = 0.50f to 0.22f,
+        fillBase = 0.90f, fillTop = 0.32f
+    )
+    Artwork.CLASSIC, Artwork.CALM, Artwork.PEAK -> Anchors(
+        navel = 0.50f to 0.58f, heart = 0.50f to 0.42f, crown = 0.50f to 0.12f,
+        nose = 0.50f to 0.25f,
+        fillBase = 0.90f, fillTop = 0.35f
     )
 }
 
@@ -190,7 +256,7 @@ object TechniqueProvenance {
         "sat_kriya" to Entry("Kundalini Yoga (3HO/KRI)", "B", "techniques/kundalini-3ho/sat-kriya.md", listOf("3HO / KRI Sadhana Guidelines — Sat Kriya (about 8 chants per 10 seconds)")),
         "one_minute" to Entry("Kundalini Yoga (3HO)", "B", "techniques/kundalini-3ho/one-minute-breath.md", listOf("3HO guide to One-Minute Breath (Akal Pranayam) — 5-5-5 to 20-20-20 progression")),
         "come_back" to Entry("Kundalini Yoga (as taught by Imagine Yoga Academy)", "C", "techniques/kundalini-3ho/come-back-to-yourself.md", listOf("As taught by Imagine Yoga Academy ('Come Back to Yourself' series) — no KRI/3HO original found; credited to the academy by name")),
-        "breath_of_fire" to Entry("Kundalini Yoga (3HO)", "B", "techniques/kundalini-3ho/breath-of-fire.md", listOf("3HO, Breath of Fire guidance (2–3 cycles/sec published; app starts beginners at 1/sec)")),
+        "breath_of_fire" to Entry("Kundalini Yoga (3HO)", "B", "techniques/kundalini-3ho/breath-of-fire.md", listOf("3HO, Breath of Fire guidance (2–3 cycles/sec published; app builds beginners gently to 1/sec)")),
         "hong_sau" to Entry("Babaji–Yogananda lineage (SRF/Ananda public teaching)", "B", "techniques/yogananda-lineage/hong-sau.md", listOf("SRF public Hong-Sau instruction (yogananda.org)", "Ananda, Hong-Sau Technique of Concentration (public instruction)")),
         "kirtan_kriya" to Entry("Kundalini Yoga (KRI)", "B", "techniques/kundalini-3ho/kirtan-kriya.md", listOf("Library of Teachings record 'Kirtan Kriya' (© The Teachings of Yogi Bhajan)", "The Aquarian Teacher (KRI Level One), meditations")),
         "ego_eradicator" to Entry("Kundalini Yoga (KRI)", "B", "techniques/kundalini-3ho/ego-eradicator.md", listOf("The Aquarian Teacher (KRI Level One), p. 337", "Sadhana Guidelines (KRI)")),
@@ -343,7 +409,7 @@ object Techniques {
             difficulty = "Intermediate", tagline = "Powered from the navel — equal in, equal out",
             pattern = "Rapid, even, continuous breathing through the nose, driven by the " +
                 "navel: it pulls in and up on the exhale and releases on the inhale. " +
-                "Beginners start at 1 cycle per second, in rounds with rests. When in " +
+                "Beginners build gently to 1 cycle per second, in rounds with rests. When in " +
                 "doubt, 3HO itself advises Long Deep Breathing instead.",
             artwork = Artwork.BABAJI_HERO, instrument = Instrument.PULSE_COUNTER,
             cautionGated = true,

@@ -565,6 +565,7 @@ fun DiaryScreen(
         SceneHeaderImage(
             artRes = R.drawable.art_scene_diary,
             heightDp = 140,
+            focalX = 0.73f, focalY = 0.27f,
             modifier = Modifier.padding(top = 6.dp)
         )
         Text(
@@ -755,7 +756,8 @@ fun PresenceScreen(
                 painter = painterResource(R.drawable.art_front),
                 contentDescription = null,
                 modifier = Modifier.size(130.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.35f)
             )
         }
         Text(

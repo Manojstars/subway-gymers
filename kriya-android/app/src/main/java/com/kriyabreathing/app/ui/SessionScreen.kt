@@ -53,9 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -316,7 +314,7 @@ fun SessionScreen(
                         pulse = state.breathPulse,
                         pulseActive = state.pulseActive,
                         running = state.running && !state.paused,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxSize(),
                         onDark = dark
                     )
                     if (technique.instrument == Instrument.PULSE_COUNTER && state.pulseActive) {
@@ -731,11 +729,13 @@ fun CautionScreen(
         }
         Text("Before you begin", fontFamily = KriyaFonts.Display, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = KriyaColors.HeadingBrown)
         Spacer(Modifier.height(10.dp))
-        Image(
-            painter = painterResource(com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(technique).artwork.artRes),
+        val cautionArt = com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(technique).artwork
+        PoseFitImage(
+            artRes = cautionArt.artRes,
             contentDescription = technique.name,
-            modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(Tokens.RadiusCard)),
-            contentScale = ContentScale.Crop
+            heightDp = 220,
+            focalX = cautionArt.focalX,
+            focalY = cautionArt.focalY
         )
         Spacer(Modifier.height(16.dp))
         val lines = when (technique.id) {
@@ -749,7 +749,7 @@ fun CautionScreen(
                 "Avoid Breath of Fire during pregnancy and menstruation.",
                 "Stop at once if you feel dizzy, light-headed or unwell.",
                 "If you have a medical condition, check with your healthcare provider first.",
-                "Beginners start gently — 1 cycle per second, with rests.",
+                "Beginners build gently to 1 cycle per second, with rests.",
                 "When in doubt, 3HO itself advises Long Deep Breathing instead."
             )
             "sat_kriya" -> listOf(

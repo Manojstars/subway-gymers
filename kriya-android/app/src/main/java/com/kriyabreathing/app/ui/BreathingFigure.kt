@@ -5,7 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -124,17 +124,18 @@ fun SessionFigure(
         animationSpec = when {
             reducedMotion -> spring(stiffness = 4000f)
             isPulse || visual.family == MotionFamily.F4_PUMP ->
-                spring(dampingRatio = 0.9f, stiffness = 320f)
+                spring(dampingRatio = 0.9f, stiffness = 260f)
             visual.family == MotionFamily.F3_STAIRCASE ->
-                spring(dampingRatio = 1f, stiffness = 240f)
-            else -> spring(dampingRatio = 0.88f, stiffness = 55f)
+                spring(dampingRatio = 1f, stiffness = 180f)
+            // v0.8.2: slower, smoother settle for slow breaths.
+            else -> spring(dampingRatio = 0.92f, stiffness = 38f)
         },
         label = "breathFullness"
     )
     val airflow by animateFloatAsState(
         targetValue = breath.airflow,
-        animationSpec = if (isPulse) spring(dampingRatio = 0.9f, stiffness = 320f)
-        else spring(dampingRatio = 0.9f, stiffness = 70f),
+        animationSpec = if (isPulse) spring(dampingRatio = 0.9f, stiffness = 260f)
+        else spring(dampingRatio = 0.92f, stiffness = 45f),
         label = "breathAirflow"
     )
 
@@ -153,22 +154,29 @@ fun SessionFigure(
     val scaleX = figureScale
     val scaleY = figureScale
     val peak = ((fullness - 0.8f) / 0.2f).coerceIn(0f, 1f)
-    // Hold glow pulse: ~4 s cycle, only while running a hold.
+    // Hold glow pulse: ~6 s cycle, only while running a hold.
     val holdPulse = if (running && !reducedMotion)
-        0.5f - 0.5f * cos(2f * PI.toFloat() * tSec / 4f) else 0f
+        0.5f - 0.5f * cos(2f * PI.toFloat() * tSec / 6f) else 0f
     val glow = BreathMotion.glowAlpha(fullness, breath.kind, holdPulse, reducedMotion)
 
-    Box(
-        modifier = modifier.aspectRatio(aspect).semantics {
+    // v0.8.2 fit: the figure box is the largest aspect-true box
+    // that fits BOTH the width and the height on offer, centred —
+    // a square render can no longer overflow a short session
+    // area and clip Babaji's head or seat off the grid.
+    BoxWithConstraints(
+        modifier = modifier.semantics {
             contentDescription = breathDescription(breath.kind)
-        }
+        },
+        contentAlignment = androidx.compose.ui.Alignment.Center
     ) {
+        val boxWidth = minOf(maxWidth, maxHeight * aspect)
+        Box(Modifier.size(boxWidth, boxWidth / aspect)) {
         // ---- Golden aura + mandala ring: the bloom breathes with him ----
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width * anchors.heart.first
             val cy = size.height * anchors.heart.second
             val baseR = size.width * 0.34f
-            val rotation = if (reducedMotion) 0f else (tSec * 4f) % 360f
+            val rotation = if (reducedMotion) 0f else (tSec * 2f) % 360f
             rotate(rotation, Offset(cx, cy)) {
                 for (i in 0 until 12) {
                     rotate(i * 30f, Offset(cx, cy)) {
@@ -220,7 +228,7 @@ fun SessionFigure(
                         painter = painterResource(Artwork.BABAJI_EXHALE.artRes),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.FillBounds,
+                        contentScale = ContentScale.Fit,
                         colorFilter = WarmGoldGrade
                     )
                     Image(
@@ -229,7 +237,7 @@ fun SessionFigure(
                         modifier = Modifier.fillMaxSize().graphicsLayer {
                             alpha = BreathMotion.crossfadeAlpha(fullness)
                         },
-                        contentScale = ContentScale.FillBounds,
+                        contentScale = ContentScale.Fit,
                         colorFilter = WarmGoldGrade
                     )
                 }
@@ -239,7 +247,7 @@ fun SessionFigure(
                     painter = painterResource(artwork.artRes),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds,
+                    contentScale = ContentScale.Fit,
                     colorFilter = WarmGoldGrade
                 )
             }
@@ -355,6 +363,7 @@ fun SessionFigure(
         if (!reducedMotion && visual.mode != FigureMode.STILL_EMBLEM) {
             AirParticles(anchors, airflow, breath.amplitude, running, frameMs, onDark)
         }
+        }
     }
 }
 
@@ -393,9 +402,9 @@ private fun AirParticles(
             // Spawn by airflow: in toward the face, out away from it,
             // a sparse ambient drift while the breath rests.
             val rate = when {
-                airflow > 0.12f -> 30f * airflow * amplitude + 4f
-                airflow < -0.12f -> 26f * (-airflow) * amplitude + 3f
-                else -> 2.5f
+                airflow > 0.12f -> 20f * airflow * amplitude + 3f
+                airflow < -0.12f -> 17f * (-airflow) * amplitude + 2f
+                else -> 1.8f
             }
             spawnAcc += rate * dt
             while (spawnAcc >= 1f) {
@@ -409,7 +418,7 @@ private fun AirParticles(
                         val sy = nose.y + sin(ang) * r * 0.8f - h * 0.02f
                         val dx = nose.x - sx; val dy = nose.y - sy
                         val len = sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
-                        val speed = w * (0.10f + Random.nextFloat() * 0.07f)
+                        val speed = w * (0.07f + Random.nextFloat() * 0.05f)
                         val swirl = w * 0.015f
                         particles += AirParticle(
                             x = sx, y = sy,
@@ -422,7 +431,7 @@ private fun AirParticles(
                     }
                     airflow < -0.12f -> {
                         val a = (Random.nextFloat() - 0.5f) * 2.2f // fan below the face
-                        val speed = w * (0.05f + Random.nextFloat() * 0.06f)
+                        val speed = w * (0.035f + Random.nextFloat() * 0.04f)
                         particles += AirParticle(
                             x = nose.x + (Random.nextFloat() - 0.5f) * w * 0.03f,
                             y = nose.y + (Random.nextFloat() - 0.5f) * h * 0.02f,
@@ -522,9 +531,11 @@ fun IdleCrossfadeHero(sizeDp: Int = 220, modifier: Modifier = Modifier) {
         }
     }
     val idle = BreathMotion.idle(frameMs)
-    // Idle fullness swings 0.22..0.48; stretch it to a visible
-    // crossfade without exaggerating the breath itself.
-    val curve = ((idle.fullness - 0.22f) / 0.26f).coerceIn(0f, 1f)
+    // Idle fullness swings 0.22..0.48 over the 12 s cycle
+    // (5 breaths/min). v0.8.2: map it to a partial crossfade
+    // (0.2..0.8) instead of a full swing — Babaji breathes
+    // gently, the picture never fully swaps.
+    val curve = 0.2f + 0.6f * ((idle.fullness - 0.22f) / 0.26f).coerceIn(0f, 1f)
     val scale = BreathMotion.figureScale(curve, reducedMotion)
     val glow = BreathMotion.glowAlpha(curve, BreathKind.NATURAL, reducedMotion = reducedMotion)
 
@@ -557,14 +568,16 @@ fun IdleCrossfadeHero(sizeDp: Int = 220, modifier: Modifier = Modifier) {
                     painter = painterResource(Artwork.BABAJI_HERO.artRes),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.55f)
                 )
             } else {
                 Image(
                     painter = painterResource(Artwork.BABAJI_EXHALE.artRes),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.55f)
                 )
                 Image(
                     painter = painterResource(Artwork.BABAJI_INHALE.artRes),
@@ -572,7 +585,8 @@ fun IdleCrossfadeHero(sizeDp: Int = 220, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxSize().graphicsLayer {
                         alpha = BreathMotion.crossfadeAlpha(curve)
                     },
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.55f)
                 )
             }
         }

@@ -23,7 +23,7 @@ data class SessionOptions(
     val ratioIn: Int = 4,
     val ratioOut: Int = 4,
     val ombLevel: Int = 2,          // One-Minute Breath level 1..4 → 5/10/15/20 s phases
-    val bofPace: Float = 1f,        // Breath of Fire cycles per second
+    val bofPace: Float = 1f,        // Breath of Fire target cycles/sec (rounds ramp up to it)
     val breathCount: Int = 26,      // Sitali counted breaths
     val sitkari: Boolean = false,
     val noHold: Boolean = false,    // Come Back to Yourself: 5-in/5-out variant, hold skipped
@@ -131,7 +131,9 @@ class SessionEngine(
 
     // Hong-Sau calibration: wall-clock taps recorded by the UI.
     private val calibTapTimes = mutableListOf<Long>()
-    @Volatile private var calibCycleMs: Long = 5_500L
+    // Uncalibrated fallback: one natural 11 s cycle (5.5/min),
+    // never a forced fast rhythm (v0.8.2; was 5.5 s ≈ 11/min).
+    @Volatile private var calibCycleMs: Long = 11_000L
 
     // Breath of Fire: cycles accumulate across rehearsal + work rounds.
     private var pulseCycleBase = 0
@@ -177,7 +179,7 @@ class SessionEngine(
         skipStepRequested = false
         skipSectionRequested = false
         calibTapTimes.clear()
-        calibCycleMs = 5_500L
+        calibCycleMs = 11_000L
         pulseCycleBase = 0
 
         // Babaji presence ritual (panel selection): every session opens with

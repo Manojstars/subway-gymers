@@ -45,11 +45,11 @@ data class TechniqueVisual(
  *  - segmented → BABAJI_HERO · CROSSFADE · F3 (equal strokes)
  *  - eight_stroke → BABAJI_HERO · CROSSFADE · F3
  *  - antar_naad → POSE_ANTARNAAD · POSE · F2 (mantra, natural breath)
- *  - sat_kriya → POSE_SATKRIYA · POSE · F4 (0.8 cycles/s)
+ *  - sat_kriya → POSE_SATKRIYA · POSE · F4 (builds 0.5→0.65→0.8 cycles/s)
  *  - one_minute → BABAJI_HERO · CROSSFADE · F1 (hold freezes)
  *  - come_back → POSE_PALMSUP · POSE · F1 (hands at heart, 5-5-5)
  *  - breath_of_fire → BABAJI_HERO · CROSSFADE · F4 (equal in/out;
- *    classic pace 2/s, beginners start at 1/s — see Programs)
+ *    classic pace 2/s, beginners build gently to 1/s — see Programs)
  *  - hong_sau → BABAJI_HERO · CROSSFADE · F1
  *  - kirtan_kriya → POSE_KIRTAN · POSE · F2
  *  - ego_eradicator → EGOERADICATOR (existing 60° render) · POSE · F4
@@ -127,4 +127,43 @@ object TechniqueVisuals {
     /** Restricted info-only entries: one still emblem for all. */
     fun infoVisual(entry: InfoEntry): TechniqueVisual =
         TechniqueVisual(Artwork.BABAJI_CAVE, FigureMode.STILL_EMBLEM, MotionFamily.F2_STILLNESS)
+}
+
+
+/**
+ * v0.8.2 image fit: focal-point crop math, pure and unit-tested.
+ *
+ * All v0.8.0 renders are square; wide banners (aspect > 1) crop
+ * them vertically and tall boxes crop horizontally. A centre crop
+ * cuts the head off seated poses (face focal y ≈ 0.17). Given the
+ * face focal fraction and the fraction of the image that stays
+ * visible along that axis, [bias] returns the Compose
+ * BiasAlignment bias (-1 = show the top/left, +1 = bottom/right)
+ * that centres the visible window on the focal point, clamped so
+ * the window never leaves the image.
+ */
+object ImageFit {
+    fun bias(focal: Float, visibleFraction: Float): Float {
+        val visible = visibleFraction.coerceIn(0.05f, 1f)
+        if (visible >= 0.999f) return 0f
+        // Window start that centres the focal point, clamped in-frame.
+        val start = (focal - visible / 2f).coerceIn(0f, 1f - visible)
+        return (start / (1f - visible)) * 2f - 1f
+    }
+
+    /**
+     * Visible fraction of a square-ish image (width/height =
+     * [artAspect]) inside a container of [containerAspect] under
+     * ContentScale.Crop, as (visibleWidth, visibleHeight).
+     */
+    fun visibleFraction(containerAspect: Float, artAspect: Float = 1f): Pair<Float, Float> {
+        if (containerAspect <= 0f || artAspect <= 0f) return 1f to 1f
+        return if (containerAspect > artAspect) {
+            // Wider box: full width, cropped height.
+            1f to (artAspect / containerAspect).coerceIn(0f, 1f)
+        } else {
+            // Taller box: full height, cropped width.
+            (containerAspect / artAspect).coerceIn(0f, 1f) to 1f
+        }
+    }
 }

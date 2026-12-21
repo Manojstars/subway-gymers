@@ -109,13 +109,13 @@ class VisualUpgradeTest {
             Techniques.byIdOrSilence("eight_stroke"), SessionOptions(minutes = 5)
         )
         plan.cycleSteps.filter { it.segmentInhale }.forEach { step ->
-            val tread = BreathMotion.fromStep(step, 0.6f, 540)
-            val end = BreathMotion.fromStep(step, 1f, 900)
+            val tread = BreathMotion.fromStep(step, 0.7f, 875)
+            val end = BreathMotion.fromStep(step, 1f, 1250)
             assertEquals("stroke tread is flat", tread.fullness, end.fullness, 0.001f)
             assertEquals("no air moves on the tread", 0f, tread.airflow, 0.001f)
             assertTrue(
                 "stroke still climbs before the tread",
-                BreathMotion.fromStep(step, 0.25f, 225).fullness < tread.fullness
+                BreathMotion.fromStep(step, 0.25f, 312).fullness < tread.fullness
             )
         }
         // Segmented exhale strokes step down the same way.
@@ -124,8 +124,8 @@ class VisualUpgradeTest {
             SessionOptions(minutes = 5, ratioIn = 4, ratioOut = 4)
         )
         seg.cycleSteps.filter { !it.segmentInhale }.forEach { step ->
-            val tread = BreathMotion.fromStep(step, 0.6f, 690)
-            val end = BreathMotion.fromStep(step, 1f, 1150)
+            val tread = BreathMotion.fromStep(step, 0.7f, 1050)
+            val end = BreathMotion.fromStep(step, 1f, 1500)
             assertEquals("segmented tread is flat", tread.fullness, end.fullness, 0.001f)
         }
     }
@@ -138,32 +138,35 @@ class VisualUpgradeTest {
             Techniques.byIdOrSilence("breath_of_fire"),
             SessionOptions(minutes = 5, bofPace = 2f)
         )
-        val bofPulse = bof.cycleSteps.first {
+        // Rounds ramp gently (60% → 80% → full pace, v0.8.2).
+        val bofSegments = bof.cycleSteps.filter {
             it.kind == StepKind.PULSE && it.phaseLabel == "Breath of Fire"
         }
-        assertEquals(2f, bofPulse.pulseRate, 0.001f)
-        val out = BreathMotion.fromStep(bofPulse, 0f, 125)   // exhale half
-        val `in` = BreathMotion.fromStep(bofPulse, 0f, 375)  // inhale half
+        assertEquals(listOf(1.2f, 1.6f, 2f), bofSegments.take(3).map { it.pulseRate })
+        val bofPulse = bofSegments.first { it.pulseRate == 2f }
+        val out = BreathMotion.fromStep(bofPulse, 0f, 10_125)   // exhale half, post-ramp
+        val `in` = BreathMotion.fromStep(bofPulse, 0f, 10_375)  // inhale half
         assertTrue("BoF exhales first", out.airflow < 0f)
         assertTrue("BoF inhales second", `in`.airflow > 0f)
         assertEquals(
             "BoF period is 500 ms at 2/s",
             out.fullness,
-            BreathMotion.fromStep(bofPulse, 0f, 625).fullness, 0.001f
+            BreathMotion.fromStep(bofPulse, 0f, 10_625).fullness, 0.001f
         )
         // Sat Kriya pumps at 0.8 cycles/s (one Sat-Naam ≈ 1.25 s).
         val sat = Programs.build(
             Techniques.byIdOrSilence("sat_kriya"), SessionOptions(minutes = 3)
         )
-        val satPulse = sat.cycleSteps.first { it.kind == StepKind.PULSE }
-        assertEquals(0.8f, satPulse.pulseRate, 0.001f)
+        val satSegments = sat.cycleSteps.filter { it.kind == StepKind.PULSE }
+        assertEquals(listOf(0.5f, 0.65f, 0.8f), satSegments.map { it.pulseRate })
+        val satPulse = satSegments.last()
         assertEquals(
             "Sat Kriya period is 1250 ms at 0.8/s",
-            BreathMotion.fromStep(satPulse, 0f, 300).fullness,
-            BreathMotion.fromStep(satPulse, 0f, 1550).fullness, 0.001f
+            BreathMotion.fromStep(satPulse, 0f, 10_300).fullness,
+            BreathMotion.fromStep(satPulse, 0f, 11_550).fullness, 0.001f
         )
-        assertTrue(BreathMotion.fromStep(satPulse, 0f, 300).airflow < 0f)  // SAT
-        assertTrue(BreathMotion.fromStep(satPulse, 0f, 950).airflow > 0f)  // NAAM
+        assertTrue(BreathMotion.fromStep(satPulse, 0f, 10_300).airflow < 0f)  // SAT
+        assertTrue(BreathMotion.fromStep(satPulse, 0f, 10_950).airflow > 0f)  // NAAM
     }
 
     @Test
@@ -212,7 +215,7 @@ class VisualUpgradeTest {
             prev = a
         }
         assertEquals(1f, BreathMotion.figureScale(0f), 0.001f)
-        assertEquals(1.02f, BreathMotion.figureScale(1f), 0.001f)
+        assertEquals(1.015f, BreathMotion.figureScale(1f), 0.001f)
         assertEquals("reduced motion never scales", 1f, BreathMotion.figureScale(1f, true), 0.001f)
 
         val glowEmpty = BreathMotion.glowAlpha(0f, BreathKind.EXHALE)

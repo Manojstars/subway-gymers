@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -81,7 +82,7 @@ fun Medallion(
         com.kriyabreathing.app.session.BreathMotion.idle(frameMs)
     } else null
     val curve = idle?.let { ((it.fullness - 0.22f) / 0.26f).coerceIn(0f, 1f) } ?: 0f
-    val imgScale = 1f + 0.014f * curve
+    val imgScale = 1f + 0.010f * curve
     val bloom = bloomAlpha * (0.8f + 0.45f * curve)
 
     Box(modifier.size(sizeDp.dp), contentAlignment = Alignment.Center) {
@@ -109,7 +110,11 @@ fun Medallion(
                 }
                 .clip(CircleShape)
                 .border(2.dp, if (onDark) DarkTemple.Gold else KriyaColors.GoldIcon, CircleShape),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            // Square medallion in a square circle: exact fit, face
+            // focal in the upper third (bias is a no-op at 1:1 and
+            // keeps the framing if the box ever changes shape).
+            alignment = androidx.compose.ui.BiasAlignment(0f, -0.35f)
         )
     }
 }
@@ -124,19 +129,84 @@ fun SceneHeaderImage(
     artRes: Int,
     contentDescription: String? = null,
     heightDp: Int = 150,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // v0.8.2: face focal point of the (square) render. The wide
+    // banner crops vertically; biasing the crop to the focal
+    // point keeps Babaji's face in frame instead of centre-
+    // cropping through his chest and cutting the head off.
+    focalX: Float = 0.5f,
+    focalY: Float = 0.30f
 ) {
-    Image(
-        painter = painterResource(artRes),
-        contentDescription = contentDescription,
-        modifier = modifier
+    BoxWithConstraints(
+        modifier
             .fillMaxWidth()
             .height(heightDp.dp)
             .clip(RoundedCornerShape(Tokens.RadiusCard))
+            .border(1.dp, KriyaColors.GoldIcon.copy(alpha = 0.55f), RoundedCornerShape(Tokens.RadiusCard))
+    ) {
+        val containerAspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 1f
+        val (visibleW, visibleH) =
+            com.kriyabreathing.app.data.ImageFit.visibleFraction(containerAspect)
+        Image(
+            painter = painterResource(artRes),
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alignment = androidx.compose.ui.BiasAlignment(
+                com.kriyabreathing.app.data.ImageFit.bias(focalX, visibleW),
+                com.kriyabreathing.app.data.ImageFit.bias(focalY, visibleH)
+            )
+        )
+    }
+}
+
+/**
+ * v0.8.2 pose fit: where the pose itself matters (detail,
+ * caution, info emblem, paywall shelf) the full square render
+ * is shown contain-fit — never cropped, never stretched — over
+ * a dimmed cover-crop of itself, so the card grid stays filled
+ * edge to edge and the whole figure (raised arms, crossed legs)
+ * is always visible.
+ */
+@Composable
+fun PoseFitImage(
+    artRes: Int,
+    contentDescription: String?,
+    heightDp: Int,
+    modifier: Modifier = Modifier,
+    focalX: Float = 0.5f,
+    focalY: Float = 0.30f
+) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(heightDp.dp)
+            .clip(RoundedCornerShape(Tokens.RadiusCard))
+            .background(DarkTemple.Bg)
             .border(1.dp, KriyaColors.GoldIcon.copy(alpha = 0.55f), RoundedCornerShape(Tokens.RadiusCard)),
-        contentScale = ContentScale.Crop,
-        alignment = Alignment.Center
-    )
+        contentAlignment = Alignment.Center
+    ) {
+        // Backdrop: same art, cover-cropped to the focal point,
+        // dimmed so the fitted pose reads as the subject.
+        Image(
+            painter = painterResource(artRes),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alignment = androidx.compose.ui.BiasAlignment(
+                com.kriyabreathing.app.data.ImageFit.bias(focalX, 0.6f),
+                com.kriyabreathing.app.data.ImageFit.bias(focalY, 0.6f)
+            ),
+            alpha = 0.45f
+        )
+        Image(
+            painter = painterResource(artRes),
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.Center
+        )
+    }
 }
 
 @Composable
@@ -320,10 +390,16 @@ fun techniqueArtRes(t: com.kriyabreathing.app.data.Technique): Int =
     com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(t).artwork.artRes
 
 /** Crop bias so tall pose artwork keeps the head inside the circle. */
-fun techniqueArtAlignment(t: com.kriyabreathing.app.data.Technique): Alignment =
-    // Square v0.8.0 renders: a slight upward bias keeps the head
-    // inside the circular card crop.
-    androidx.compose.ui.BiasAlignment(0f, -0.2f)
+fun techniqueArtAlignment(t: com.kriyabreathing.app.data.Technique): Alignment {
+    // Circular thumbs are square-on-square (exact fit, full pose
+    // visible); the bias records the measured face focal point so
+    // any future non-square thumb crops toward the face.
+    val art = com.kriyabreathing.app.data.TechniqueVisuals.forTechnique(t).artwork
+    return androidx.compose.ui.BiasAlignment(
+        com.kriyabreathing.app.data.ImageFit.bias(art.focalX, 0.8f),
+        com.kriyabreathing.app.data.ImageFit.bias(art.focalY, 0.8f)
+    )
+}
 
 /** Accent per technique — deterministic from the id, all ≥3:1 as graphics on PaleCream. */
 fun techniqueAccent(t: com.kriyabreathing.app.data.Technique): Color {

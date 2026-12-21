@@ -120,7 +120,9 @@ class BreathMotionTest {
             Techniques.byIdOrSilence("sat_kriya"),
             SessionOptions(minutes = 3)
         )
-        val pulse = plan.cycleSteps.first { it.kind == StepKind.PULSE }
+        // Built-up tempo segment (rounds ramp gently first, v0.8.2).
+        val pulse = plan.cycleSteps.filter { it.kind == StepKind.PULSE }
+            .maxByOrNull { it.pulseRate }!!
         // SAT (first half): navel pulls in — air out. NAAM: release — air in.
         val sat = BreathMotion.fromStep(pulse, 0f, 300)
         val naam = BreathMotion.fromStep(pulse, 0f, 950)

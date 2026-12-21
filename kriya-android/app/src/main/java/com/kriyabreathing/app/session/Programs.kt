@@ -22,7 +22,7 @@ object Programs {
         "forty-eight", "forty-nine", "fifty", "fifty-one", "fifty-two"
     )
 
-    private fun settleBreath(cueIn: String, cueOut: String, secIn: Long = 4, secOut: Long = 4) =
+    private fun settleBreath(cueIn: String, cueOut: String, secIn: Long = 5, secOut: Long = 6) =
         listOf(
             Step(
                 millis = secIn * 1000, cue = cueIn, phaseLabel = "Settle",
@@ -33,6 +33,47 @@ object Programs {
                 voiceStart = cueOut, breathSound = -1, fillFrom = 0.9f, fillTo = 0.04f
             )
         )
+
+    /**
+     * v0.8.2 gentler pump start: a pulse round ramps to its
+     * lineage tempo instead of starting there — 15 s at the first
+     * [rampRates] entry, 15 s at the second, then the remaining
+     * time at [targetRate]. Short rounds split into thirds.
+     * Breath of Fire / Ego Eradicator ramp 60% → 80% → target;
+     * Sat Kriya ramps 0.5 → 0.65 → 0.8 cycles/s (its ~8 chants
+     * per 10 s lineage tempo is unchanged once built up).
+     */
+    private fun pulseRampSteps(
+        totalMs: Long,
+        targetRate: Float,
+        rampRates: List<Float>,
+        phaseLabel: String,
+        cue: String? = null,
+        subCue: String? = null,
+        voiceStart: String? = null,
+        roundLabel: String = "",
+        pulseCalls: List<String> = emptyList(),
+        pulseCueA: String = "",
+        pulseCueB: String = ""
+    ): List<Step> {
+        val rampMs = if (totalMs >= 45_000L) 15_000L else totalMs / 3
+        val segments = listOf(
+            rampMs to rampRates[0],
+            rampMs to rampRates[1],
+            (totalMs - 2 * rampMs) to targetRate
+        ).filter { it.first > 0 }
+        return segments.mapIndexed { i, (millis, rate) ->
+            Step(
+                kind = StepKind.PULSE, millis = millis, phaseLabel = phaseLabel,
+                cue = cue, subCue = subCue,
+                voiceStart = if (i == 0) voiceStart else null,
+                bellAtStart = i == 0,
+                pulseRate = rate, fillFrom = 0.15f, fillTo = 0.15f,
+                roundLabel = roundLabel,
+                pulseCalls = pulseCalls, pulseCueA = pulseCueA, pulseCueB = pulseCueB
+            )
+        }
+    }
 
     /** Flexible scaling: Short ≈ half, Long ≈ 1.5× (capped at 45 min). */
     fun scaledMinutes(minutes: Int, scale: SessionScale): Int = when (scale) {
@@ -83,7 +124,7 @@ object Programs {
         val cycle = mutableListOf<Step>()
         for (n in 1..8) {
             cycle += Step(
-                millis = 900, phaseLabel = "Breathe in",
+                millis = 1_250, phaseLabel = "Breathe in",
                 cue = "Breathe in — stroke $n",
                 subCue = "Through the nose · sit tall",
                 voiceStart = "Stroke ${NUMBER_WORDS[n - 1]}",
@@ -93,7 +134,7 @@ object Programs {
             )
         }
         cycle += Step(
-            millis = 4000, phaseLabel = "Breathe out",
+            millis = 6000, phaseLabel = "Breathe out",
             cue = "One long breath out", subCue = "Through the nose · sit tall",
             voiceStart = "One long breath out", breathSound = -1,
             fillFrom = 0.95f, fillTo = 0.03f,
@@ -101,7 +142,7 @@ object Programs {
         )
         val post = listOf(
             Step(
-                millis = 4000, phaseLabel = "Finish", cue = "Inhale — fill completely",
+                millis = 5000, phaseLabel = "Finish", cue = "Inhale — fill completely",
                 voiceStart = "Inhale. Fill completely.", breathSound = 1,
                 fillFrom = 0.03f, fillTo = 0.95f
             ),
@@ -112,7 +153,7 @@ object Programs {
                 fillFrom = 0.95f, fillTo = 0.95f, ombPhase = 1
             ),
             Step(
-                millis = 4000, phaseLabel = "Relax", cue = "Exhale — relax completely",
+                millis = 6000, phaseLabel = "Relax", cue = "Exhale — relax completely",
                 voiceStart = "Exhale. Relax completely.", breathSound = -1,
                 fillFrom = 0.95f, fillTo = 0.02f
             )
@@ -132,7 +173,7 @@ object Programs {
         val outN = o.ratioOut
         for (k in 1..inN) {
             cycle += Step(
-                millis = 1150, phaseLabel = "Breathe in",
+                millis = 1500, phaseLabel = "Breathe in",
                 cue = "In — ${List(inN) { (it + 1).toString() }.joinToString(" · ")}",
                 subCue = "Equal strokes · tiny pause between each",
                 voiceStart = NUMBER_WORDS[k - 1].replaceFirstChar { it.uppercase() },
@@ -143,7 +184,7 @@ object Programs {
         }
         for (k in 1..outN) {
             cycle += Step(
-                millis = 1150, phaseLabel = "Breathe out",
+                millis = 1500, phaseLabel = "Breathe out",
                 cue = "Out — ${List(outN) { (it + 1).toString() }.joinToString(" · ")}",
                 subCue = "Equal strokes · tiny pause between each",
                 voiceStart = NUMBER_WORDS[k - 1].replaceFirstChar { it.uppercase() },
@@ -171,7 +212,7 @@ object Programs {
             val inCue = if (o.sitkari) "Sip the air in through your teeth"
             else "Sip the air in through your curled tongue"
             steps += Step(
-                millis = 4000, phaseLabel = "Breathe in", cue = inCue,
+                millis = 5500, phaseLabel = "Breathe in", cue = inCue,
                 subCue = "Feel the coolness · go slowly",
                 voiceStart = when {
                     i <= 3 -> inCue
@@ -182,7 +223,7 @@ object Programs {
                 countValue = i, countTotal = count
             )
             steps += Step(
-                millis = 4000, phaseLabel = "Breathe out",
+                millis = 5500, phaseLabel = "Breathe out",
                 cue = "Close your mouth — out through the nose",
                 subCue = "Feel the coolness · go slowly",
                 voiceStart = if (i <= 3) "Close your mouth. Out through the nose." else null,
@@ -268,17 +309,17 @@ object Programs {
                 fillFrom = 0.05f, fillTo = 0.3f
             )
         )
-        val practice = listOf(
-            Step(
-                kind = StepKind.PULSE, millis = limit, phaseLabel = "Sat Kriya",
-                subCue = "Eyes closed · focus at the brow point",
-                pulseRate = 0.8f,                       // one Sat-Naam cycle ≈ 1.25 s
-                pulseCalls = listOf("Sat", "Naam"),
-                pulseCueA = "SAT — pull the navel in and up",
-                pulseCueB = "NAAM — let the belly go",
-                fillFrom = 0.35f, fillTo = 0.35f
-            )
-        )
+        // Gentler start (v0.8.2): 0.5 → 0.65 → 0.8 cycles/s; the
+        // built-up tempo is the lineage ~8 chants per 10 seconds.
+        val practice = pulseRampSteps(
+            totalMs = limit, targetRate = 0.8f,
+            rampRates = listOf(0.5f, 0.65f),
+            phaseLabel = "Sat Kriya",
+            subCue = "Eyes closed · focus at the brow point",
+            pulseCalls = listOf("Sat", "Naam"),
+            pulseCueA = "SAT — pull the navel in and up",
+            pulseCueB = "NAAM — let the belly go"
+        ).map { it.copy(fillFrom = 0.35f, fillTo = 0.35f, bellAtStart = false) }
         val post = listOf(
             Step(
                 millis = 4000, phaseLabel = "Finish", cue = "Breathe in deeply",
@@ -352,7 +393,7 @@ object Programs {
                 fillFrom = 0.05f, fillTo = 0.3f
             )
         ) + settleBreath(
-            "Breathe in — long and deep", "Breathe out — let everything settle", 5, 5
+            "Breathe in — long and deep", "Breathe out — let everything settle", 5, 6
         )
         val cycle = if (o.noHold) listOf(
             Step(
@@ -409,13 +450,14 @@ object Programs {
             SessionScale.LONG -> 5
         }
         for (round in 1..rounds) {
-            steps += Step(
-                kind = StepKind.PULSE, millis = 60_000, phaseLabel = "Breath of Fire",
+            // Each round builds gently to the chosen pace (60% → 80% → full).
+            steps += pulseRampSteps(
+                totalMs = 60_000, targetRate = o.bofPace,
+                rampRates = listOf(o.bofPace * 0.6f, o.bofPace * 0.8f),
+                phaseLabel = "Breath of Fire",
                 cue = "Equal in · equal out — powered from the navel",
-                subCue = "Through the nose · no pauses",
+                subCue = "Through the nose · no pauses · pace builds gently",
                 voiceStart = "Round $round. Begin.",
-                bellAtStart = true,
-                pulseRate = o.bofPace, fillFrom = 0.15f, fillTo = 0.15f,
                 roundLabel = "Round $round of $rounds"
             )
             if (round < rounds) {
@@ -432,7 +474,7 @@ object Programs {
             }
         }
         steps += settleBreath("Long deep breathing — breathe in", "And out")
-        steps += settleBreath("Breathe in", "And out — finish", 5, 5)
+        steps += settleBreath("Breathe in", "And out — finish", 5, 6)
         return Plan(cycleSteps = steps, limitMs = null,
             totalMs = steps.sumOf { it.millis })
     }
@@ -563,7 +605,7 @@ object Programs {
         val limit = limitMs(o)
         val cycle = listOf(
             Step(
-                millis = 4000, phaseLabel = "Breathe in", cue = "Breathe in — long and deep",
+                millis = 5000, phaseLabel = "Breathe in", cue = "Breathe in — long and deep",
                 voiceStart = "Breathe in. Long and deep.", breathSound = 1,
                 fillFrom = 0.03f, fillTo = 0.95f
             ),
@@ -699,12 +741,13 @@ object Programs {
             SessionScale.LONG -> 3
         }
         for (round in 1..rounds) {
-            steps += Step(
-                kind = StepKind.PULSE, millis = 60_000, phaseLabel = "Breath of Fire",
+            steps += pulseRampSteps(
+                totalMs = 60_000, targetRate = o.bofPace,
+                rampRates = listOf(o.bofPace * 0.6f, o.bofPace * 0.8f),
+                phaseLabel = "Breath of Fire",
                 cue = "Equal in · equal out — powered from the navel",
-                subCue = "Arms at sixty degrees · lower briefly if shoulders give sharp pain",
-                voiceStart = "Round $round. Begin.", bellAtStart = true,
-                pulseRate = o.bofPace, fillFrom = 0.15f, fillTo = 0.15f,
+                subCue = "Arms at sixty degrees · pace builds gently · lower briefly if shoulders give sharp pain",
+                voiceStart = "Round $round. Begin.",
                 roundLabel = "Round $round of $rounds"
             )
             steps += Step(
@@ -775,9 +818,9 @@ object Programs {
     private fun chakraAnusandhana(o: SessionOptions): Plan {
         val limit = limitMs(o)
         val stepMs = when (o.scale) {
-            SessionScale.SHORT -> 5_000L
-            SessionScale.STANDARD -> 4_000L
-            SessionScale.LONG -> 3_000L
+            SessionScale.SHORT -> 6_000L
+            SessionScale.STANDARD -> 5_000L
+            SessionScale.LONG -> 4_000L
         }
         val pre = listOf(
             Step(
@@ -1023,10 +1066,10 @@ object Programs {
         val cycle = mutableListOf<Step>()
         (CENTRES_UP + "Sahasrara").forEachIndexed { i, name ->
             cycle += Step(
-                kind = StepKind.MANTRA, millis = 8_000, phaseLabel = "Om Japa",
+                kind = StepKind.MANTRA, millis = 10_000, phaseLabel = "Om Japa",
                 cue = "Om — $name",
                 subCue = "Repeat Om mentally at the centre",
-                voiceStart = "Om", voiceMarks = listOf(4000L to "Om"),
+                voiceStart = "Om", voiceMarks = listOf(5000L to "Om"),
                 mantraText = "OM", mantraSyllables = 1,
                 fillFrom = 0.1f + i * 0.11f, fillTo = 0.2f + i * 0.11f,
                 segmentIndex = i, segmentCount = 8, segmentInhale = true
@@ -1101,7 +1144,7 @@ object Programs {
         val steps = mutableListOf<Step>()
         for (i in 1..count) {
             steps += Step(
-                millis = 4000, phaseLabel = "Breathe in",
+                millis = 5500, phaseLabel = "Breathe in",
                 cue = "Sip the air in through your teeth",
                 subCue = "Feel the coolness · go slowly",
                 voiceStart = when {
@@ -1112,7 +1155,7 @@ object Programs {
                 countValue = i, countTotal = count
             )
             steps += Step(
-                millis = 4000, phaseLabel = "Breathe out",
+                millis = 5500, phaseLabel = "Breathe out",
                 cue = "Close your mouth — out through the nose",
                 subCue = "Feel the coolness · go slowly",
                 voiceStart = if (i <= 3) "Close your mouth. Out through the nose." else null,

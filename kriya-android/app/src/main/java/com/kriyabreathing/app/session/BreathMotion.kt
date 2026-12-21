@@ -37,8 +37,10 @@ data class BreathMotionState(
 
 object BreathMotion {
 
+    // Coherent / resonance pace: 5.5 s in + 5.5 s out ≈ 5.5/min.
     const val NATURAL_IN_MS = 5_500L
     const val NATURAL_OUT_MS = 5_500L
+    // Idle/home figure: 6 s + 6 s = 12 s cycle = 5 breaths/min.
     const val IDLE_IN_MS = 6_000L
     const val IDLE_OUT_MS = 6_000L
 
@@ -153,20 +155,27 @@ object BreathMotion {
     private fun pulse(step: Step, elapsedMs: Long): BreathMotionState {
         val rate = if (step.pulseRate > 0f) step.pulseRate else 1f
         val ph = ((elapsedMs * rate / 1000f) % 1f + 1f) % 1f
+        // v0.8.2 gentler start: the pump's swing (and amplitude)
+        // ramps from 60% to full over the first 10 s of a pulse
+        // step, so Breath of Fire / Sat Kriya never slam in at
+        // full depth. Tempo itself ramps in Programs.
+        val ramp = 0.60f + 0.40f * (elapsedMs / 10_000f).coerceIn(0f, 1f)
+        val centre = 0.41f
+        val halfSwing = 0.11f * ramp
         return if (ph < 0.5f) {
             val q = ph * 2f
             BreathMotionState(
-                fullness = lerp(0.52f, 0.30f, easeInOut(q)),
-                airflow = -sin(PI.toFloat() * q),
-                amplitude = 0.45f,
+                fullness = lerp(centre + halfSwing, centre - halfSwing, easeInOut(q)),
+                airflow = -sin(PI.toFloat() * q) * ramp,
+                amplitude = 0.45f * ramp,
                 kind = BreathKind.PULSE
             )
         } else {
             val q = (ph - 0.5f) * 2f
             BreathMotionState(
-                fullness = lerp(0.30f, 0.52f, easeInOut(q)),
-                airflow = sin(PI.toFloat() * q),
-                amplitude = 0.45f,
+                fullness = lerp(centre - halfSwing, centre + halfSwing, easeInOut(q)),
+                airflow = sin(PI.toFloat() * q) * ramp,
+                amplitude = 0.45f * ramp,
                 kind = BreathKind.PULSE
             )
         }
@@ -189,11 +198,17 @@ object BreathMotion {
      * eased fullness, always in 0..1. Full breath → inhale image,
      * empty → exhale image, holds sit wherever fullness froze.
      */
-    fun crossfadeAlpha(fullness: Float): Float = easeInOut(clamp01(fullness))
+    fun crossfadeAlpha(fullness: Float): Float {
+        // v0.8.2: smootherstep (quintic) instead of smoothstep —
+        // the inhale image arrives and leaves more slowly at both
+        // ends, so the crossfade never visibly "switches".
+        val x = clamp01(fullness)
+        return x * x * x * (x * (x * 6f - 15f) + 10f)
+    }
 
-    /** Subtle figure scale: 1.0 empty → 1.02 full; 1.0 if reduced motion. */
+    /** Subtle figure scale: 1.0 empty → 1.015 full; 1.0 if reduced motion. */
     fun figureScale(fullness: Float, reducedMotion: Boolean = false): Float =
-        if (reducedMotion) 1f else 1f + 0.02f * clamp01(fullness)
+        if (reducedMotion) 1f else 1f + 0.015f * clamp01(fullness)
 
     /**
      * Glow overlay alpha (0..1) following fullness. During a hold
@@ -207,16 +222,17 @@ object BreathMotion {
         holdPulse: Float = 0f,
         reducedMotion: Boolean = false
     ): Float {
-        val base = 0.18f + 0.62f * clamp01(fullness)
+        // v0.8.2: narrower, slower-feeling glow swing.
+        val base = 0.24f + 0.46f * clamp01(fullness)
         val pulse = if (!reducedMotion &&
             (kind == BreathKind.HOLD_FULL || kind == BreathKind.HOLD_EMPTY)
-        ) 0.10f * clamp01(holdPulse) else 0f
+        ) 0.06f * clamp01(holdPulse) else 0f
         return clamp01(base + pulse)
     }
 
     /**
      * Stepped easing for staircase strokes: the step completes in
-     * the first ~55% of the stroke, then fullness plateaus exactly
+     * the first ~65% of the stroke, then fullness plateaus exactly
      * until the next stroke — a stair tread, not a ramp.
      */
     fun steppedEase(t: Float): Float {
@@ -230,7 +246,7 @@ object BreathMotion {
         if (p >= STEPPED_RISE_FRACTION) 0f
         else sin(PI.toFloat() * (p / STEPPED_RISE_FRACTION))
 
-    const val STEPPED_RISE_FRACTION = 0.55f
+    const val STEPPED_RISE_FRACTION = 0.65f
 
     // ------------------------------------------------------------------ math
 
