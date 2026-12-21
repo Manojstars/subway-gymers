@@ -64,7 +64,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .hero-text h1{font-size:42px;font-weight:700;color:var(--brown);line-height:1.06;margin:5px 0 3px;letter-spacing:-.01em}
 .hero-text p{font-size:14px;color:var(--brown-body)}
 .moon-banner{margin:16px 16px 0;border-radius:16px;overflow:hidden;position:relative;cursor:pointer;box-shadow:var(--shadow);border:1px solid var(--gold-tint)}
-.moon-banner img{width:100%;height:74px;object-fit:cover;display:block}
+.moon-banner img{width:100%;height:auto;aspect-ratio:1000/260;object-fit:cover;object-position:center;display:block}
 .moon-banner-text{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 18px;color:var(--brown)}
 .moon-banner-text strong{font-size:15px}
 .moon-banner-text span{font-size:12.5px;color:var(--brown-body)}
@@ -83,8 +83,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .tech-meta{font-size:12px;color:var(--ochre);font-weight:600;text-align:right;white-space:nowrap}
 .tech-meta .lock{color:var(--brown-soft);font-weight:500;display:inline-flex;align-items:center;gap:4px}
 .tech-meta .lock .ic{width:13px;height:13px}
-.hero-emblem{width:86px;height:86px;border-radius:50%;object-fit:cover;object-position:center;border:2.5px solid var(--gold-2);box-shadow:0 8px 24px rgba(184,134,11,.45),0 0 0 5px rgba(247,230,200,.65);margin-bottom:7px;background:var(--cream)}
-.complete-emblem{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:center;border:2.5px solid var(--gold-2);box-shadow:0 10px 26px rgba(184,134,11,.45);margin-bottom:10px;background:var(--cream)}
+.hero-emblem{width:86px;height:86px;border-radius:50%;object-fit:cover;object-position:center 22%;border:2.5px solid var(--gold-2);box-shadow:0 8px 24px rgba(184,134,11,.45),0 0 0 5px rgba(247,230,200,.65);margin-bottom:7px;background:var(--cream)}
+.complete-emblem{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:center 24%;border:2.5px solid var(--gold-2);box-shadow:0 10px 26px rgba(184,134,11,.45);margin-bottom:10px;background:var(--cream)}
 .journey-line{font-size:12.5px;font-weight:600;color:var(--ochre);margin-bottom:10px}
 .app-footer{padding:26px 22px 34px;font-size:11.5px;line-height:1.65;color:var(--brown-soft);text-align:center}
 .app-footer .foot-small{margin-top:8px;font-size:10.5px;opacity:.8}
@@ -101,8 +101,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 #session-clock{font-size:14px;font-variant-numeric:tabular-nums;color:var(--brown-soft)}
 
 /* ---------- Detail ---------- */
-.detail-hero{height:190px;overflow:hidden;margin:4px 16px 0;border-radius:20px;box-shadow:var(--shadow)}
-.detail-hero img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.detail-hero{aspect-ratio:4/3;overflow:hidden;margin:4px 16px 0;border-radius:20px;box-shadow:var(--shadow);background:var(--temple)}
+.detail-hero img{width:100%;height:100%;object-fit:cover;object-position:center 15%;display:block}
 .detail-body{padding:18px 22px 40px}
 .detail-body .eyebrow{margin-bottom:2px}
 .detail-title{font-size:31px;font-weight:700;color:var(--brown);line-height:1.12;letter-spacing:-.015em;margin-bottom:12px}
@@ -219,8 +219,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 
 /* ---------- Info ---------- */
 .info-body{padding:6px 22px 44px}
-.info-art{height:215px;border-radius:20px;overflow:hidden;position:relative;box-shadow:var(--shadow);margin-bottom:16px;background:var(--cream)}
-.info-art img{width:100%;height:100%;object-fit:cover;object-position:center 12%}
+.info-art{aspect-ratio:4/3;border-radius:20px;overflow:hidden;position:relative;box-shadow:var(--shadow);margin-bottom:16px;background:var(--temple)}
+.info-art img{width:100%;height:100%;object-fit:cover;object-position:center 15%;display:block}
 .lock-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ochre);background:var(--gold-tint);padding:6px 13px;border-radius:999px;margin-bottom:6px}
 .lock-badge .ic{width:14px;height:14px}
 .info-body h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ochre);margin:19px 0 6px}
@@ -269,16 +269,16 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .reflect-save{margin-top:9px}
 .reflect-saved{font-size:12.5px;color:var(--ochre);font-weight:600;margin-top:8px;text-align:center}
 
-.silence-emblem{width:92px;height:92px;border-radius:50%;object-fit:cover;border:2.5px solid var(--gold-2);box-shadow:0 8px 24px rgba(184,134,11,.4);display:block;margin:2px auto 12px;background:var(--cream)}
+.silence-emblem{width:92px;height:92px;border-radius:50%;object-fit:cover;object-position:center 22%;border:2.5px solid var(--gold-2);box-shadow:0 8px 24px rgba(184,134,11,.4);display:block;margin:2px auto 12px;background:var(--cream)}
 #silence-setup .card{text-align:left}
 .silence-stage{text-align:center;padding-top:18px}
-.silence-stage-img{width:190px;height:190px;border-radius:50%;object-fit:cover;border:3px solid var(--gold-2);box-shadow:0 14px 40px rgba(184,134,11,.45),0 0 0 8px rgba(247,230,200,.6);background:var(--cream)}
-/* v0.3.0 — Babaji breathes with you: natural 5.5s in / 5.5s out in silence,
+.silence-stage-img{width:190px;height:190px;border-radius:50%;object-fit:cover;object-position:center 20%;border:3px solid var(--gold-2);box-shadow:0 14px 40px rgba(184,134,11,.45),0 0 0 8px rgba(247,230,200,.6);background:var(--cream)}
+/* v0.8.2 — Babaji breathes with you, slower: 6s in / 6s out in silence (5/min),
    barely-there idle breathing on emblems. Transform origin at the base so
    the chest and head rise like a breath. */
 @keyframes babaji-breathe{0%,100%{transform:scale(1,1) translateY(0)}50%{transform:scale(1.022,1.034) translateY(-4px)}}
 @keyframes babaji-idle{0%,100%{transform:scale(1,1) translateY(0)}50%{transform:scale(1.010,1.015) translateY(-2px)}}
-.silence-stage-img.breathing{animation:babaji-breathe 11s ease-in-out infinite;transform-origin:50% 82%}
+.silence-stage-img.breathing{animation:babaji-breathe 12s cubic-bezier(.37,0,.63,1) infinite;transform-origin:50% 82%}
 .silence-stage-img.breathing.paused{animation-play-state:paused}
 .hero-emblem,.silence-emblem{animation:babaji-idle 12s ease-in-out infinite;transform-origin:50% 82%}
 @media (prefers-reduced-motion: reduce){.silence-stage-img.breathing,.hero-emblem,.silence-emblem{animation:none}}
@@ -352,8 +352,8 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .theme-name{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ochre);font-weight:700;margin-bottom:6px}
 .theme-box p{font-size:14.5px;line-height:1.65;color:var(--brown);font-weight:500}
 .silence-theme-line{font-size:13.5px;line-height:1.6;color:var(--ochre);font-weight:600;margin-top:8px;max-width:320px;margin-left:auto;margin-right:auto}
-.posture-hero{height:180px;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:16px;background:var(--cream)}
-.posture-hero img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.posture-hero{aspect-ratio:4/3;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:16px;background:var(--temple)}
+.posture-hero img{width:100%;height:100%;object-fit:cover;object-position:center 15%;display:block}
 .steps-list{margin:4px 0 4px 20px;font-size:14px;line-height:1.7;color:var(--brown-body)}
 .steps-list li{margin-bottom:8px}
 .posture-steps{list-style:none;margin-top:6px}
@@ -387,7 +387,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .pill-toggle .ic{width:16px;height:16px;vertical-align:-3px}
 .medallion-wrap{position:relative;margin-top:26px}
 .medallion-wrap .medallion{width:132px;height:132px;margin:0;position:relative;z-index:2}
-.medallion-bloom{position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(circle,oklch(84% .13 86 / .55),transparent 68%);animation:bloom 4s var(--ease) infinite alternate;z-index:1}
+.medallion-bloom{position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(circle,oklch(84% .13 86 / .55),transparent 68%);animation:bloom 6s cubic-bezier(.37,0,.63,1) infinite alternate;z-index:1}
 @keyframes bloom{from{transform:scale(.92);opacity:.6}to{transform:scale(1.08);opacity:1}}
 .hero-text{position:relative;bottom:auto;text-align:center;padding:12px 8px 0;z-index:2}
 .hero-text h1{font-family:var(--font-display)}
@@ -477,7 +477,7 @@ body.in-session #bottom-nav{display:none}
 /* Profile chip (header name/avatar — opens Profile & settings, never a 4th tab) */
 .profile-chip{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1.5px solid var(--taupe);background:var(--paper);color:var(--brown);font-size:12.5px;font-weight:600;box-shadow:0 3px 10px oklch(52% .09 74 / .12);max-width:170px}
 .profile-chip .pc-face{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--gold-grad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;overflow:hidden}
-.profile-chip .pc-face img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-chip .pc-face img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
 .profile-chip .pc-face .ic{width:16px;height:16px}
 .profile-chip .pc-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-hero .profile-chip{position:absolute;top:12px;left:12px;z-index:3}
@@ -514,27 +514,30 @@ body.in-session #bottom-nav{display:none}
 
 /* ================= v0.8.0: Babaji master-set artwork ================= */
 /* Scene banners (Learn / Diary) + wide scene images (welcome / Sit Together) */
-.scene-banner{display:block;width:100%;height:172px;object-fit:cover;object-position:center 30%;border-radius:20px;box-shadow:var(--shadow);margin-bottom:16px;background:var(--cream)}
-img.scene-wide{width:100%;height:176px;border-radius:18px;object-fit:cover;object-position:center 30%;border:1px solid var(--gold-tint);box-shadow:var(--shadow);margin:2px auto 14px;animation:none}
-.onboard-card img.scene-wide{height:152px}
-/* Home hero: inhale/exhale breathing figure crossfade (11s natural cycle) */
-.hero-backdrop{opacity:0}
-.hero-backdrop.bf-in{animation:bf-home-in 11s ease-in-out infinite}
-.hero-backdrop.bf-out{animation:bf-home-out 11s ease-in-out infinite}
-@keyframes bf-home-in{0%,100%{opacity:.42;transform:scale(1.045)}50%{opacity:0;transform:scale(1)}}
-@keyframes bf-home-out{0%,100%{opacity:0;transform:scale(1.045)}50%{opacity:.42;transform:scale(1)}}
+.scene-banner{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center 24%;border-radius:20px;box-shadow:var(--shadow);margin-bottom:16px;background:var(--temple)}
+#learn-scene{object-position:42% 24%}
+#diary-scene{object-position:68% 22%}
+img.scene-wide{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:18px;object-fit:cover;object-position:center 26%;border:1px solid var(--gold-tint);box-shadow:var(--shadow);margin:2px auto 14px;animation:none;background:var(--temple)}
+#onboard-emblem.scene-wide{object-position:center 42%}
+.talk-portrait{display:block;width:min(62vw,260px);height:auto;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:24px;margin:0 auto;box-shadow:var(--shadow);background:var(--temple)}
+img{max-width:100%}
+/* Home hero: inhale/exhale breathing figure crossfade — v0.8.2 slower:
+   12s cycle = 5 breaths/min, sine-like easing, gentler swell */
+.hero-backdrop{opacity:0;object-position:center 18%}
+.hero-backdrop.bf-in{animation:bf-home-in 12s cubic-bezier(.37,0,.63,1) infinite}
+.hero-backdrop.bf-out{animation:bf-home-out 12s cubic-bezier(.37,0,.63,1) infinite}
+@keyframes bf-home-in{0%,100%{opacity:.42;transform:scale(1.03)}50%{opacity:0;transform:scale(1)}}
+@keyframes bf-home-out{0%,100%{opacity:0;transform:scale(1.03)}50%{opacity:.42;transform:scale(1)}}
 .home-hero .hero-text{text-shadow:0 1px 14px var(--cream),0 0 4px var(--cream)}
 /* Session breathing figure: photo layer driven by the one breath clock
    (app.js sets inhale opacity + container scale from SE.level each frame;
    holds freeze because the level holds). The vector rig stays mounted for
    anchors/state but is not painted over the photograph. */
-#breath-figure{position:absolute;inset:2% 5%;z-index:2;border-radius:24px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.45);border:1px solid rgba(240,210,140,.35);transform-origin:50% 82%;will-change:transform}
-#breath-figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;display:block}
+#breath-figure{position:absolute;inset:2% 5%;z-index:2;border-radius:24px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.45);border:1px solid rgba(240,210,140,.35);transform-origin:50% 82%;will-change:transform;background:radial-gradient(90% 75% at 50% 32%,var(--temple-2),var(--temple) 78%)}
+#breath-figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block}
 #bf-inhale{opacity:0;will-change:opacity}
 #fx-canvas{z-index:3}
 #rig-host{opacity:0;pointer-events:none}
-.detail-hero{height:232px}
-.posture-hero{height:224px}
 @media (prefers-reduced-motion: reduce){
   .hero-backdrop.bf-in{animation:none;opacity:.42}
   .hero-backdrop.bf-out{animation:none;opacity:0}

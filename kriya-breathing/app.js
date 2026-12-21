@@ -181,6 +181,7 @@ function setLang(l){
   const v = document.querySelector('.view.active');
   if(v && v.id==='view-learn') renderLearn();
   if(v && v.id==='view-journey') renderJourneyView();
+  if(v && v.id==='view-kriyaba'){ kriyabaState.hindi = getLang()==='hi'; renderKriyaba(); }
 }
 const HI_CUES = [
   [/Breathe in/g,'साँस अंदर'],[/Breathe out/g,'साँस बाहर'],[/Breathe in —/g,'साँस अंदर —'],
@@ -319,9 +320,9 @@ const TECHNIQUES = [
  { id:'sitali', name:'Sitali Pranayama', section:'kundalini', icon:'sitali', difficulty:'Beginner',
    tag:'The cooling-sensation breath', meta:'26 breaths',
    purpose:'Tradition calls this a cooling breath — a cooling sensation, not a measured drop in body temperature. Practised slowly, sipping the air through a curled tongue.',
-   pattern:'Curl your tongue into a tube and sip the air in (about 4 seconds). Close your mouth and breathe out through the nose (about 4 seconds). Counted in breaths, not minutes.',
+   pattern:'Curl your tongue into a tube and sip the air in slowly (about 5 seconds). Close your mouth and breathe out through the nose (about 5 seconds) — about six breaths a minute. Counted in breaths, not minutes.',
    caution:'Keep the inhale gentle — never force a deep gasp through the curl. Avoid in very cold weather or with a irritated throat. Stop if dizzy.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    options:[
      {key:'breaths', label:'Breaths', def:26, choices:[{v:26,t:'26 breaths'},{v:52,t:'52 breaths'},{v:108,t:'108 · deep practice'}]},
      {key:'form', label:'Form', def:'sitali', choices:[{v:'sitali',t:'Sitali · curled tongue'},{v:'sitkari',t:'Sitkari · through teeth'}]}
@@ -329,9 +330,9 @@ const TECHNIQUES = [
  { id:'segmented', name:'Segmented Breath', section:'kundalini', icon:'segmented', difficulty:'Beginner',
    tag:'Measured breath, in equal strokes', meta:'3 min · 4:4',
    purpose:'Segmented breaths divide each breath into equal parts with a tiny pause between. The KRI manual links the 4:4 rhythm with clarity and alertness (traditional claim).',
-   pattern:'Breathe in through the nose in 4 equal strokes, then out in 4 equal strokes — a gentle staircase, never gasping. Ratios change the character: 8:8 to calm, 4 in : 8 out to let go.',
+   pattern:'Breathe in through the nose in 4 equal strokes, then out in 4 equal strokes — a gentle staircase, each stroke a slow second or so, never gasping. Ratios change the character: 8:8 to calm, 4 in : 8 out to let go.',
    caution:'Keep the strokes soft. The pause between strokes is a slight suspension, not a held breath. Stop if dizzy.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    options:[
      {key:'ratio', label:'Ratio', def:'4:4', choices:[{v:'4:4',t:'4 : 4 · Clarity'},{v:'8:8',t:'8 : 8 · Calm'},{v:'4:8',t:'4 in : 8 out · Let go'}]},
      {key:'minutes', label:'Session length', def:3, choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}
@@ -343,7 +344,7 @@ const TECHNIQUES = [
    caution:'Ease off or stop if you feel dizzy. Keep the strokes comfortable, never forced. The book finish (Praana, Praanee, Praanayam, KRI) holds the breath 15–20 seconds with shoulder rolls — skip the holds if you are pregnant or have high blood pressure.',
    cautionGate:{ title:'Before you begin 8 Stroke Breath',
      text:'The finishing sequence holds the breath for 15–20 seconds with shoulder rolls. Skip the holds if you are pregnant or have high blood pressure or a heart condition, keep every stroke comfortable, and stop if dizzy. This breath is energising, never calming.' },
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    options:[
      {key:'minutes', label:'Session length', def:3, choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:7,t:'7 min'},{v:11,t:'11 min · traditional'}]}
    ]},
@@ -352,7 +353,7 @@ const TECHNIQUES = [
    purpose:'“Antar Naad” means inner sound. A mantra-and-mudra meditation — no breath counting: your breath stays natural. The hand journey from navel to brow is the full-moon form, as taught by Imagine Yoga Academy; the everyday form is still, hands resting, mantra alone.',
    pattern:'Palms together at the navel. On SA RE SA SA the hands rise slowly; on SA RANG they open like a lotus at the brow. On HAR RE HAR HAR the fingers turn down and the hands float back to the navel. 11 minutes for beginners, up to 31.',
    caution:'No breath cautions — the breath is natural. Rest your hands in your lap for a cycle whenever your shoulders tire.',
-   art:'moon', heroPos:'center 30%',
+   art:'moon', heroPos:'center 15%',
    options:[
      {key:'minutes', label:'Session length', def:11, choices:[{v:11,t:'11 min'},{v:31,t:'31 min · traditional'}]},
      {key:'voice', label:'Mantra', def:'aloud', choices:[{v:'aloud',t:'Chant aloud'},{v:'whisper',t:'Whisper'},{v:'silent',t:'Silent · mental'}]}
@@ -364,7 +365,7 @@ const TECHNIQUES = [
    caution:'Strong navel pumping: avoid during pregnancy. Use a cushion under the ankles for knee comfort, and a gentler navel pull with high blood pressure. Build duration gradually over weeks — and never skip the rest afterwards.',
    cautionGate:{ title:'Before you begin Sat Kriya',
      text:'Sat Kriya uses strong navel pumping. Please avoid it during pregnancy, use a gentler pull if you have high blood pressure, and place a cushion under your ankles if your knees complain. Always rest afterwards for at least as long as you practised.' },
-   art:'satkriya', heroPos:'center 30%',
+   art:'satkriya', heroPos:'center 15%',
    options:[
      {key:'minutes', label:'Practice length', def:3, choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}
    ]},
@@ -375,7 +376,7 @@ const TECHNIQUES = [
    caution:'Breath retention is involved: the hold must always feel soft — never strain, and release the hold early if you need to. Not for pregnancy or uncontrolled high blood pressure. Stop if dizzy.',
    cautionGate:{ title:'Before you begin One-Minute Breath',
      text:'This is a retention practice — up to 20 seconds held at the full level. Build up level by level, keep the hold soft, and release it early whenever it strains. Not for pregnancy or uncontrolled high blood pressure. Stop if dizzy.' },
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    options:[
      {key:'level', label:'Level', def:10, choices:[{v:5,t:'Level 1 · 5-5-5'},{v:10,t:'Level 2 · 10-10-10'},{v:15,t:'Level 3 · 15-15-15'},{v:20,t:'Level 4 · 20-20-20'}]},
      {key:'minutes', label:'Session length', def:5, choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}
@@ -383,20 +384,20 @@ const TECHNIQUES = [
  { id:'breathoffire', name:'Breath of Fire', section:'kundalini', icon:'breathoffire', difficulty:'Intermediate',
    tag:'The foundational fire breath', meta:'3 rounds · gentle pace',
    purpose:'Agni Pran — the foundational Kundalini breath. Tradition claims it energises. It does not oxygenate the brain — fast breathing lowers carbon dioxide, which is why lightheadedness can occur. Energising and arousing, never calming. Rapid, even breathing through the nose, powered from the navel, with no pauses.',
-   pattern:'Exhale — navel pulls in and up. Inhale — navel releases and the breath flows in by itself. Equal in, equal out, no pauses. Beginners start at 1 breath per second, in 1-minute rounds with rests.',
+   pattern:'Exhale — navel pulls in and up. Inhale — navel releases and the breath flows in by itself. Equal in, equal out, no pauses. Beginners build gently toward 1 breath per second — each round eases in over its first seconds — in 1-minute rounds with rests.',
    caution:'Avoid during pregnancy and menstruation. Stop at once if dizzy. If you have a medical condition, check with your healthcare provider first. When in doubt, 3HO itself recommends Long Deep Breathing instead — offered on the caution screen.',
    cautionGate:{ title:'Before you begin Breath of Fire',
      text:'Please do not practise Breath of Fire during pregnancy or menstruation, and stop at once if you feel dizzy. If you have a medical condition, check with your healthcare provider first. When in doubt, choose Long Deep Breathing instead — 3HO recommends it as the safe alternative.' },
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    options:[
-     {key:'pace', label:'Pace', def:1, choices:[{v:1,t:'Gentle · 1 / sec'},{v:2,t:'Classic · 2 / sec'},{v:3,t:'Strong · 3 / sec'}]}
+     {key:'pace', label:'Pace', def:1, choices:[{v:1,t:'Gentle · builds to 1 / sec'},{v:2,t:'Classic · builds to 2 / sec'},{v:3,t:'Strong · builds to 3 / sec'}]}
    ]},
  { id:'hongsau', name:'Hong-Sau', section:'yogananda', icon:'hongsau', difficulty:'Beginner',
    tag:'Watch the breath — “I am Spirit”', meta:'10 min + stillness',
    purpose:'The concentration technique of the Yogananda path. Hong-Sau means “I am He — I am Spirit.” You do not control the breath at all: you simply watch it, and let the mind settle. Taught publicly by Ananda, in Yogananda’s lineage.',
    pattern:'Sit erect, eyes closed, gaze gently at the point between the eyebrows. Mentally chant “Hong” as the breath flows in, “Sau” as it flows out. The app first learns your natural pace from three taps — then it follows you, never the reverse. Ends with a deep breath and five minutes of stillness.',
    caution:'The gentlest practice in this app — no breath control, no retention in the core practice. The optional even-count preparation includes a short hold; skip it if retention is inadvisable for you (pregnancy, high blood pressure).',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    options:[
      {key:'minutes', label:'Practice length', def:10, choices:[{v:10,t:'10 min'},{v:15,t:'15 min'},{v:20,t:'20 min'}]},
      {key:'prep', label:'Preparation', def:'yes', choices:[{v:'yes',t:'Even-count prep · 8-8-8'},{v:'no',t:'Skip prep'}]}
@@ -404,9 +405,9 @@ const TECHNIQUES = [
  { id:'longdeep', name:'Long Deep Breathing', section:'kundalini', icon:'wave', difficulty:'Beginner',
    tag:'The breath beneath all breaths', meta:'3 min', free:true,
    purpose:'A slow, full inhale filling belly, ribs and chest in one wave, and a complete exhale. The tradition\'s own safe alternative whenever a stronger practice is in doubt. Slow, deliberate breathing settling stress is the part modern research supports.',
-   pattern:'Inhale slowly: belly rises, ribs widen, chest lifts — one continuous wave. Exhale slowly and completely, letting the wave recede. No count to keep; the slowness itself is the teacher.',
+   pattern:'Inhale slowly: belly rises, ribs widen, chest lifts — one continuous wave, about six seconds in and eight out, near four breaths a minute. Exhale slowly and completely, letting the wave recede. No count to keep; the slowness itself is the teacher.',
    caution:'Keep the breath comfortable, never forced to maximum. Return to natural breathing if dizzy.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'ratio', phases:[{n:'Breathe in',s:6,from:0,to:1,cue:'Breathe in — <span class="gold-word">belly, ribs, chest</span>',sub:'One slow wave',say:'Breathe in. Belly, ribs, chest.'},{n:'Breathe out',s:8,from:1,to:0,cue:'Breathe out — <span class="gold-word">slowly, completely</span>',sub:'Let the wave recede',say:'Breathe out, slowly and completely.'}]},
    options:[{key:'minutes',label:'Session length',def:3,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}]},
  { id:'comeback', name:'Come Back to Yourself', section:'kundalini', icon:'heart', difficulty:'Beginner',
@@ -414,7 +415,7 @@ const TECHNIQUES = [
    purpose:'As taught by Imagine Yoga Academy — an in-the-moment recentering for the moments life knocks you off centre: hands resting at the heart, four slow breaths a minute. Start with a few rounds and add more day by day.',
    pattern:'Sit tall, hands at the heart. Inhale 5 seconds, hold 5, exhale 5. If you are pregnant or have a heart or blood-pressure condition, use the no-hold version: 5 in, 5 out.',
    caution:'Skip the hold if pregnant, or with a heart or blood-pressure condition. Return to natural breath if dizzy.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'ratio', phases:[{n:'Breathe in',s:5,from:0,to:1,cue:'Breathe in — <span class="gold-word">5</span>',sub:'Hands at the heart',say:'Breathe in, five.'},{n:'Hold',s:5,from:1,to:1,cue:'Hold — <span class="gold-word">5</span>',sub:'Skip the hold if it strains',say:'Hold, five.'},{n:'Breathe out',s:5,from:1,to:0,cue:'Breathe out — <span class="gold-word">5</span>',sub:'Come back to yourself',say:'Breathe out, five.'}]},
    options:[{key:'minutes',label:'Session length',def:3,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]},{key:'hold',label:'Hold',def:'yes',choices:[{v:'yes',t:'With hold · 5-5-5'},{v:'no',t:'No-hold · 5-5'}]}]},
  { id:'kirtankriya', name:'Kirtan Kriya', section:'kundalini', icon:'sound', difficulty:'Beginner',
@@ -422,8 +423,8 @@ const TECHNIQUES = [
    purpose:'The five primal sounds with moving fingertip mudras — Yogi Bhajan is quoted in the tradition calling it the most important meditation in Kundalini Yoga. Saa: infinity, Taa: life, Naa: death/change, Maa: rebirth. Research claims about memory are reported as claims, not promises.',
    pattern:'Sit tall, wrists on knees. On Saa touch thumb to index finger, Taa to middle, Naa to ring, Maa to little finger, cycling. Chant aloud, then whisper, then silently (twice as long), then whisper, then aloud. Imagine energy entering the crown and projecting through the brow point.',
    caution:'Follow the sequence and ratios rather than improvising. No breath retention is involved. Stop if dizzy or unwell.',
-   art:'neutral', heroPos:'center 20%',
-   engine:{type:'mantra', syllables:['Saa','Taa','Naa','Maa'], sylSec:1, fingerCues:['thumb to index finger','thumb to middle finger','thumb to ring finger','thumb to little finger'], phases:[{n:'Chant aloud',f:1/6,say:'Chant aloud. Saa, Taa, Naa, Maa.'},{n:'Whisper',f:1/6,say:'Now whisper the mantra.'},{n:'Silent',f:2/6,say:'Now vibrate silently, within.'},{n:'Whisper',f:1/6,say:'Whisper again.'},{n:'Chant aloud',f:1/6,say:'Chant aloud to close.'}]},
+   art:'neutral', heroPos:'center 15%',
+   engine:{type:'mantra', syllables:['Saa','Taa','Naa','Maa'], sylSec:1.25, fingerCues:['thumb to index finger','thumb to middle finger','thumb to ring finger','thumb to little finger'], phases:[{n:'Chant aloud',f:1/6,say:'Chant aloud. Saa, Taa, Naa, Maa.'},{n:'Whisper',f:1/6,say:'Now whisper the mantra.'},{n:'Silent',f:2/6,say:'Now vibrate silently, within.'},{n:'Whisper',f:1/6,say:'Whisper again.'},{n:'Chant aloud',f:1/6,say:'Chant aloud to close.'}]},
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:11,t:'11 min'},{v:12,t:'12 min'},{v:31,t:'31 min'}]}]},
  { id:'egoeradicator', name:'Ego Eradicator', section:'kundalini', icon:'flame2', difficulty:'Intermediate',
    tag:'Arms at 60° · fire breath', meta:'3 min',
@@ -431,7 +432,7 @@ const TECHNIQUES = [
    pattern:'Sit tall, raise the arms to 60 degrees, curl the fingertips into the pads at the base of the fingers, thumbs extended up toward the sky (the current KRI form). Breathe Breath of Fire for the round, then inhale deep, hold briefly, and lower the arms slowly. Rest between rounds.',
    caution:'All Breath of Fire cautions apply: avoid during pregnancy and menstruation, stop if dizzy, check with a healthcare provider if you have a medical condition. Lower the arms and rest whenever shoulders tire.',
    cautionGate:{title:'Before you begin Ego Eradicator',text:'This practice uses Breath of Fire with arms raised. Please do not practise during pregnancy or menstruation, and stop at once if dizzy. If you have a medical condition, check with your healthcare provider first. Lower your arms and rest whenever your shoulders tire.'},
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'rapid', pace:1, roundSec:60, restSec:30, cue:'Arms at <span class="gold-word">60 degrees</span> — fire breath', sub:'Thumbs up · navel pumps', say:'Raise the arms to sixty degrees. Breath of Fire.'},
    options:[{key:'minutes',label:'Session length',def:3,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:7,t:'7 min'}]}]},
  { id:'layayoga', name:'Laya Yoga Kriya', section:'kundalini', icon:'wave', difficulty:'Intermediate',
@@ -439,15 +440,15 @@ const TECHNIQUES = [
    purpose:'A Kundalini kriya of rhythmic chanting locked to the breath, taught to dissolve the ego\'s resistance and awaken the dormant energy. The mantra and breath move as one rhythm until the rhythm carries you.',
    pattern:'Sit tall. Chant the mantra in rhythm with a steady breath — inhale with the first phrase, exhale with the second — keeping an even, unhurried pace. Let the sound ride the breath rather than pushing it.',
    caution:'Keep the pace comfortable and the voice soft. Rest in silence for a minute afterwards. Stop if dizzy.',
-   art:'neutral', heroPos:'center 20%',
-   engine:{type:'mantra', syllables:['Ek','Ong','Kar','Sat Nam'], sylSec:1.5, phases:[{n:'Chant with breath',f:1,say:'Chant with the breath. Ek Ong Kar, Sat Nam.'}]},
+   art:'neutral', heroPos:'center 15%',
+   engine:{type:'mantra', syllables:['Ek','Ong','Kar','Sat Nam'], sylSec:1.75, phases:[{n:'Chant with breath',f:1,say:'Chant with the breath. Ek Ong Kar, Sat Nam.'}]},
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:31,t:'31 min'}]}]},
  { id:'chakra-anusandhana', name:'Chakra Anusandhana', section:'satyananda', icon:'spine', difficulty:'Beginner',
    tag:'Exploring the spinal centres · Bihar School', meta:'9 rounds',
    purpose:'Kriya No. 2 of the Bihar School series: locating each chakra and its frontal contact point, ascending and descending, to familiarise you with the two psychic passages used throughout the series. Preparatory — and quietly profound. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Fix awareness at mooladhara (perineum). Ascend the frontal passage, naming each point: mooladhara, swadhisthana, manipura, anahata, vishuddhi, ajna, bindu. Descend the spinal passage back down. Ascent plus descent is one round; nine rounds. Awareness keeps moving — never force concentration.',
    caution:'Do not strain physically or mentally. If you feel nothing at a centre, nothing is wrong — maps reward patient travellers.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'awareness', points:['Mooladhara — perineum','Swadhisthana — pubic bone','Manipura — navel','Anahata — sternum','Vishuddhi — throat pit','Ajna — eyebrow centre','Bindu — top-back of head'], pointSec:6, rounds:9, say:'Chakra Anusandhana. Let awareness travel from centre to centre.'},
    options:[{key:'minutes',label:'Session length',def:5,choices:[{v:5,t:'5 min · 9 rounds'},{v:11,t:'11 min · slower'}]}]},
  { id:'trataka', name:'Trataka', section:'classical', icon:'eye', difficulty:'Beginner',
@@ -455,7 +456,7 @@ const TECHNIQUES = [
    purpose:'Steady gazing at a fixed point — traditionally a candle flame — until the eyes water slightly, then closing the eyes and holding the after-image. Taught to steady attention and rest the wandering eyes. Here a soft point of light replaces the flame.',
    pattern:'Gaze softly at the point of light without blinking, for as long as is comfortable. When the eyes ask, close them and watch the after-image at the brow. Rest, then gaze again. Never stare hard — the gaze is steady, not strained.',
    caution:'Skip with eye conditions, recent eye surgery, or if gazing brings headache. Blink whenever you need to — comfort over duration, always.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'gaze', gazeSec:45, restSec:30, point:'light', say:'Trataka. Gaze softly at the point of light. Blink whenever you need to.'},
    options:[{key:'minutes',label:'Session length',def:5,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}]},
  { id:'shambhavi', name:'Shambhavi Practice', section:'satyananda', icon:'eye', difficulty:'Intermediate',
@@ -463,7 +464,7 @@ const TECHNIQUES = [
    purpose:'Shambhavi, Kriya No. 12 of the Bihar School series, turns the gaze toward the eyebrow centre — the seat of attention — holding awareness at ajna while the breath flows naturally. The gaze is gentle, never crossed or strained.',
    pattern:'Close the eyes and let the gaze rest upward toward the point between the eyebrows, without crossing the eyes or straining them. Rest attention there while the breath flows naturally. Release the gaze whenever it tires, then return.',
    caution:'Never strain or cross the eyes. Release at once if there is eye pain or headache. Skip with eye conditions.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'gaze', gazeSec:60, restSec:20, point:'brow', say:'Shambhavi. Let the gaze rest gently toward the brow point. Never strain.'},
    options:[{key:'minutes',label:'Session length',def:7,choices:[{v:5,t:'5 min'},{v:7,t:'7 min'},{v:11,t:'11 min'}]}]},
  { id:'sushumna-darshan', name:'Sushumna Darshan', section:'satyananda', icon:'spine', difficulty:'Intermediate',
@@ -471,7 +472,7 @@ const TECHNIQUES = [
    purpose:'Breath and awareness are unrelated in this kriya: breathe normally while you build each centre as if drawing with a pencil, then see all the centres at one glance. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Build mooladhara as a square with triangle and four petals, swadhisthana as a crescent circle of six petals, manipura as a fiery triangle of ten, anahata as two interlaced triangles of twelve, vishuddhi as a nectar drop of sixteen, ajna as an Om of two petals, bindu as a crescent with a tiny circle, and sahasrara as a thousand-petalled circle. Finally, rest with the whole spine in view.',
    caution:'Do not link the breath to the drawing. If a centre will not form, rest awareness at its place and move on — the drawing is an offering, not a test.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'awareness', points:['Mooladhara — square, triangle, four petals','Swadhisthana — crescent circle, six petals','Manipura — fiery triangle, ten petals','Anahata — two interlaced triangles, twelve petals','Vishuddhi — nectar drop, sixteen petals','Ajna — Om in a circle, two petals','Bindu — crescent with a tiny circle','Sahasrara — a thousand petals','All the centres at one glance'], pointSec:20, rounds:1, say:'Sushumna Darshan. Build each centre as if drawing with a pencil. Breathe normally.'},
    options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
  { id:'prana-ahuti', name:'Prana Ahuti', section:'satyananda', icon:'sparkle', difficulty:'Beginner',
@@ -479,7 +480,7 @@ const TECHNIQUES = [
    purpose:'Feel the soft touch of a divine hand resting on your head, infusing subtle prana into body and mind; the prana travels down from sahasrara through the spinal passage to mooladhara. Receive whatever comes — coolness, warmth, light, or quiet — without grasping. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Sit with eyes closed, breathing normally. Feel a hand resting on your head. Let the current flow down the spine to mooladhara, then rest. The offering is received once; do not wait to experience it a second time.',
    caution:'Whatever you feel — or do not feel — is received without grasping. Sensations are the tradition’s description, not a requirement.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'awareness', points:['Feel a hand resting on your head','Let the current flow down the spine','Down to mooladhara — then rest'], pointSec:35, rounds:1, say:'Prana Ahuti. Feel a hand resting on your head. Let the current flow down the spine.'},
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
  { id:'swaroopa-darshan', name:'Swaroopa Darshan', section:'satyananda', icon:'lotus', difficulty:'Beginner',
@@ -487,7 +488,7 @@ const TECHNIQUES = [
    purpose:'Become aware of the physical body, completely motionless, steady like a rock. Then watch the natural breath while the body stays steady. Stillness itself becomes the object. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'Sit so still that stillness itself becomes the object. Adjust once at the start, then let the body be. Watch the breath flow while the body remains steady.',
    caution:'If discomfort becomes pain, move gently and re-settle — steadiness is never punishment.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'awareness', points:['The body is steady, like a rock','Watch the breath flow'], pointSec:45, rounds:1, say:'Swaroopa Darshan. The body is steady, like a rock. Watch the breath flow.'},
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
  { id:'golden-egg', name:'Dhyana — The Golden Egg', section:'satyananda', icon:'sparkle', difficulty:'Intermediate',
@@ -495,7 +496,7 @@ const TECHNIQUES = [
    purpose:'The final kriya of the Satyananda series: your astral body as a single point of light becomes a golden egg, luminous yet giving off no rays, then expands into your own shape made of glowing light. Rest in this meditation. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'See a point of light. The light becomes a golden egg. The egg expands into light, taking your own shape. Rest in this meditation; the series ends here.',
    caution:'Let the image arise rather than forcing it — a point of light is enough to begin.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'awareness', points:['See a point of light','The light becomes a golden egg','The egg expands into light'], pointSec:45, rounds:1, say:'See a point of light. The light becomes a golden egg.'},
    options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
  { id:'utthan', name:'Utthan', section:'satyananda', icon:'spine', difficulty:'Intermediate',
@@ -503,7 +504,7 @@ const TECHNIQUES = [
    purpose:'Awareness rests at mooladhara: visualise a dark shivalingam circled by a red baby snake. The snake tries to uncoil upward through sushumna, tail fixed at the base while head and body rise and fall back. Breathe normally throughout; this is visualisation, not force. Kundalini Tantra states it is not a practice book and not for self-teaching — learn the series with a Bihar School teacher.',
    pattern:'See the coiled snake at the base. The snake tries to rise, and falls back. Rest at the base. The tradition teaches that after some time the body may contract, followed by bliss — receive that as the tradition’s description.',
    caution:'If the imagery feels intense, open the eyes, breathe slowly, and rest — return another day.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'awareness', points:['See the coiled snake at the base','The snake tries to rise'], pointSec:50, rounds:1, say:'Utthan. See the coiled snake at the base. Breathe normally.'},
    options:[{key:'minutes',label:'Session length',def:11,choices:[{v:5,t:'5 min'},{v:11,t:'11 min'},{v:15,t:'15 min'}]}]},
  { id:'om-japa', name:'Om Japa in the Chakras', section:'lahiri', icon:'sound', difficulty:'Intermediate',
@@ -511,7 +512,7 @@ const TECHNIQUES = [
    purpose:'As described by Ennio Nimis in his freely published account of Lahiri-tradition practice: rest awareness at each centre in turn — mooladhara to sahasrara — repeating Om mentally at each, with attention finally steady at the brow centre. The breath is left natural; this is mental japa, not breath control.',
    pattern:'Repeat Om mentally at mooladhara, swadhisthana, manipura, anahata, vishuddhi, ajna, bindu and sahasrara. Then rest in the stillness after practice — the sources suggest ten to twenty minutes of Paravastha.',
    caution:'The caution in the sources is about correctness of focus, never force. If you notice yourself controlling the breath, simply return to the Om.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    engine:{type:'awareness', points:['Om — Mooladhara','Om — Swadhisthana','Om — Manipura','Om — Anahata','Om — Vishuddhi','Om — Ajna','Om — Bindu','Om — Sahasrara'], pointSec:12, rounds:3, say:'Om Japa in the Chakras. Repeat Om mentally at each centre. Let the breath stay natural.'},
    options:[{key:'minutes',label:'Session length',def:15,choices:[{v:11,t:'11 min'},{v:15,t:'15 min'},{v:21,t:'21 min'}]}]},
  { id:'vipareeta-karani', name:'Vipareeta Karani', section:'satyananda', icon:'wave', difficulty:'Intermediate',
@@ -520,15 +521,15 @@ const TECHNIQUES = [
    pattern:'Lie back with legs raised and supported by a wall or cushions. Breathe in and feel the current rise to the throat. Breathe out slowly and completely. Come down slowly and rest on your back.',
    caution:'Avoid inversions with uncontrolled blood pressure, glaucoma, neck problems, or pregnancy. The neck stays free and the chin never presses the chest.',
    cautionGate:{title:'Before you begin Vipareeta Karani',text:'This supported inversion is not for uncontrolled blood pressure, glaucoma, neck problems, or pregnancy. Keep the chin free of the chest, breathe without holding, and come down slowly. Stop if dizzy.'},
-   art:'neutral', heroPos:'center 20%',
-   engine:{type:'ratio', phases:[{n:'Breathe in',s:5,from:0,to:1,cue:'Breathe in — <span class="gold-word">current rises to the throat</span>',sub:'From manipura to vishuddhi · no hold',say:'Breathe in. Feel the current rise to the throat.'},{n:'Breathe out',s:6,from:1,to:0,cue:'Breathe out — <span class="gold-word">slowly, completely</span>',sub:'No fixed passage on the exhale',say:'Breathe out, slowly and completely.'}]},
+   art:'neutral', heroPos:'center 15%',
+   engine:{type:'ratio', phases:[{n:'Breathe in',s:6,from:0,to:1,cue:'Breathe in — <span class="gold-word">current rises to the throat</span>',sub:'From manipura to vishuddhi · no hold',say:'Breathe in. Feel the current rise to the throat.'},{n:'Breathe out',s:7,from:1,to:0,cue:'Breathe out — <span class="gold-word">slowly, completely</span>',sub:'No fixed passage on the exhale',say:'Breathe out, slowly and completely.'}]},
    options:[{key:'minutes',label:'Session length',def:5,choices:[{v:3,t:'3 min'},{v:5,t:'5 min'},{v:11,t:'11 min'}]}]},
  { id:'sitkari', name:'Sitkari Pranayama', section:'kundalini', icon:'sitali', difficulty:'Beginner',
    tag:'The cooling-sensation breath through the teeth', meta:'26 breaths',
    purpose:'Sitkari is Sitali’s companion for those who cannot curl the tongue: sip the air in through gently clenched teeth, feeling its coolness, then close the mouth and breathe out through the nose. Counted breaths — 26 to begin.',
    pattern:'Teeth gently clenched, lips parted just enough to sip. Sip the air in slowly, close the mouth, and breathe out through the nose. Counted in breaths, exactly as the published Kundalini sources dose them — a cooling sensation, not a measured temperature drop.',
    caution:'Keep every sip slow; never gasp. Avoid these breaths in very cold weather or with respiratory irritation. Stop if dizzy.',
-   art:'neutral', heroPos:'center 20%',
+   art:'neutral', heroPos:'center 15%',
    options:[
      {key:'breaths', label:'Breaths', def:26, choices:[{v:13,t:'13 breaths · short'},{v:26,t:'26 breaths'},{v:52,t:'52 breaths · long'}]},
      {key:'form', label:'Form', def:'sitkari', choices:[{v:'sitkari',t:'Sitkari · through teeth'}]}
@@ -538,8 +539,8 @@ const TECHNIQUES = [
    purpose:'The public beginner sequence of the Yogananda path: settle into the meditation posture, offer a prayer from the heart, cast off tension by tensing and releasing the whole body, then simply watch the natural breath with attention between the eyebrows.',
    pattern:'Offer a prayer from the heart. Inhale while tensing the whole body and clenching the fists; relax everything at once. Repeat three times. Then watch the natural breath — do not control it — and rest in stillness.',
    caution:'Tense only as much as is comfortable; with injuries, tense gently or simply breathe and release. Sit on a straight, armless chair with feet flat, or cross-legged on a cushion.',
-   art:'neutral', heroPos:'center 20%',
-   engine:{type:'ratio', phases:[{n:'Tense',s:5,from:0,to:1,cue:'Inhale — <span class="gold-word">tense the whole body</span>',sub:'Tense only as much as is comfortable',say:'Tense the whole body.'},{n:'Relax',s:6,from:1,to:0,cue:'Relax — <span class="gold-word">everything at once</span>',sub:'Let the breath go',say:'Relax everything at once.'},{n:'Watch',s:11,from:0,to:0.35,cue:'Watch the <span class="gold-word">natural breath</span>',sub:'Attention between the eyebrows · do not control it',say:'Watch the natural breath.'}]},
+   art:'neutral', heroPos:'center 15%',
+   engine:{type:'ratio', phases:[{n:'Tense',s:5,from:0,to:1,cue:'Inhale — <span class="gold-word">tense the whole body</span>',sub:'Tense only as much as is comfortable',say:'Tense the whole body.'},{n:'Relax',s:7,from:1,to:0,cue:'Relax — <span class="gold-word">everything at once</span>',sub:'Let the breath go',say:'Relax everything at once.'},{n:'Watch',s:12,from:0,to:0.35,cue:'Watch the <span class="gold-word">natural breath</span>',sub:'Attention between the eyebrows · do not control it',say:'Watch the natural breath.'}]},
    options:[{key:'minutes',label:'Session length',def:10,choices:[{v:5,t:'5 min'},{v:10,t:'10 min'},{v:15,t:'15 min'}]}]}
 
 ];
@@ -608,12 +609,12 @@ const INFO = [
    Settings/Profile opens from the header name/avatar chip — not a tab. */
 const SECTION_OF = {
   home:'breathe', detail:'breathe', session:'breathe', silence:'breathe', routines:'breathe', info:'breathe',
-  learn:'learn', lesson:'learn', talk:'learn', ask:'learn', calendar:'learn', posture:'learn',
+  learn:'learn', lesson:'learn', talk:'learn', ask:'learn', kriyaba:'learn', calendar:'learn', posture:'learn',
   connect:'connect', together:'connect', library:'connect', diary:'connect', journey:'connect', paywall:'connect'
 };
 const VIEW_HASH = {
   home:'#/breathe', detail:'#/breathe', session:'#/breathe', silence:'#/breathe/silence', routines:'#/breathe/routines', info:'#/breathe',
-  learn:'#/learn', lesson:'#/learn', talk:'#/learn', ask:'#/learn/ask', calendar:'#/learn/calendar', posture:'#/learn/posture',
+  learn:'#/learn', lesson:'#/learn', talk:'#/learn', ask:'#/learn/ask', kriyaba:'#/learn/kriyaba', calendar:'#/learn/calendar', posture:'#/learn/posture',
   connect:'#/connect', together:'#/connect/together', library:'#/connect/library', diary:'#/connect/diary', journey:'#/connect/journey', paywall:'#/premium'
 };
 let currentView = 'home';
@@ -636,6 +637,7 @@ function show(view){
   if(view==='connect') renderConnect();
   if(view==='journey') renderJourneyView();
   if(view==='ask') renderAsk();
+  if(view==='kriyaba') renderKriyaba();
   if(view==='calendar') renderCalendar();
   if(view==='diary'){ renderDiary(); renderPresenceSettings(); }
   if(view==='routines') renderRoutines();
@@ -665,7 +667,7 @@ function routeFromHash(){
   const joined = parts.join('/');
   const routes = {
     'breathe':'home', 'home':'home', 'breathe/routines':'routines', 'routines':'routines',
-    'learn':'learn', 'learn/ask':'ask', 'ask':'ask', 'learn/calendar':'calendar', 'calendar':'calendar', 'learn/posture':'library',
+    'learn':'learn', 'learn/ask':'ask', 'ask':'ask', 'learn/kriyaba':'kriyaba', 'kriyaba':'kriyaba', 'learn/calendar':'calendar', 'calendar':'calendar', 'learn/posture':'library',
     'connect':'connect', 'connect/together':'together', 'together':'together',
     'connect/library':'library', 'library':'library', 'connect/diary':'diary', 'diary':'diary',
     'connect/journey':'journey', 'journey':'journey', 'settings':'journey', 'profile':'journey'
@@ -937,6 +939,7 @@ function renderLearnHub(){
   host.innerHTML='';
   const kb = KB();
   const cards = [
+    { icon:'mic', name:'Talk with Kriyaba', tag:'Ask by voice or text — AI companion, grounded in our library', go:()=>show('kriyaba') },
     { icon:'search', name:'Ask the Knowledge Base', tag:'Cited answers from the bundled KB', go:()=>show('ask') },
     { icon:'calendar', name:'Sacred Calendar', tag:'Ekadashi · full moon · guru days', go:()=>show('calendar') },
     { icon:'spine', name:'Posture & preparation', tag:'Step-by-step seat, hands & preparation for every practice', go:()=>{ libState.cat='posture'; show('library'); } }
@@ -1486,7 +1489,7 @@ function beginSessionClock(){
       }
       // one breath clock: ease the level, drive rig + aura + particles from it
       const prev = SE.level;
-      const lambda = REDUCED ? 14 : 6.5;
+      const lambda = REDUCED ? 14 : 4.5; // v0.8.2: slower, smoother figure crossfade
       SE.level += (SE.target - SE.level) * Math.min(1, dt*lambda);
       if(Math.abs(SE.target - SE.level) < 0.0015) SE.level = SE.target;
       SE.dLevel = dt > 0 ? (SE.level - prev)/dt : 0;
@@ -1638,7 +1641,7 @@ const polar = (cx, cy, r, deg)=>{ const a = deg*Math.PI/180; return [cx + r*Math
 
 /* ---------- 8 Stroke Breath — staircase INSIDE the scene (U2) ---------- */
 FACTORIES.eightstroke = function(opts, api){
-  const total = opts.minutes*60, SETTLE = 15, FIN = 11, CYCLE = 11.2, IN = 7.2;
+  const total = opts.minutes*60, SETTLE = 15, FIN = 11, CYCLE = 13.8, IN = 8.8, STROKE = 1.1; // v0.8.2 slower staircase
   let bars = [], orb=null, line=null, swoosh=null, lastStroke = -1, lastPhase = '', rounds = 0;
   const spoken = new Set();
   const speakOnce = (k, t)=>{ if(!spoken.has(k)){ spoken.add(k); api.speak(t); } };
@@ -1685,7 +1688,7 @@ FACTORIES.eightstroke = function(opts, api){
         orb.style.opacity = f<=0 ? .35 : 1;
       };
       if(el < SETTLE){
-        const ph = (el % 5)/5, lvl = ph<0.5 ? ph*2 : 2-ph*2;
+        const ph = (el % 10)/10, lvl = ph<0.5 ? ph*2 : 2-ph*2;
         api.setPill('Settle', false); api.setFigure(lvl*0.85); setBars(0); setOrb(0);
         swoosh.setAttribute('stroke-dasharray','0 100');
         api.setCue('Long, deep breaths — <span class="gold-word">settle in</span>', 'Through the nose · sit tall');
@@ -1703,8 +1706,8 @@ FACTORIES.eightstroke = function(opts, api){
       const ct = (el-SETTLE) % CYCLE; rounds = Math.floor((el-SETTLE)/CYCLE)+1;
       api.setRoundLabel('Round '+rounds);
       if(ct < IN){
-        const idx = Math.floor(ct/0.9), frac = (ct - idx*0.9)/0.9;
-        const lvl = (idx + Math.min(1, frac*1.4))/8;
+        const idx = Math.floor(ct/STROKE), frac = (ct - idx*STROKE)/STROKE;
+        const rise = Math.min(1, frac/0.85), lvl = (idx + rise*rise*(3-2*rise))/8;
         api.setPill('Breathe in', true); api.setFigure(lvl); setBars(lvl); setOrb(lvl);
         swoosh.setAttribute('stroke-dasharray','0 100');
         api.setCue(`Breathe in — <span class="gold-word">stroke ${idx+1}</span>`, 'Through the nose · sit tall');
@@ -1712,7 +1715,7 @@ FACTORIES.eightstroke = function(opts, api){
         if(idx===0 && rounds<=2) api.speak('Breathe in — eight strokes');
         lastPhase='in';
       } else {
-        const f = (ct-IN)/4, lvl = 1-f;
+        const f = (ct-IN)/5, lvl = 1-f;
         api.setPill('Breathe out', false); api.setFigure(lvl); setBars(lvl); setOrb(lvl);
         swoosh.setAttribute('stroke-dasharray', `${Math.round(f*100)} 100`);
         api.setCue('One <span class="gold-word">long</span> breath out', 'Deep and powerful · through the nose');
@@ -1726,7 +1729,7 @@ FACTORIES.eightstroke = function(opts, api){
 /* ---------- Segmented Breath ---------- */
 FACTORIES.segmented = function(opts, api){
   const [inn, out] = opts.ratio.split(':').map(Number);
-  const total = opts.minutes*60, SEG = 0.9, SETTLE = 10, CYCLE = (inn+out)*SEG;
+  const total = opts.minutes*60, SEG = 1.15, SETTLE = 10, CYCLE = (inn+out)*SEG; // v0.8.2 slower steps
   let inSegs=[], outSegs=[], cycles=0, lastDir='';
   const numsHTML = n => Array.from({length:n},(_,i)=>`<span data-n="${i}">${i+1}</span>`).join(' · ');
   function paintNums(node, active){ if(!node) return; node.querySelectorAll('span').forEach(s=>{ s.style.color = (+s.dataset.n===active)? 'var(--gold-deep)' : ''; s.style.fontWeight = (+s.dataset.n===active)? '700':''; }); }
@@ -1743,10 +1746,10 @@ FACTORIES.segmented = function(opts, api){
     tick(el){
       const paint = (segs, idx, frac) => segs.forEach((s,i)=>{
         s.className = 'seg' + (i<idx ? ' done' : i===idx ? ' on' : '');
-        s.style.opacity = i===idx ? (0.45+0.55*Math.min(1,frac/0.72)) : 1;
+        s.style.opacity = i===idx ? (0.45+0.55*Math.min(1,frac/0.85)) : 1;
       });
       if(el < SETTLE){
-        const ph=(el%5)/5, lvl = ph<0.5? ph*2 : 2-ph*2;
+        const ph=(el%10)/10, lvl = ph<0.5? ph*2 : 2-ph*2;
         api.setPill('Settle', false); api.setFigure(lvl*0.85);
         paint(inSegs,-1,0); paint(outSegs,-1,0);
         api.setCue('Breathe <span class="gold-word">smoothly</span> — settle in','Equal strokes · tiny pause between each');
@@ -1759,7 +1762,7 @@ FACTORIES.segmented = function(opts, api){
       if(ct < inn*SEG){
         const idx = Math.floor(ct/SEG), frac = (ct-idx*SEG)/SEG;
         api.setPill('Breathe in', true);
-        api.setFigure((idx + Math.min(1,frac/0.72))/inn);
+        api.setFigure((idx + (r=>r*r*(3-2*r))(Math.min(1,frac/0.85)))/inn);
         paint(inSegs, idx, frac); paint(outSegs,-1,0);
         if(lastDir!=='in'){ lastDir='in'; cueEl.innerHTML = `<span class="gold-word">In</span> — ${numsHTML(inn)}`; if(cycles<=3) api.speak('In'); }
         paintNums(cueEl, idx);
@@ -1767,7 +1770,7 @@ FACTORIES.segmented = function(opts, api){
       } else {
         const ct2 = ct - inn*SEG, idx = Math.floor(ct2/SEG), frac = (ct2-idx*SEG)/SEG;
         api.setPill('Breathe out', false);
-        api.setFigure(1 - (idx + Math.min(1,frac/0.72))/out);
+        api.setFigure(1 - (idx + (r=>r*r*(3-2*r))(Math.min(1,frac/0.85)))/out);
         paint(inSegs,-1,0); inSegs.forEach(s=>s.className='seg');
         paint(outSegs, idx, frac);
         if(lastDir!=='out'){ lastDir='out'; cueEl.innerHTML = `<span class="gold-word">Out</span> — ${numsHTML(out)}`; if(cycles<=3) api.speak('Out'); }
@@ -1780,7 +1783,7 @@ FACTORIES.segmented = function(opts, api){
 
 /* ---------- Sitali — count ring AROUND the figure (U2) ---------- */
 FACTORIES.sitali = function(opts, api){
-  const N = opts.breaths, CYCLE = 8, QUIET = 60, total = N*CYCLE + QUIET;
+  const N = opts.breaths, CYCLE = 10, QUIET = 60, total = N*CYCLE + QUIET; // v0.8.2: 5s in / 5s out
   const R = 158, C = 2*Math.PI*R; let arc=null, numEl=null, lastPhase='', lastEmit=0;
   return {
     setup(){
@@ -1804,20 +1807,20 @@ FACTORIES.sitali = function(opts, api){
         if(lastPhase!=='rest'){ lastPhase='rest'; api.speak('Rest now. Sit quietly.'); }
         api.setRoundLabel(''); return;
       }
-      const idx = Math.floor(el/CYCLE), ct = el - idx*CYCLE, inhale = ct < 4;
+      const idx = Math.floor(el/CYCLE), ct = el - idx*CYCLE, inhale = ct < 5;
       const done = idx + ct/CYCLE;
       arc.setAttribute('stroke-dasharray', `${(done/N)*C} ${C}`);
       numEl.textContent = idx+1;
       api.setRoundLabel('');
       if(inhale){
-        const f = ct/4; api.setPill('Breathe in', true); api.setFigure(f*0.7);
+        const f = ct/5; api.setPill('Breathe in', true); api.setFigure(f*0.7);
         api.rig.setTilt(-4*Math.sin(f*Math.PI));
         if(el - lastEmit > 0.14){ lastEmit = el; api.fx.emitAt({x:.5,y:.295}, 2, -1); }
         api.setCue(opts.form==='sitkari' ? '<span class="gold-word">Sip</span> the air in through your teeth'
                                         : '<span class="gold-word">Sip</span> the air in through your curled tongue', 'Feel the coolness · go slowly');
         if(lastPhase!=='in'){ lastPhase='in'; bell(660,.5,.02); if(idx<3) api.speak('Sip the air in'); }
       } else {
-        const f = (ct-4)/4; api.setPill('Breathe out', false); api.setFigure((1-f)*0.7);
+        const f = (ct-5)/5; api.setPill('Breathe out', false); api.setFigure((1-f)*0.7);
         api.rig.setTilt(0);
         api.setCue('Close your mouth — <span class="gold-word">out</span> through the nose', 'Feel the coolness · go slowly');
         if(lastPhase!=='out'){ lastPhase='out'; chime(); if(idx<3) api.speak('Out through the nose'); }
@@ -1880,7 +1883,10 @@ FACTORIES.oneminute = function(opts, api){
 
 /* ---------- Breath of Fire (+ Long Deep Breathing fallback) ---------- */
 FACTORIES.breathoffire = function(opts, api){
-  const pace = opts.pace, REH = 30, WORK = 60, REST = 30, FIN = 24;
+  const pace = opts.pace, REH = 30, WORK = 60, REST = 30, FIN = 30;
+  // v0.8.2 gentler start: each round eases from 60% to full pace over 15s.
+  // phaseAt integrates that ramp so the counter never jumps.
+  const phaseAt = lt => pace * (lt < 15 ? 0.6*lt + 0.4*lt*lt/30 : lt - 3);
   const total = REH + 3*WORK + 2*REST + FIN;
   let counterEl=null, lastCycle=-1, cycles=0, lastSeg='';
   const seg = el => {
@@ -1915,19 +1921,20 @@ FACTORIES.breathoffire = function(opts, api){
         api.setRoundLabel('Rehearsal'); counterEl.textContent = Math.floor(lt*0.5);
         if(lastSeg!==segKey){ lastSeg=segKey; api.speak('Rehearsal. Feel the navel move — slow and easy.'); }
       } else if(name==='work'){
-        const cyc = Math.floor(lt*pace); cycles = (round-1)*WORK*pace + cyc;
-        const c = (lt*pace)%1;
+        const ph = phaseAt(lt), cyc = Math.floor(ph);
+        cycles = Math.round((round-1)*phaseAt(WORK)) + cyc;
+        const c = ph%1;
         api.setPill('Breath of Fire', true);
         api.setFigure(c<0.5? 0.44-0.14*(c*2) : 0.30+0.14*((c-0.5)*2)); // exhale first, then inhale
         api.rig.setGlow('navel', .95);
         api.rig.setPulse(c<0.5? 1-c*2 : (c-0.5)*2);
         if(cyc!==lastCycle){ lastCycle=cyc; api.fx.ring('navel'); }
         counterEl.textContent = cycles;
-        api.setCue('<span class="gold-word">Equal in · equal out</span> — powered from the navel','Through the nose · no pauses');
+        api.setCue('<span class="gold-word">Equal in · equal out</span> — powered from the navel', lt<15 ? 'Easing in — the pace builds gently' : 'Through the nose · no pauses');
         api.setRoundLabel(`Round ${round} of 3`);
         if(lastSeg!==segKey){ lastSeg=segKey; api.speak(`Round ${round} — Breath of Fire. Equal in, equal out.`); }
       } else if(name==='rest'){
-        const ph=(lt%8)/8, lvl = ph<0.5? ph*2 : 2-ph*2;
+        const ph=(lt%10)/10, lvl = ph<0.5? ph*2 : 2-ph*2;
         api.setPill('Rest — breathe normally', false);
         api.setFigure(lvl*0.8);
         api.rig.setGlow('navel', .2); api.rig.setPulse(0);
@@ -1936,7 +1943,7 @@ FACTORIES.breathoffire = function(opts, api){
         api.setRoundLabel(`Rest after round ${round}`);
         if(lastSeg!==segKey){ lastSeg=segKey; api.speak('Rest. Breathe normally.'); }
       } else {
-        const b = Math.floor(lt/8)+1, ph=(lt%8)/8, lvl = ph<0.5? ph*2 : 2-ph*2;
+        const b = Math.floor(lt/10)+1, ph=(lt%10)/10, lvl = ph<0.5? ph*2 : 2-ph*2;
         api.setPill('Finish', true); api.setFigure(lvl);
         api.rig.setGlow('navel', .3); api.rig.setPulse(0);
         counterEl.textContent = cycles;
@@ -1954,11 +1961,11 @@ FACTORIES.ldb = function(opts, api){
     total:()=>total, progress:el=>el/total, isDone:el=>el>=total,
     stats:()=>'3 minutes of Long Deep Breathing',
     tick(el){
-      const ct = el % 8; n = Math.floor(el/8)+1;
-      const e = $('#ldb-n'); if(e) e.textContent = Math.min(n, 22);
-      if(ct<4){ api.setPill('Breathe in', true); api.setFigure(ct/4); api.setCue('Breathe in — <span class="gold-word">long and deep</span>','Fill the belly, then the chest');
+      const ct = el % 11; n = Math.floor(el/11)+1; // v0.8.2: 5s in / 6s out
+      const e = $('#ldb-n'); if(e) e.textContent = Math.min(n, 17);
+      if(ct<5){ api.setPill('Breathe in', true); api.setFigure(ct/5); api.setCue('Breathe in — <span class="gold-word">long and deep</span>','Fill the belly, then the chest');
         if(lastPhase!=='in'){ lastPhase='in'; if(n<=4) api.speak('Breathe in — long and deep'); } }
-      else { api.setPill('Breathe out', false); api.setFigure(1-(ct-4)/4); api.setCue('Breathe out — <span class="gold-word">slow and complete</span>','Let everything soften');
+      else { api.setPill('Breathe out', false); api.setFigure(1-(ct-5)/6); api.setCue('Breathe out — <span class="gold-word">slow and complete</span>','Let everything soften');
         if(lastPhase!=='out'){ lastPhase='out'; if(n<=4) api.speak('Breathe out — slow and complete'); } }
     }
   };
@@ -1978,14 +1985,17 @@ FACTORIES.satkriya = function(opts, api){
     tick(el){
       if(el < PRAC){
         if(!started){ started=true; api.speak('Rock Pose. Sit on your heels. Arms overhead, fingers interlaced, index fingers pointing up. Eyes closed, focus at the brow point.'); }
-        const c = el % 1.25, sat = c < 0.6;
+        // v0.8.2 gentler start: cycle eases 1.7s -> 1.25s over 45s (phase integral)
+        const cycLen = el < 45 ? 1.7 - 0.45*(el/45) : 1.25;
+        const phase = el < 45 ? (45/0.45)*Math.log(1.7/cycLen) : (45/0.45)*Math.log(1.7/1.25) + (el-45)/1.25;
+        const c = (phase % 1) * cycLen, sat = c < cycLen*0.48;
         chips.sat.classList.toggle('on', sat); chips.naam.classList.toggle('on', !sat);
         // the body carries the teaching: navel flares on SAT, fingertip/crown on NAAM
         api.rig.setGlow('navel', sat? 1 : .3);
         api.rig.setGlow('fingertip', sat? .35 : 1);
         api.rig.setGlow('crown', sat? .3 : .95);
         api.rig.setPulse(sat? 1 : 0.15);
-        const q = sat? c/0.6 : (c-0.6)/0.65;
+        const q = sat? c/(cycLen*0.48) : (c-cycLen*0.48)/(cycLen*0.52);
         api.setFigure(sat? 0.52-0.22*q : 0.30+0.22*q); // SAT exhales (navel in), NAAM inhales
         if(lastSat !== sat){ lastSat = sat; flips++;
           if(flips <= 6) api.speak(sat? 'Sat' : 'Naam', {interrupt:true, rate:1.05});
@@ -2027,7 +2037,7 @@ FACTORIES.satkriya = function(opts, api){
 
 /* ---------- Antar Naad — Kriyaba's hands travel navel -> brow (U1) ---------- */
 FACTORIES.antarnaad = function(opts, api){
-  const total = opts.minutes*60, CYCLE = 30;
+  const total = opts.minutes*60, CYCLE = 36; // v0.8.2 slower mantra cycle
   let mantraEl=null, dotsEl=null, lastSeg='';
   const SYL = { rise:['SA','RE','SA','SA'], ret:['HAR','RE','HAR','HAR'] };
   function mantraHTML(words, active){
@@ -2054,28 +2064,28 @@ FACTORIES.antarnaad = function(opts, api){
       api.setRoundLabel('Cycle '+cyc);
       const voiceSub = opts.voice==='silent' ? 'Repeat mentally, in silence' : opts.voice==='whisper' ? 'Whisper the mantra' : 'Chant aloud with the words';
       const dots = rep => [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on', i<rep));
-      if(ct < 12){ // rising — SA RE SA SA ×3, hands travel navel -> brow
-        const rep = Math.floor(ct/4), syl = Math.floor(ct%4);
-        api.rig.setHands(ct/12, 0);
-        mantraEl.innerHTML = mantraHTML(SYL.rise, syl); dots(rep + (ct%4>3.6?1:0));
+      if(ct < 14){ // rising — SA RE SA SA ×3, hands travel navel -> brow
+        const rep = Math.min(2, Math.floor(ct/(14/3))), syl = Math.floor((ct%(14/3))/(14/12));
+        api.rig.setHands(ct/14, 0);
+        mantraEl.innerHTML = mantraHTML(SYL.rise, syl); dots(rep + ((ct%(14/3))>4.2?1:0));
         api.setPill('Rising', true);
-        api.setNatural(0.35 + 0.2*(ct/12));
+        api.setNatural(0.35 + 0.2*(ct/14));
         api.setCue('Palms together — <span class="gold-word">rise</span> slowly', voiceSub+' · your breath stays natural');
         if(lastSeg!=='rise'+cyc){ lastSeg='rise'+cyc; chant('Sa Re Sa Sa'); }
-      } else if(ct < 15){ // SA RANG — lotus opens at the brow
-        const f = (ct-12)/3;
+      } else if(ct < 18){ // SA RANG — lotus opens at the brow
+        const f = (ct-14)/4;
         api.rig.setHands(1, Math.sin(Math.min(1,f)*Math.PI*0.5));
         api.rig.setGlow('crown', .5 + .5*Math.sin(f*Math.PI));
         mantraEl.innerHTML = '<span class="syl on">SA RANG</span>'; dots(3);
         api.setPill('Lotus', true); api.setNatural(0.5);
         api.setCue('Open like a <span class="gold-word">lotus</span> at your brow', voiceSub);
         if(lastSeg!=='lotus'+cyc){ lastSeg='lotus'+cyc; chant('Sa Rang'); }
-      } else if(ct < 27){ // returning — HAR RE HAR HAR ×3
-        const lt = ct-15, rep = Math.floor(lt/4), syl = Math.floor(lt%4);
-        api.rig.setHands(1 - lt/12, 0.35*(1 - lt/12));
+      } else if(ct < 32){ // returning — HAR RE HAR HAR ×3
+        const lt = ct-18, rep = Math.min(2, Math.floor(lt/(14/3))), syl = Math.floor((lt%(14/3))/(14/12));
+        api.rig.setHands(1 - lt/14, 0.35*(1 - lt/14));
         mantraEl.innerHTML = mantraHTML(SYL.ret, syl); dots(rep);
         api.setPill('Returning', false);
-        api.setNatural(0.5 - 0.15*(lt/12));
+        api.setNatural(0.5 - 0.15*(lt/14));
         api.setCue('Fingers turn down — <span class="gold-word">float</span> back to your navel', voiceSub+' · your breath stays natural');
         if(lastSeg!=='ret'+cyc){ lastSeg='ret'+cyc; chant('Har Re Har Har'); }
       } else { // HAR RANG — settle at the navel
@@ -2092,8 +2102,8 @@ FACTORIES.antarnaad = function(opts, api){
 
 /* ---------- Hong-Sau ---------- */
 FACTORIES.hongsau = function(opts, api){
-  const PREP = opts.prep==='yes' ? 144 : 0, PRAC = opts.minutes*60, END = 18, STILL = (opts.stillSec!=null? opts.stillSec : 300);
-  let phase = PREP? 'prep':'calibrate', phaseStart = 0, taps = [], cycleLen = 5.2;
+  const PREP = opts.prep==='yes' ? 144 : 0, PRAC = opts.minutes*60, END = 24, STILL = (opts.stillSec!=null? opts.stillSec : 300);
+  let phase = PREP? 'prep':'calibrate', phaseStart = 0, taps = [], cycleLen = 8; // v0.8.2 calm natural default
   let wavePath=null, hongEl=null, sauEl=null, host=null, finished=false, lastSeg='', hsCycles=0;
   function setPhase(p, el){ phase=p; phaseStart=el; SE.lastPhase=''; chime(); }
   return {
@@ -2141,7 +2151,7 @@ FACTORIES.hongsau = function(opts, api){
             const n = host.querySelector('#hs-tap-n');
             if(n) n.textContent = `The app learns your natural pace · ${taps.length} of 3 taps`;
             if(taps.length===3){
-              cycleLen = Math.max(2.8, Math.min(9, ((taps[2]-taps[0])/2)));
+              cycleLen = Math.max(4, Math.min(12, ((taps[2]-taps[0])/2))); // follow the practitioner, never frantic
               setPhase('practice', el);
             }
           });
@@ -2182,7 +2192,7 @@ FACTORIES.hongsau = function(opts, api){
       else if(phase==='ending'){
         if(host.dataset.m!=='end'){ host.dataset.m='end'; host.innerHTML='<div class="counter-sub">One deep breath in — and let it go, three times</div>';
           api.speak('One deep breath in — and let it go. Three times.'); }
-        const b = Math.floor(lt/6), ct = lt%6, lvl = ct<3? ct/3 : 1-(ct-3)/3;
+        const b = Math.floor(lt/8), ct = lt%8, lvl = ct<4? ct/4 : 1-(ct-4)/4;
         api.setFigure(lvl);
         api.setPill('Ending', true);
         api.setCue('One deep breath in — and <span class="gold-word">let it go</span>', `Breath ${Math.min(3,b+1)} of 3`);
@@ -2262,7 +2272,7 @@ function genericFactory(tech){
       stats:()=>`${opts.minutes} minutes · ${cycles} cycles`,
       tick(el){
         if(el < SETTLE){
-          const ph=(el%5)/5, lvl=ph<0.5?ph*2:2-ph*2;
+          const ph=(el%10)/10, lvl=ph<0.5?ph*2:2-ph*2;
           api.setPill('Settle', false); api.setFigure(lvl*0.85);
           api.setCue('Breathe <span class="gold-word">smoothly</span> — settle in','Sit tall · spine straight, not rigid');
           speakOnce('settle','Settle in. Breathe smoothly.');
@@ -2280,7 +2290,7 @@ function genericFactory(tech){
         const t = el-SETTLE, span = total-SETTLE-FIN;
         if(E.type==='ratio'){
           const r = phaseAt(t); cycles = Math.floor(t/r.cyc)+1;
-          const lvl = r.p.from + (r.p.to-r.p.from)*Math.min(1,r.f*1.15);
+          const lvl = r.p.from + (r.p.to-r.p.from)*(r.f*r.f*(3-2*r.f)); // v0.8.2 smooth crossfade
           api.setPill(r.p.n, r.p.to>r.p.from); api.setFigure(lvl);
           api.setCue(r.p.cue||r.p.n, r.p.sub||'');
           api.setRoundLabel('Cycle '+cycles);
@@ -2316,7 +2326,9 @@ function genericFactory(tech){
           const rs=E.roundSec||60, rest=E.restSec||30, CYC=rs+rest, ct=t%CYC; cycles=Math.floor(t/CYC)+1;
           api.setRoundLabel('Round '+cycles);
           if(ct<rs){
-            const ph = (ct*(E.pace||1))%1;
+            // v0.8.2 gentler start: ramp 60% -> full pace over 15s (phase integral)
+            const pace = E.pace||1;
+            const ph = (pace * (ct < 15 ? 0.6*ct + 0.4*ct*ct/30 : ct - 3))%1;
             api.setPill('Breathe', true); api.setFigure(ph<0.5? 0.52-0.22*(ph*2) : 0.30+0.22*((ph-0.5)*2)); // exhale first, then inhale
             api.setCue(E.cue||'Breathe', E.sub||'');
             if(lastKey!=='rp'+cycles){ lastKey='rp'+cycles; if(E.say) api.speak(E.say); }
@@ -2413,7 +2425,7 @@ function startSilence(mins, segmentMode, opts){
   SIL.paused=false; SIL.autoPaused=false; SIL.pausedTotal=0;
   SIL.t0 = performance.now();
   $('#silence-stage-img').src = ART.hero || ART.emblem;
-  $('#silence-stage-img').classList.add('breathing'); // Babaji breathes with you (11 s natural cycle)
+  $('#silence-stage-img').classList.add('breathing'); // Babaji breathes with you (12 s slow cycle, v0.8.2)
   $('#silence-stage-img').classList.remove('paused');
   $('#silence-setup').classList.add('hidden');
   $('#silence-timer').classList.remove('hidden');
@@ -4090,6 +4102,286 @@ async function renderJourneyView(){
   if(delBtn) delBtn.addEventListener('click', ()=>{
     if(confirm('Delete your account and ALL local data on this device? Profile, diary, history, routines and settings will be erased. This cannot be undone. Premium subscriptions are managed by Google Play and are not cancelled by this.')) deleteAccountAndData();
   });
+}
+
+
+/* ---------- Talk with Kriyaba (v0.8.1 web parity) ----------
+   Same backend + contract as Android (POST /api/chat/stream, SSE
+   sentences spoken as they arrive), same gates: consent before any
+   network, under-18 blocked from AI chat, honesty label always,
+   report flow, offline answers labelled excerpts — never live
+   Kriyaba. NOTE (2026-12-21): the live backend sends no CORS
+   headers (OPTIONS preflight -> 405, no Access-Control-Allow-
+   Origin), so browser fetch is blocked until the backend adds
+   CORS for this origin; until then every question honestly falls
+   back to labelled offline excerpts, and live chat starts working
+   with no web change once CORS lands. CSP connect-src already
+   allows the backend origin. */
+const KRIYABA_BASE = 'https://cotax.tail0f1e05.ts.net/kriyaba';
+const kriyabaState = {
+  hindi: null, greeted: false, busy: false, library: false,
+  abort: null, messages: [],
+  sessionId: 'web-' + Math.random().toString(36).slice(2, 12)
+};
+function kriyabaHindi(){ return kriyabaState.hindi === null ? getLang()==='hi' : kriyabaState.hindi; }
+function kriyabaGreeting(){
+  const name = (profileName()||'').trim().split(/\s+/)[0].replace(/[^A-Za-z\u0900-\u097F'-]/g,'').slice(0,24);
+  const hour = new Date().getHours();
+  if(kriyabaHindi()){
+    const sal = hour>=4&&hour<=11 ? 'सुप्रभात' : hour>=17&&hour<=21 ? 'शुभ संध्या' : 'नमस्ते';
+    return `${sal}, ${name||'प्रिय साधक'}। मैं क्रियाबा हूँ। आज आपकी श्वास कैसी है — कुछ बेचैन, या थोड़ी शांत?`;
+  }
+  const sal = hour>=4&&hour<=11 ? 'Good morning' : hour>=17&&hour<=21 ? 'Good evening' : 'Namaste';
+  return `${sal}, ${name||'dear one'}. I am Kriyaba. How is your breath today — a little restless, or a little quiet?`;
+}
+function kriyabaChips(){
+  const hindi = kriyabaHindi();
+  let techName = '';
+  try{ const t = todaysSitting(); if(t && t.techId) techName = techNameOf(t.techId); }catch(e){}
+  const banned = /kriya pranayama|talabya|navi kriya|maha mudra|initiation|diksha/i;
+  if(banned.test(techName)) techName = '';
+  let stage = '', lesson = '';
+  const kb = KB();
+  if(kb && Array.isArray(kb.stages) && kb.stages.length){
+    stage = kb.stages[0].title || '';
+    lesson = (kb.stages[0].lessons && kb.stages[0].lessons[0] && kb.stages[0].lessons[0].title) || '';
+    if(banned.test(stage)) stage = '';
+    if(banned.test(lesson)) lesson = '';
+  }
+  if(hindi) return [
+    techName ? `आज की साधना में ${techName} को सहजता से कैसे करूँ?` : 'आज की साधना सहजता से कैसे आरंभ करूँ?',
+    lesson ? `मैं ${stage} में “${lesson}” पर हूँ — मुझे क्या ध्यान देना चाहिए?` : 'मेरे अभ्यास को गहरा करने के लिए अगला छोटा कदम क्या है?',
+    'बैठने से पहले मेरी श्वास बेचैन लगती है — उसे कैसे शांत करूँ?'
+  ];
+  return [
+    techName ? `How do I practise ${techName} gently in today's sitting?` : "How do I begin today's sitting gently?",
+    lesson ? `I am on “${lesson}” in ${stage} — what should I notice?` : 'What is one small next step to deepen my practice?',
+    'My breath feels restless before sitting — how do I settle it?'
+  ];
+}
+function techNameOf(id){ const t = techById(id); return t ? t.name : ''; }
+function kriyabaDetectHindi(text){
+  const dev = (String(text).match(/[\u0900-\u097F]/g)||[]).length;
+  const lat = (String(text).match(/[A-Za-z]/g)||[]).length;
+  if(dev>0 && dev>=lat) return true;
+  if(lat>0) return false;
+  return kriyabaHindi();
+}
+function kriyabaSpeakSentence(text){
+  if(!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
+  u.rate = 0.95;
+  try{ speechSynthesis.speak(u); }catch(e){}
+}
+function kriyabaOfflineExcerpts(q){
+  const data = window.KB_ASK || [];
+  const query = String(q||'').toLowerCase().trim();
+  const initiationTerms = ['kriya pranayama','aum technique','mahamudra','maha mudra','navi kriya','khechari','initiation technique','higher kriya'];
+  const proceduralTerms = ['how','step','steps','sequence','procedure','teach me','exact'];
+  if(initiationTerms.some(t=>query.includes(t)) && proceduralTerms.some(t=>query.includes(t))){
+    return [{ title:'Learned from a teacher', excerpt:'This is learned from a teacher, in person — the lineage does not publish its steps, and this app will not invent them.', cite:'' }];
+  }
+  const words = query.replace(/[^a-z0-9\s-]/g,'').split(/\s+/).filter(w=>w.length>2);
+  const scored = data.map(e=>{
+    let score=0;
+    const hay = (e.title+' '+(e.keywords||[]).join(' ')+' '+e.excerpt).toLowerCase();
+    for(const w of words){ if(e.title.toLowerCase().includes(w)) score+=3; if((e.keywords||[]).some(k=>k.includes(w))) score+=2; if(hay.includes(w)) score+=1; }
+    return {e, score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,2);
+  if(!scored.length) return [{ title:'No coverage in the bundled excerpts', excerpt:'The Knowledge Base excerpts on this device do not cover that yet. We would rather say so honestly than invent an answer.', cite:'' }];
+  return scored.map(x=>x.e);
+}
+function renderKriyaba(){
+  const host = $('#kriyaba-body'); if(!host) return;
+  const hindi = kriyabaHindi();
+  const profile = getProfile();
+  const under18 = !!(profile && profile.ageBand==='under18');
+  const consent = !!store.get('kriyaba-consent', false);
+  const open = (consent || kriyabaState.library) && !under18 || kriyabaState.library;
+  const honesty = hindi
+    ? 'क्रियाबा — महावतार बाबाजी की शिक्षाओं से प्रेरित एक AI साथी। उनकी भावना में मार्गदर्शन, स्वयं बाबाजी के शब्द नहीं।'
+    : "Kriyaba — an AI companion inspired by Mahavatar Babaji's teachings. Guidance in his spirit, not the words of Babaji himself.";
+  let html = `<div style="text-align:center;margin:6px 0 10px">
+      <img src="${ART.closeup||ART.emblem}" alt="Babaji close-up" class="talk-portrait">
+      <p style="font-size:12px;opacity:.75;margin-top:8px">${esc(honesty)}</p>
+      <div class="opt-row" style="justify-content:center;margin-top:8px">
+        <button class="opt-btn small${!hindi?' sel':''}" id="kb-lang-en">English</button>
+        <button class="opt-btn small${hindi?' sel':''}" id="kb-lang-hi">हिन्दी</button>
+      </div>
+    </div>`;
+  if(under18 && !kriyabaState.library){
+    html += `<div class="card"><h2 class="card-title">${hindi?'अभिभावक की सहमति आवश्यक है':"A guardian's consent is needed"}</h2>
+      <p>${hindi?'क्रियाबा से बातचीत में आपके प्रश्न हमारे सर्वर पर जाते हैं, इसलिए 18 वर्ष से कम आयु के साधकों के लिए पहले माता-पिता या अभिभावक की सहमति आवश्यक है। नीचे की लाइब्रेरी हमारी पुस्तकों से उत्तर दे सकती है।':'Talk with Kriyaba sends your questions to our server, so for practitioners under 18 it needs a parent or guardian\'s consent first. The library below can still answer from our books.'}</p>
+      <button class="btn-gold" id="kb-library" style="margin-top:12px">${hindi?'लाइब्रेरी के उत्तर देखें':'Browse library answers'}</button></div>`;
+  } else if(!consent && !kriyabaState.library){
+    html += `<div class="card"><h2 class="card-title">${hindi?'क्रियाबा से बात करें':'Talk with Kriyaba'}</h2>
+      <p>${hindi?'क्रियाबा महावतार बाबाजी की शिक्षाओं से प्रेरित एक AI साथी हैं — स्वयं बाबाजी नहीं। आपके प्रश्न उत्तर रचने के लिए हमारे सर्वर पर और आगे तीसरे पक्ष के AI प्रदाताओं को भेजे जाते हैं। सर्वर बातचीत को दो घंटे तक स्मृति में रखता है, फिर वह मिट जाती है। क्रियाबा कभी दीक्षा-विशेष तकनीकें नहीं सिखाते और कभी चिकित्सा या वित्तीय सलाह नहीं देते।':'Kriyaba is an AI companion inspired by Mahavatar Babaji\'s teachings — not Babaji himself, and not a channel. Your questions are sent to our server and onward to third-party AI providers to compose a reply, grounded in our Kriya library. The server keeps the conversation in memory for up to two hours, then it is gone. Kriyaba never teaches initiation-only techniques and never gives medical or financial advice.'}</p>
+      <button class="btn-gold" id="kb-consent" style="margin-top:12px">${hindi?'आरंभ करें':'Begin'}</button>
+      <button class="btn-ghost" id="kb-library" style="margin-top:12px">${hindi?'अभी नहीं — लाइब्रेरी':'Not now — library answers'}</button></div>`;
+  }
+  if(open){
+    if(kriyabaState.library) html += `<div class="card"><p>${hindi?'लाइब्रेरी मोड — उत्तर हमारी पुस्तकों से, इसी डिवाइस पर। कुछ बाहर नहीं जाता।':'Library mode — answers come from our books, on this device. Nothing leaves your device.'}</p></div>`;
+    if(!kriyabaState.messages.length){
+      html += `<div class="card" style="text-align:center"><h2 class="card-title">${esc(kriyabaGreeting())}</h2>
+        <div class="opt-row" style="justify-content:center;margin-top:10px">${kriyabaChips().map((c,i)=>`<button class="opt-btn small" data-kb-chip="${i}">${esc(c)}</button>`).join('')}</div></div>`;
+    }
+    html += `<div id="kb-transcript">${kriyabaState.messages.map((m,i)=>{
+      if(m.role==='user') return `<div class="card" style="margin-left:12%"><p>${esc(m.text)}</p></div>`;
+      if(m.role==='offline') return `<div class="ask-result"><span class="lock-badge">${hindi?'ऑफ़लाइन अंश — लाइव क्रियाबा नहीं':'Offline excerpt — not live Kriyaba'}</span>${m.excerpts.map(e=>`<h3>${esc(e.title)}</h3><p style="font-size:14px;line-height:1.7">${esc(e.excerpt)}</p>${e.cite?`<p class="cite">Source: ${esc(e.cite)}</p>`:''}`).join('')}</div>`;
+      return `<div class="card" style="margin-right:8%"><p>${esc(m.text)}</p>
+        ${m.partial?`<p style="font-size:13px;opacity:.8">${hindi?'उत्तर बीच में रुक गया।':'The reply stopped partway.'} <button class="btn-ghost small" data-kb-continue="1">${hindi?'आगे बढ़िए':'Continue'}</button></p>`:''}
+        <div class="chain-row"><button class="btn-ghost small" data-kb-listen="${i}">${hindi?'सुनें':'Listen'}</button>
+        <button class="btn-ghost small" data-kb-report="${i}">${hindi?'रिपोर्ट करें':'Report'}</button></div></div>`;
+    }).join('')}</div>
+    <p id="kb-status" style="text-align:center;font-size:13px;opacity:.8;min-height:20px"></p>
+    <div class="opt-row" style="justify-content:center;align-items:center;margin:8px 0">
+      <button class="btn-gold" id="kb-mic" style="border-radius:999px;width:72px;height:72px" aria-label="${hindi?'बोलने के लिए दबाएँ':'Tap to speak'}">${icon('mic')}</button>
+      <button class="btn-ghost" id="kb-stop">${hindi?'रोकें':'Stop'}</button>
+    </div>
+    <p style="text-align:center;font-size:12px;opacity:.75">${hindi?'बोलने के लिए दबाएँ · असीमित प्रश्न':'Tap to speak · Unlimited questions'}</p>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input type="text" id="kb-input" class="lib-search" style="flex:1" placeholder="${hindi?'क्रियाबा से पूछिए…':'Ask Kriyaba…'}" aria-label="Ask Kriyaba">
+      <button class="btn-gold" id="kb-ask">${hindi?'पूछें':'Ask'}</button>
+    </div>`;
+  }
+  host.innerHTML = html;
+  const setKbLang = h => { stopChunks(); kriyabaState.hindi = h; kriyabaState.greeted = kriyabaState.messages.length>0; renderKriyaba(); kriyabaMaybeGreet(); };
+  const en = host.querySelector('#kb-lang-en'); if(en) en.addEventListener('click', ()=>setKbLang(false));
+  const hi = host.querySelector('#kb-lang-hi'); if(hi) hi.addEventListener('click', ()=>setKbLang(true));
+  const consentBtn = host.querySelector('#kb-consent');
+  if(consentBtn) consentBtn.addEventListener('click', ()=>{ store.set('kriyaba-consent', true); kriyabaState.library=false; renderKriyaba(); kriyabaMaybeGreet(); });
+  const libBtn = host.querySelector('#kb-library');
+  if(libBtn) libBtn.addEventListener('click', ()=>{ kriyabaState.library=true; renderKriyaba(); kriyabaMaybeGreet(); });
+  host.querySelectorAll('[data-kb-chip]').forEach(b=>b.addEventListener('click', ()=>kriyabaAsk(kriyabaChips()[Number(b.dataset.kbChip)])));
+  host.querySelectorAll('[data-kb-listen]').forEach(b=>b.addEventListener('click', ()=>speakChunks(kriyabaState.messages[Number(b.dataset.kbListen)].text)));
+  host.querySelectorAll('[data-kb-report]').forEach(b=>b.addEventListener('click', ()=>kriyabaReport(kriyabaState.messages[Number(b.dataset.kbReport)].text)));
+  host.querySelectorAll('[data-kb-continue]').forEach(b=>b.addEventListener('click', ()=>kriyabaAsk(kriyabaHindi()?'कृपया वहीं से आगे बढ़िए जहाँ आप रुके थे।':'Please continue from where you stopped.')));
+  const askBtn = host.querySelector('#kb-ask');
+  if(askBtn) askBtn.addEventListener('click', ()=>{ const v = host.querySelector('#kb-input').value; kriyabaAsk(v); });
+  const input = host.querySelector('#kb-input');
+  if(input) input.addEventListener('keydown', e=>{ if(e.key==='Enter') kriyabaAsk(input.value); });
+  const stopBtn = host.querySelector('#kb-stop');
+  if(stopBtn) stopBtn.addEventListener('click', kriyabaStop);
+  const micBtn = host.querySelector('#kb-mic');
+  if(micBtn) micBtn.addEventListener('click', kriyabaListen);
+  kriyabaMaybeGreet();
+}
+function kriyabaMaybeGreet(){
+  const consent = !!store.get('kriyaba-consent', false);
+  if(!(consent || kriyabaState.library) || kriyabaState.messages.length || kriyabaState.greeted) return;
+  kriyabaState.greeted = true;
+  kriyabaSpeakSentence(kriyabaGreeting());
+}
+function kriyabaStop(){
+  if(kriyabaState.abort){ try{ kriyabaState.abort.abort(); }catch(e){} kriyabaState.abort = null; }
+  kriyabaState.busy = false;
+  stopChunks();
+  const st = $('#kb-status'); if(st) st.textContent = '';
+}
+function kriyabaListen(){
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const st = $('#kb-status');
+  if(!Rec){ if(st) st.textContent = kriyabaHindi() ? 'इस डिवाइस पर आवाज़ इनपुट उपलब्ध नहीं है — अपना प्रश्न लिखें।' : 'Voice input is not available on this device — type your question below.'; return; }
+  kriyabaStop(); // barge-in
+  const rec = new Rec();
+  rec.lang = kriyabaHindi() ? 'hi-IN' : 'en-IN';
+  rec.interimResults = true;
+  if(st) st.textContent = kriyabaHindi() ? 'सुन रहे हैं… अब बोलें' : 'Listening… speak now';
+  rec.onresult = e=>{
+    let text = '';
+    for(const r of e.results) text += r[0].transcript;
+    if(st) st.textContent = text;
+    if(e.results[e.results.length-1].isFinal && text.trim()) kriyabaAsk(text.trim());
+  };
+  rec.onerror = ()=>{ if(st) st.textContent = kriyabaHindi() ? 'स्पष्ट सुनाई नहीं दिया — कृपया पुनः प्रयास करें।' : 'I could not hear that clearly — please try again.'; };
+  try{ rec.start(); }catch(e){}
+}
+async function kriyabaReport(replyText){
+  const st = $('#kb-status');
+  try{
+    const res = await fetch(KRIYABA_BASE + '/api/report', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ reply_text: String(replyText).slice(0,4000), reason:'Other', note:'', session_id: kriyabaState.sessionId })
+    });
+    if(!res.ok) throw new Error('report ' + res.status);
+    if(st) st.textContent = kriyabaHindi() ? 'धन्यवाद — आपकी रिपोर्ट भेज दी गई।' : 'Thank you — your report was sent.';
+  }catch(e){
+    if(st) st.innerHTML = (kriyabaHindi() ? 'रिपोर्ट नहीं भेजी जा सकी। ' : 'The report could not be sent just now. ') +
+      '<a href="mailto:krishnaformanu@gmail.com?subject=' + encodeURIComponent('Kriyaba reply report') + '">' + (kriyabaHindi()?'ईमेल करें':'Email instead') + '</a>';
+  }
+}
+async function kriyabaAsk(raw){
+  const q = String(raw||'').trim();
+  if(!q) return;
+  kriyabaState.hindi = kriyabaDetectHindi(q);
+  kriyabaStop();
+  kriyabaState.messages.push({ role:'user', text:q });
+  const profile = getProfile();
+  const under18 = !!(profile && profile.ageBand==='under18');
+  const consent = !!store.get('kriyaba-consent', false);
+  if(kriyabaState.library || !consent || under18){
+    kriyabaState.messages.push({ role:'offline', excerpts: kriyabaOfflineExcerpts(q) });
+    renderKriyaba();
+    return;
+  }
+  kriyabaState.busy = true;
+  renderKriyaba();
+  const st = () => $('#kb-status');
+  if(st()) st().textContent = kriyabaHindi() ? 'क्रियाबा सुन रहे हैं…' : 'Kriyaba is listening…';
+  const slowTimer = setTimeout(()=>{ if(kriyabaState.busy && st()) st().textContent = kriyabaHindi() ? 'क्रियाबा थोड़ा समय ले रहे हैं… आप रोक सकते हैं।' : 'Kriyaba is taking a little longer… you can stop, or interrupt.'; }, 12000);
+  const reply = { role:'ai', text:'', partial:false };
+  let sentences = 0, done = false;
+  try{
+    const ctrl = new AbortController();
+    kriyabaState.abort = ctrl;
+    const res = await fetch(KRIYABA_BASE + '/api/chat/stream', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ session_id: kriyabaState.sessionId, message: q }),
+      signal: ctrl.signal
+    });
+    if(!res.ok || !res.body) throw new Error('chat ' + res.status);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '', event = 'message';
+    for(;;){
+      const { value, done: streamDone } = await reader.read();
+      if(streamDone) break;
+      buf += decoder.decode(value, { stream:true });
+      let idx;
+      while((idx = buf.indexOf('\n')) >= 0){
+        const line = buf.slice(0, idx).trim();
+        buf = buf.slice(idx + 1);
+        if(line.startsWith('event:')) event = line.slice(6).trim();
+        else if(line.startsWith('data:')){
+          try{
+            const data = JSON.parse(line.slice(5).trim());
+            if(event==='sentence' && data.text){
+              sentences++;
+              reply.text = reply.text ? reply.text + ' ' + data.text : data.text;
+              if(sentences===1) kriyabaState.messages.push(reply);
+              renderKriyaba();
+              kriyabaSpeakSentence(data.text);
+            } else if(event==='done') done = true;
+          }catch(e){}
+        }
+      }
+    }
+    if(!sentences) throw new Error('empty stream');
+    reply.partial = !done;
+  }catch(e){
+    if(e && e.name==='AbortError'){ /* user stopped */ }
+    else if(sentences>0){ reply.partial = true; }
+    else {
+      // Offline / CORS-blocked / server resting: honest excerpt.
+      kriyabaState.messages.push({ role:'offline', excerpts: kriyabaOfflineExcerpts(q) });
+    }
+  }finally{
+    clearTimeout(slowTimer);
+    kriyabaState.busy = false;
+    kriyabaState.abort = null;
+    renderKriyaba();
+  }
 }
 
 /* ---------- Ask the KB (local search over bundled excerpts) ---------- */
