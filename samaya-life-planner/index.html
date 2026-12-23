@@ -1,174 +1,278 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Samaya Life Planner — plan 2027 by your own sky</title>
-<meta name="description" content="Golden days, planet hours and a year plan built from your birth chart.">
+<title>Samaya Life Planner — your birth chart as a 2027 plan</title>
+<meta name="description" content="Golden days, planet hours, void Moons and a year plan from your own birth chart.">
 <style>
-:root{--bg:#0d0a1f;--card:#1b1538;--ink:#f4efff;--mut:#b9aede;--acc:#ff7ab6;--acc2:#ffd166;--line:#372c66}
-body[data-theme=dawn]{--bg:#fff6ec;--card:#ffffff;--ink:#2b1d3a;--mut:#6d5a80;--acc:#d6336c;--acc2:#e8590c;--line:#ecd9c8}
-body[data-theme=ocean]{--bg:#041e2e;--card:#0a3247;--ink:#e6f7ff;--mut:#9fc9dd;--acc:#38d9c0;--acc2:#ffd166;--line:#14506e}
-body[data-theme=forest]{--bg:#0c1f14;--card:#173524;--ink:#ecfff2;--mut:#a8cbb2;--acc:#8ce99a;--acc2:#ffe066;--line:#265c3c}
-body[data-theme=rose]{--bg:#2a0e1e;--card:#451631;--ink:#fff0f6;--mut:#e3aec6;--acc:#ff8fab;--acc2:#ffd6a5;--line:#6d2450}
-body[data-theme=mono]{--bg:#101010;--card:#1e1e1e;--ink:#f5f5f5;--mut:#b5b5b5;--acc:#ffffff;--acc2:#cccccc;--line:#3a3a3a}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
-header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
-nav{max-width:1100px;margin:auto;display:flex;gap:18px;align-items:center;padding:14px 20px;flex-wrap:wrap}
-nav b{font-size:20px}nav a{color:var(--mut);text-decoration:none}nav a:hover{color:var(--ink)}
-.wrap{max-width:1100px;margin:auto;padding:24px 20px 70px}
-.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:28px;padding:56px 28px;background:var(--card)}
-#stars{position:absolute;inset:0;width:100%;height:100%;opacity:.75}
-.hero>*{position:relative}h1{font-family:Georgia,serif;font-size:clamp(34px,6vw,62px);line-height:1.05;margin:0 0 14px}
-h2{font-family:Georgia,serif;font-size:clamp(26px,4vw,38px);margin:52px 0 10px}h3{margin:0 0 8px}
-.lead{font-size:19px;color:var(--mut);max-width:640px}
-.btn{display:inline-block;background:var(--acc);color:#1b0f24;font-weight:700;border:0;border-radius:999px;padding:14px 26px;cursor:pointer;font-size:16px}
-body[data-theme=mono] .btn{color:#111}.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
-.mut{color:var(--mut)}label{display:block;font-weight:600;margin:12px 0 5px}
-input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:14px}
-.day{border:1px solid var(--line);border-radius:12px;padding:9px;min-height:64px;font-size:13px;background:var(--bg)}
-.day.gold{border-color:var(--acc2);box-shadow:inset 0 0 0 1px var(--acc2)}
-.day.void{opacity:.55}.day b{display:block;font-size:16px}
-.pill{display:inline-block;padding:3px 10px;border:1px solid var(--line);border-radius:999px;margin:2px;cursor:pointer;background:transparent;color:var(--ink)}
-.pill.on{background:var(--acc);color:#1b0f24;font-weight:700}
-table{width:100%;border-collapse:collapse}td,th{padding:11px;border-bottom:1px solid var(--line);text-align:left}
-details{border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0;background:var(--card)}
-canvas.chart{width:100%;height:260px;background:var(--bg);border-radius:14px;border:1px solid var(--line)}
-.sw{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
-footer{color:var(--mut);border-top:1px solid var(--line);padding:26px 20px;text-align:center}
-:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
-@media(max-width:640px){.day{min-height:52px;padding:6px;font-size:11px}}
+:root{--bg:#0a0818;--bg2:#14102e;--card:#1a1538;--ink:#f6f1ff;--mut:#b7a9d9;--acc:#ff6fae;--acc2:#ffd166;--line:#352b63;--good:#51e6a8}
+body[data-theme=dawn]{--bg:#fff5ea;--bg2:#ffeedd;--card:#fff;--ink:#2b1d3a;--mut:#715d85;--acc:#d6336c;--acc2:#e8590c;--line:#ecd9c8}
+body[data-theme=ocean]{--bg:#031826;--bg2:#062a42;--card:#0a3247;--ink:#e6f7ff;--mut:#9fc9dd;--acc:#38d9c0;--acc2:#ffd166;--line:#14506e}
+body[data-theme=forest]{--bg:#081a10;--bg2:#0e2a1a;--card:#173524;--ink:#ecfff2;--mut:#a8cbb2;--acc:#8ce99a;--acc2:#ffe066;--line:#265c3c}
+body[data-theme=rose]{--bg:#220a1a;--bg2:#35102a;--card:#451631;--ink:#fff0f6;--mut:#e3aec6;--acc:#ff8fab;--acc2:#ffd6a5;--line:#6d2450}
+body[data-theme=mono]{--bg:#0d0d0d;--bg2:#161616;--card:#1e1e1e;--ink:#f5f5f5;--mut:#b5b5b5;--acc:#fff;--acc2:#ccc;--line:#3a3a3a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:ui-rounded,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 600px at 80% -5%,var(--bg2),var(--bg));color:var(--ink);line-height:1.55;padding-bottom:84px}
+.banner{position:sticky;top:0;z-index:20;text-align:center;padding:10px 16px;background:linear-gradient(90deg,var(--acc),#8b5cf6);color:#fff;font-weight:700}
+header{position:sticky;top:41px;z-index:19;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav{max-width:1120px;margin:auto;display:flex;gap:18px;align-items:center;padding:13px 20px;flex-wrap:wrap}nav b{font-size:20px}nav a{color:var(--mut);text-decoration:none}nav a:hover{color:var(--ink)}
+.wrap{max-width:1120px;margin:auto;padding:0 20px}
+section{padding:64px 0 8px}.eyebrow{letter-spacing:.18em;text-transform:uppercase;color:var(--acc);font-weight:800;font-size:13px}
+h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:600;line-height:1.04;margin:10px 0 14px}h1{font-size:clamp(40px,7vw,72px)}h2{font-size:clamp(30px,5vw,48px)}h3{margin:0 0 8px}
+.lead{font-size:19px;color:var(--mut);max-width:660px}.mut{color:var(--mut)}
+.btn{display:inline-block;background:linear-gradient(135deg,var(--acc),#ff9e64);color:#240f1d;font-weight:800;border:0;border-radius:999px;padding:15px 28px;cursor:pointer;font-size:16px;text-decoration:none;transition:transform .18s,box-shadow .18s}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 30px #0006}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:20px}
+.card{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:22px;padding:22px;transition:transform .2s,border-color .2s}.card:hover{transform:translateY(-3px);border-color:var(--acc)}
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center}@media(max-width:820px){.split{grid-template-columns:1fr}}
+.phone{max-width:360px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:38px;padding:20px;box-shadow:0 30px 70px #0008}
+.phone .notch{width:110px;height:6px;border-radius:99px;background:var(--line);margin:0 auto 16px}
+#universe{width:100%;height:440px;border-radius:28px;border:1px solid var(--line);background:#05040f;cursor:grab;touch-action:none}#universe:active{cursor:grabbing}
+label{display:block;font-weight:650;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:14px}.day{border:1px solid var(--line);border-radius:13px;padding:9px;min-height:66px;font-size:13px;background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;transition:transform .15s}.day:hover{transform:scale(1.04)}
+.day.gold{border-color:var(--acc2);box-shadow:inset 0 0 0 1px var(--acc2),0 0 18px #ffd16633}.day.void{opacity:.5}.day b{display:block;font-size:16px}
+.pill{display:inline-block;padding:8px 15px;border:1px solid var(--line);border-radius:999px;margin:3px;cursor:pointer;background:transparent;color:var(--ink)}.pill.on{background:var(--acc);color:#240f1d;font-weight:800}
+table{width:100%;border-collapse:collapse}td,th{padding:12px;border-bottom:1px solid var(--line);text-align:left}.price{font-size:52px;font-family:Georgia,serif}
+details{border:1px solid var(--line);border-radius:16px;padding:15px 18px;margin:10px 0;background:var(--card)}summary{font-weight:750;cursor:pointer}
+canvas.chart{width:100%;height:280px;background:var(--bg);border-radius:16px;border:1px solid var(--line)}
+.chip{display:inline-block;padding:7px 13px;border:1px solid var(--line);border-radius:999px;margin:3px;cursor:pointer;background:transparent;color:var(--ink)}.chip.on{background:var(--acc2);color:#241a05;font-weight:700}
+.glass{display:inline-block;width:26px;height:34px;border:2px solid var(--line);border-radius:4px 4px 9px 9px;margin:3px;cursor:pointer;background:transparent}.glass.full{background:linear-gradient(#7dd3fc,#2563eb)}
+.sw{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);cursor:pointer;margin:4px}.sw.on{outline:3px solid var(--acc2)}
+.stickybar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:14px;align-items:center;justify-content:space-between;padding:13px 20px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}.reveal{opacity:1;transform:none}}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}footer{color:var(--mut);border-top:1px solid var(--line);padding:28px 20px;text-align:center;margin-top:70px}
 </style></head><body>
-<header><nav><b>✦ Samaya</b><a href="#planner">Planner</a><a href="#golden">Golden days</a><a href="#align">Align my day</a><a href="#year">My 2027</a><a href="#inside">Inside</a><a href="#pricing">Pricing</a>
-<span style="margin-left:auto" id="themeDots"></span></nav></header>
+<div class="banner">Launch pricing for the 2027 planner — one payment, nothing renews</div>
+<header><nav><b>✦ Samaya</b><a href="#universe-sec">Universe</a><a href="#golden">Golden days</a><a href="#align">Align my day</a><a href="#year">My 2027</a><a href="#inside">Inside</a><a href="#pricing">Pricing</a><span style="margin-left:auto" id="themeDots"></span></nav></header>
 <div class="wrap">
-<section class="hero"><canvas id="stars"></canvas>
-<p class="mut">SAMAYA LIFE PLANNER · 2027</p>
-<h1>Your birth chart,<br>turned into a plan.</h1>
-<p class="lead">Golden days for each goal, tasks placed in the hours that suit them, and quiet warnings before the Moon goes void — one planner that knows your sky.</p>
-<a class="btn" href="#planner">Build my planner</a> <a class="btn ghost" href="#inside">See what's inside</a>
+<section id="universe-sec" class="reveal"><p class="eyebrow">Explore the universe</p>
+<h1>Fly through your sky.</h1>
+<p class="lead">Today's planets, or the sky the day you were born. Drag to turn the sphere, tap a planet to meet it.</p>
+<canvas id="universe" aria-label="Interactive star sphere. Drag to rotate, tap a planet."></canvas>
+<p id="planetOut" class="card" style="margin-top:14px">Tap a planet — Sun, Moon, Mercury, Venus, Mars, Jupiter or Saturn.</p>
+<p><a class="btn" href="#planner">Get my 2027 planner</a> <span class="mut">Your own universe is included inside.</span></p>
 <p class="mut" id="todayLine"></p></section>
 
-<section><h2>Same week, two ways</h2><div class="grid">
-<div class="card"><h3>Without timing</h3><ul><li>Generic horoscope for millions</li><li>Goals with no dates attached</li><li>Signing things in a void Moon</li><li>Energy crashes you never saw coming</li></ul></div>
-<div class="card"><h3>With Samaya</h3><ul><li>Today's sky read against your chart</li><li>Every goal gets its strongest days</li><li>Void Moons flagged before they start</li><li>Peaks and slow months mapped ahead</li></ul></div></div></section>
+<section class="reveal"><p class="eyebrow">Same Tuesday, two ways</p><h2>More apps won't help. Better timing will.</h2>
+<div class="grid"><div class="card"><h3>Without it</h3><ul><li>A horoscope written for millions</li><li>A planner that knows nothing about you</li><li>Void Moon discovered after signing</li><li>2027 goals with no dates</li></ul></div>
+<div class="card"><h3>With Samaya</h3><ul><li>Today's sky read against your chart</li><li>Tasks in the hours that suit them</li><li>Void Moons flagged before they start</li><li>Golden days for every goal, all year</li></ul></div></div></section>
 
-<section id="planner"><h2>Start with your birth sky</h2>
-<div class="card"><form id="birthForm">
+<section id="planner" class="reveal"><p class="eyebrow">Start here</p><h2>Your birth sky, in one minute.</h2>
+<div class="split"><div class="card"><form id="birthForm">
 <label>Your name <input id="bName" autocomplete="name" placeholder="e.g. Manu"></label>
 <label>Birth date <input id="bDate" type="date" required></label>
 <label>Birth time (optional) <input id="bTime" type="time"></label>
 <label>Birth place <input id="bPlace" placeholder="City, country"></label>
 <label>City you live in now <input id="bCity" placeholder="For planet hours"></label>
 <p><button class="btn" type="submit">Create my planner</button></p>
-<p class="mut">No birth time? We use local noon and mark rising sign and houses as estimates. v1 keeps everything in your browser only.</p>
-</form><p id="profileOut" aria-live="polite"></p></div></section>
+<p class="mut">No birth time? Local noon is used and rising sign/houses are labelled estimates. Preview stores only in your browser.</p>
+</form><p id="profileOut" aria-live="polite"></p></div>
+<div class="phone"><div class="notch"></div><p class="eyebrow">Today</p><h3 id="phoneTitle">Your day, timed</h3>
+<p class="mut" id="phoneMoon"></p><div id="phoneHours"></div>
+<p><button class="pill on" type="button">Today</button><button class="pill" type="button" onclick="document.querySelector('#golden').scrollIntoView()">Calendar</button><button class="pill" type="button" onclick="document.querySelector('#align').scrollIntoView()">Align</button><button class="pill" type="button" onclick="document.querySelector('#year').scrollIntoView()">Year</button></p></div></div></section>
 
-<section id="golden"><h2>Pick a goal. See its best days.</h2>
-<p class="mut">Golden days are scored from Moon phase, weekday ruler and your birth signature. Every marked day says why. Approximate in v1 — precise ephemeris arrives with the backend.</p>
+<section id="golden" class="reveal"><p class="eyebrow">Golden days</p><h2>Pick a goal. See its best days.</h2>
+<p class="mut">Your chart read against the 2027 sky; marked days carry their reason. Week and month views, void Moons dimmed. Approximate scoring in preview — precise ephemeris with backend.</p>
 <div id="goalPills"></div>
-<label>Month <select id="monthSel"></select></label>
+<p><button class="pill on" id="monthView" type="button">Month</button><button class="pill" id="weekView" type="button">Week</button>
+<label style="display:inline-block;margin-left:10px">Month <select id="monthSel" style="width:auto"></select></label></p>
 <div class="cal" id="cal" aria-live="polite"></div>
-<p id="dayDetail" class="card" style="margin-top:14px">Tap a golden day for its reason.</p></section>
+<p id="dayDetail" class="card" style="margin-top:14px">Tap a golden day for why it shines.</p></section>
 
-<section id="align"><h2>Brain dump. We find each task its hour.</h2>
-<div class="card"><label>Everything on your mind (one task per line)
-<textarea id="tasks" rows="5" placeholder="Pitch the client&#10;Write the proposal&#10;Call family&#10;Deep work on the app"></textarea></label>
-<p><button class="btn" id="alignBtn" type="button">Align my day</button></p>
-<div id="alignOut" aria-live="polite"></div>
-<p class="mut" id="voidLine"></p></div></section>
+<section id="align" class="reveal"><p class="eyebrow">Align my day</p><h2>Brain dump. Each task finds its hour.</h2>
+<div class="split"><div class="card"><label>Everything on your mind (one per line)
+<textarea id="tasks" rows="6" placeholder="Pitch the client&#10;Write the proposal&#10;Call family&#10;Deep work on the app"></textarea></label>
+<p><button class="btn" id="alignBtn" type="button">Align my day</button></p><div id="alignOut" aria-live="polite"></div>
+<p class="mut" id="voidLine"></p></div>
+<div class="phone"><div class="notch"></div><p class="eyebrow">Tell me everything</p><p id="demoType" style="min-height:96px"></p><p class="mut" id="demoStatus">reading your chart…</p></div></div></section>
 
-<section id="year"><h2>Your whole 2027, in four lines</h2>
-<p class="mut">Career, love, money and growth across the year. Sample model in v1; yours sharpens with the backend chart.</p>
-<canvas class="chart" id="curve" width="1000" height="300"></canvas>
-<div class="grid" id="yearCards"></div></section>
-
-<section><h2>Mind, body, Moon</h2><div class="grid">
-<div class="card"><h3>Habits & streaks</h3><div id="habits"></div>
-<label>New habit <input id="habitIn" placeholder="Morning walk"></label>
-<button class="btn ghost" id="habitAdd" type="button">Add habit</button></div>
-<div class="card"><h3>Moon journal</h3><p class="mut" id="moonLine"></p>
-<label>Today's entry <textarea id="journal" rows="4"></textarea></label>
-<button class="btn ghost" id="journalSave" type="button">Save entry</button><div id="journalOut"></div></div>
+<section class="reveal"><p class="eyebrow">Mind &amp; body</p><h2>Your body moves with the Moon.</h2>
+<p class="lead">Mood, sleep, water and cycle beside the Moon — off until you opt in, never sold, never for ads.</p>
+<div class="grid">
+<div class="card"><h3 id="cycleTitle">Cycle &amp; Moon</h3><p class="mut" id="moonLine"></p><div id="symptoms"></div>
+<h3 style="margin-top:16px">Water <span class="mut" id="waterLabel"></span></h3><div id="glasses"></div></div>
 <div class="card"><h3>Body check-in</h3>
 <label>Mood <select id="mood"><option>Bright</option><option>Steady</option><option>Low</option><option>Wired</option></select></label>
-<label>Water glasses <input id="water" type="number" min="0" max="12" value="3"></label>
 <label>Sleep hours <input id="sleep" type="number" min="0" max="14" step="0.5" value="7"></label>
+<label><input type="checkbox" id="bodyOpt" style="width:auto"> Turn body tracking on (local preview; encrypted with backend)</label>
 <button class="btn ghost" id="bodySave" type="button">Save check-in</button><p id="bodyOut" class="mut"></p></div>
-<div class="card"><h3>Tarot</h3><p id="tarotOut" class="mut">One card, when you need a nudge.</p>
-<button class="btn ghost" id="tarotBtn" type="button">Draw a card</button></div>
+<div class="card"><h3>Habits &amp; streaks</h3><div id="habits"></div>
+<label>New habit <input id="habitIn" placeholder="Morning walk"></label><button class="btn ghost" id="habitAdd" type="button">Add habit</button></div>
+<div class="card"><h3>Moon journal</h3><label>Today's entry <textarea id="journal" rows="4"></textarea></label>
+<button class="btn ghost" id="journalSave" type="button">Save entry</button><div id="journalOut"></div></div>
 </div></section>
 
-<section id="inside"><h2>Everything in one planner</h2><div class="grid" id="featureGrid"></div></section>
+<section id="year" class="reveal"><p class="eyebrow">My 2027</p><h2>Your whole year, in four lines.</h2>
+<p class="mut">Career, love, money, growth. Peaks coming, slow months named early. Eclipses and Mercury retrogrades marked. Tap a line.</p>
+<canvas class="chart" id="curve" width="1000" height="300"></canvas><p class="mut">Preview model — yours sharpens from your chart with the backend.</p>
+<div class="grid" id="yearCards"></div><div class="card" style="margin-top:16px"><h3>Sky markers 2027 (preview)</h3><p id="skyMarks" class="mut"></p></div></section>
 
-<section id="pricing"><h2>One planner, paid once</h2>
+<section class="reveal"><p class="eyebrow">The real sky</p><h2>Timed with real ephemeris data.</h2>
+<p class="lead">Backend phase computes planet positions from professional ephemeris sources, every void Moon to the minute, planet hours for your city, birth time zones and daylight saving handled.</p>
+<div class="grid"><div class="card"><h3>Next void Moon</h3><p id="nextVoid"></p><p class="mut">Shown in your time zone. Preview estimate.</p></div>
+<div class="card"><h3>Planet hours</h3><p id="hoursCard"></p></div>
+<div class="card"><h3>Birth chart</h3><p id="chartCard" class="mut">Add birth details above to light this up.</p></div></div></section>
+
+<section class="reveal"><p class="eyebrow">Six looks</p><h2>Make it feel like you.</h2><p class="mut">Switch any time — all six included.</p>
+<div class="split"><div id="looks"></div>
+<div class="phone"><div class="notch"></div><p class="eyebrow" id="lookName">Nebula</p><h3>Good morning</h3><p class="mut" id="lookMoon"></p>
+<div class="card"><h3>Golden day</h3><p class="mut">Career score 92 — Jupiter hour, waxing Moon.</p></div>
+<p><button class="btn" type="button">Align my day</button></p></div></div></section>
+
+<section id="inside" class="reveal"><p class="eyebrow">What's inside</p><h2>Everything in one planner.</h2><div class="grid" id="featureGrid"></div>
+<div class="grid"><div class="card"><h3>Rituals</h3><div id="rituals"></div></div>
+<div class="card"><h3>Tarot</h3><p id="tarotOut" class="mut">A card when you need one.</p><button class="btn ghost" id="tarotBtn" type="button">Draw a card</button></div>
+<div class="card"><h3>My people</h3><p class="mut">Compare charts, find evenings that suit you both. Backend phase — add a name to preview the flow.</p>
+<label>Person <input id="personIn" placeholder="Name"></label><button class="btn ghost" id="personAdd" type="button">Add</button><div id="peopleOut"></div></div></div></section>
+<section class="reveal"><p class="eyebrow">Is it worth it?</p><h2>One planner. Three fewer subscriptions.</h2>
 <div class="card"><table>
-<tr><th>Separate subscriptions</th><th>Per year</th></tr>
-<tr><td>Astrology app</td><td>~$108</td></tr><tr><td>Day planner</td><td>~$40</td></tr><tr><td>Mood/cycle tracker</td><td>~$48</td></tr>
-<tr><td><b>Samaya 2027 (planned)</b></td><td><b>One payment</b></td></tr></table>
-<p class="mut">Checkout arrives with the backend phase. This preview is free and local-only.</p></div></section>
+<tr><td>Daily horoscope / astrology app</td><td>~$108 / year</td></tr>
+<tr><td>Day planner app</td><td>~$40 / year</td></tr>
+<tr><td>Cycle &amp; mood tracker</td><td>~$48 / year</td></tr>
+<tr><td><b>Bought separately, every year</b></td><td><b>~$196</b></td></tr>
+<tr><td><b>Samaya 2027 — paid once</b></td><td><b>Launch price TBA</b></td></tr></table>
+<p class="mut">Category prices approximate; final Samaya pricing set at launch.</p></div></section>
 
-<section><h2>Good to know</h2>
-<details><summary>Is this a subscription?</summary><p>The plan is one payment for the 2027 planner, nothing renewing.</p></details>
-<details><summary>New to astrology?</summary><p>Add your birthday; every suggestion carries a plain-words reason.</p></details>
-<details><summary>Don't know your birth time?</summary><p>We use noon at your birthplace and label estimates honestly.</p></details>
-<details><summary>Is my data private?</summary><p>v1 stores only in your browser. Backend phase adds account encryption, export and delete.</p></details>
-</section>
+<section id="pricing" class="reveal"><div class="split"><div><p class="eyebrow">Pricing</p><h2>Samaya Life Planner 2027</h2>
+<p class="price">One payment</p><p class="mut">Nothing renews. Checkout arrives with backend phase — preview is free.</p></div>
+<div class="card"><ul><li>Every feature and all six looks</li><li>Every day through 31 December 2027</li><li>Phone, tablet and laptop, one account</li><li>Every 2027 planner update</li><li>AI companion when it arrives</li></ul>
+<label><input type="checkbox" id="bump" style="width:auto"> Add my 2027 Life Strategy — whole year written out: storyline, four seasons, dates that matter (launch add-on)</label>
+<p><button class="btn" type="button" onclick="document.querySelector('#planner').scrollIntoView()">Get my 2027 planner</button></p>
+<p class="mut">Secure checkout planned via payment partner. Spanish locale planned; emails in English.</p></div></div>
+<p class="mut">Works in browser, add to home screen like an app. Native phone app later.</p></section>
+
+<section class="reveal"><h2>Good to know</h2>
+<details><summary>Is this a subscription?</summary><p>No — planned as one payment for 2027, nothing renewing.</p></details>
+<details><summary>New to astrology?</summary><p>Add your birthday; planner does the math, reasons in plain words.</p></details>
+<details><summary>Don't know birth time?</summary><p>Noon at birthplace, estimates labelled, add time later.</p></details>
+<details><summary>Phone?</summary><p>Browser / home-screen app on phone, tablet, laptop; account sync with backend.</p></details>
+<details><summary>Private?</summary><p>Preview local-only. Backend: account-only access, body data opt-in + encrypted, export/delete yourself, never sold.</p></details></section>
+
+<section class="reveal" style="text-align:center"><h2>Don't waste your chart's potential.</h2>
+<p class="lead" style="margin:auto">2027 is coming either way. Go in knowing your days.</p>
+<p><a class="btn" href="#planner">Get my 2027 planner</a></p></section>
+
+<section class="reveal"><p class="eyebrow">Not ready yet? A free gift</p><h2>Your 2027, already sketched</h2>
+<p class="mut">Three quick questions, six dates picked for your birthday.</p>
+<div class="card"><label>1 · Birth date <input id="gDate" type="date"></label>
+<label>2 · Focus <select id="gGoal"><option>Career</option><option>Love</option><option>Money</option><option>Growth</option></select></label>
+<label>3 · Email for notes (optional, preview only) <input id="gEmail" type="email" placeholder="you@example.com"></label>
+<p><button class="btn" id="giftBtn" type="button">Show my six dates</button></p><div id="giftOut" aria-live="polite"></div></div></section>
 </div>
-<footer>Samaya Life Planner — original clean-room build. Astrology is a planning lens, not a promise of outcomes.</footer>
+<footer>Samaya Life Planner — original clean-room build, own brand/copy/code. Astrology is a planning lens, not a promise.</footer>
+<div class="stickybar"><span><b>2027 planner</b> <span class="mut">· one payment, nothing renews</span></span><a class="btn" href="#planner">Get it</a></div>
 <script>
-const $=id=>document.getElementById(id), store={get(k,d){try{return JSON.parse(localStorage.getItem('samaya-'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('samaya-'+k,JSON.stringify(v))}};
-/* starfield */
-(()=>{const c=$('stars'),x=c.getContext('2d');function draw(){c.width=c.offsetWidth;c.height=c.offsetHeight;x.clearRect(0,0,c.width,c.height);for(let i=0;i<180;i++){x.fillStyle=`rgba(255,255,255,${.25+Math.random()*.75})`;x.beginPath();x.arc(Math.random()*c.width,Math.random()*c.height,Math.random()*1.6,0,7);x.fill()}}draw();addEventListener('resize',draw)})();
-/* themes */
-const themes=[['nebula','#372c66'],['dawn','#ffd8a8'],['ocean','#14506e'],['forest','#265c3c'],['rose','#6d2450'],['mono','#333']];
-themes.forEach(([t,col])=>{const b=document.createElement('button');b.className='sw';b.style.background=col;b.title=t;b.setAttribute('aria-label',t+' theme');b.onclick=()=>{document.body.dataset.theme=t==='nebula'?'':t;store.set('theme',t)};$('themeDots').appendChild(b)});
-document.body.dataset.theme=store.get('theme','nebula')==='nebula'?'':store.get('theme','nebula');
+const $=id=>document.getElementById(id),store={get(k,d){try{return JSON.parse(localStorage.getItem('samaya-'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('samaya-'+k,JSON.stringify(v))}};
+const esc=s=>String(s).replace(/</g,'&lt;');
+/* reveal */
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('in')),{threshold:.08});document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+/* themes + looks */
+const themes=[['nebula','Nebula','#372c66'],['dawn','Soft glow','#ffd8a8'],['ocean','Ocean','#14506e'],['forest','Forest','#265c3c'],['rose','Rose','#6d2450'],['mono','Mono','#333']];
+function setTheme(t){document.body.dataset.theme=t==='nebula'?'':t;store.set('theme',t);$('lookName').textContent=themes.find(x=>x[0]===t)[1];
+document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s.dataset.t===t))}
+themes.forEach(([t,name,col])=>{const b=document.createElement('button');b.className='sw';b.dataset.t=t;b.style.background=col;b.title=name;b.setAttribute('aria-label',name);b.onclick=()=>setTheme(t);$('themeDots').appendChild(b);
+const l=document.createElement('button');l.className='chip';l.textContent=name;l.onclick=()=>setTheme(t);$('looks').appendChild(l)});
 /* astro approx */
 const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-function sunSign(d){const m=d.getMonth()+1,day=d.getDate(),cut=[19,18,20,19,20,20,22,22,22,22,21,21];return signs[(m+8)%12]&&day<=cut[m-1]?signs[(m+9)%12]:signs[(m+8)%12]}
-function moonAge(d){const syn=29.53058867,ref=Date.UTC(2000,0,6,18,14);return (((d-ref)/864e5)%syn+syn)%syn}
+function sunSign(d){const m=d.getMonth()+1,day=d.getDate(),cut=[19,18,20,19,20,20,22,22,22,22,21,21];return day<=cut[m-1]?signs[(m+9)%12]:signs[(m+8)%12]}
+function moonAge(d){const syn=29.53058867,ref=Date.UTC(2000,0,6,18,14);return(((d-ref)/864e5)%syn+syn)%syn}
 function moonPhase(d){const a=moonAge(d);return a<1.8?'New Moon':a<7.4?'Waxing Crescent':a<9.2?'First Quarter':a<14.8?'Waxing Gibbous':a<16.6?'Full Moon':a<22.1?'Waning Gibbous':a<23.9?'Last Quarter':'Waning Crescent'}
 const rulers=['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn'];
 function hash(s){let h=2166136261;for(const ch of s)h=(h^ch.charCodeAt(0))*16777619>>>0;return h}
 let profile=store.get('profile',null);
-function showProfile(){if(!profile)return;const d=new Date(profile.date+'T12:00');$('profileOut').innerHTML=`<b>${profile.name||'Your'} planner ready.</b> Sun in ${sunSign(d)} · born under a ${moonPhase(d)}${profile.time?'':' · noon estimate used'}${profile.place?' · '+profile.place:''}. Golden days below now use your signature.`;renderCal();drawCurves()}
+const now=new Date();
+$('todayLine').textContent=`Today: ${moonPhase(now)} · ${rulers[now.getDay()]}'s day.`;
+$('phoneMoon').textContent=`${moonPhase(now)} · ${rulers[now.getDay()]} hora day`;
+$('lookMoon').textContent=`${moonPhase(now)}, day ${Math.floor(moonAge(now))+1}`;
+$('moonLine').innerHTML=`<b>${moonPhase(now)}</b> · Day ${Math.floor(moonAge(now))+1}. ${moonAge(now)<14?'Start things, plan, move.':'Finish, release, rest.'}`;
+$('nextVoid').textContent='Tomorrow approx 15:40–17:05 (preview estimate)';
+const chaldean=['Saturn','Jupiter','Mars','Sun','Venus','Mercury','Moon'];
+function dayHours(){const s=chaldean.indexOf(rulers[now.getDay()]);return Array.from({length:12},(_,i)=>chaldean[(s+i)%7])}
+$('phoneHours').innerHTML=dayHours().slice(0,4).map((p,i)=>`<p>${String(6+i).padStart(2,'0')}:00 · <b>${p}</b> hour</p>`).join('');
+$('hoursCard').innerHTML=dayHours().map((p,i)=>`${String(6+i).padStart(2,'0')}:00 ${p}`).join(' · ');
+function showProfile(){if(!profile)return;const d=new Date(profile.date+'T12:00');
+$('profileOut').innerHTML=`<b>${esc(profile.name||'Your')} planner ready.</b> Sun in ${sunSign(d)} · born under ${moonPhase(d)}${profile.time?'':' · noon estimate'}${profile.place?' · '+esc(profile.place):''}.`;
+$('chartCard').innerHTML=`Sun ${sunSign(d)} · Moon phase at birth ${moonPhase(d)}${profile.city?' · hours for '+esc(profile.city):''}. Full chart with backend.`;
+$('phoneTitle').textContent=(profile.name?profile.name+'’s':'Your')+' day, timed';renderCal();drawCurves()}
 $('birthForm').onsubmit=e=>{e.preventDefault();profile={name:$('bName').value,date:$('bDate').value,time:$('bTime').value,place:$('bPlace').value,city:$('bCity').value};store.set('profile',profile);showProfile();document.querySelector('#golden').scrollIntoView({behavior:'smooth'})};
 if(profile){$('bName').value=profile.name||'';$('bDate').value=profile.date;$('bTime').value=profile.time||'';$('bPlace').value=profile.place||'';$('bCity').value=profile.city||''}
-$('todayLine').textContent=`Today: ${moonPhase(new Date())} · ${rulers[new Date().getDay()]}'s day · next void-Moon window flagged in Align my day.`;
-$('moonLine').textContent=`${moonPhase(new Date())}, day ${Math.floor(moonAge(new Date()))+1} of the cycle.`;
-/* golden calendar */
-const goals=['Love','Career','Money','Growth','Health','Creativity'];let goal='Career';
-goals.forEach(g=>{const b=document.createElement('button');b.className='pill'+(g===goal?' on':'');b.textContent=g;b.onclick=()=>{goal=g;document.querySelectorAll('.pill').forEach(p=>p.classList.toggle('on',p.textContent===g));renderCal()};$('goalPills').appendChild(b)});
+/* universe: drag rotate + tap planet */
+(()=>{const c=$('universe'),x=c.getContext('2d');let rot=.6,tilt=.35,drag=null;
+const planets=[['Sun','#ffd166',0,26],['Moon','#e5e7eb',.9,15],['Mercury','#c4b5fd',1.7,11],['Venus','#ff8fab',2.5,16],['Mars','#ff6b6b',3.4,13],['Jupiter','#f4a261',4.4,22],['Saturn','#e9c46a',5.4,19]];
+const stars=Array.from({length:260},()=>({a:Math.random()*6.28,b:Math.acos(2*Math.random()-1),r:.72+Math.random()*.28,s:Math.random()*1.7}));
+function proj(a,b,r){const X=r*Math.sin(b)*Math.cos(a+rot),Y=r*Math.cos(b),Z=r*Math.sin(b)*Math.sin(a+rot);
+return[c.width/2+X*c.width*.42,c.height/2+(Y*Math.cos(tilt)-Z*Math.sin(tilt))*c.height*.42,Z]}
+function draw(){c.width=c.offsetWidth*devicePixelRatio;c.height=440*devicePixelRatio;x.clearRect(0,0,c.width,c.height);
+stars.forEach(s=>{const[px,py,z]=proj(s.a,s.b,s.r);x.fillStyle=`rgba(255,255,255,${.25+Math.max(0,z)*.7})`;x.beginPath();x.arc(px,py,s.s*devicePixelRatio,0,7);x.fill()});
+x.strokeStyle='#ffffff22';[.35,.55,.75].forEach(r=>{x.beginPath();x.ellipse(c.width/2,c.height/2,c.width*.42*r,c.height*.42*r*Math.cos(tilt),0,0,7);x.stroke()});
+planets.forEach(p=>{const[px,py]=proj(p[2],1.25,.78);p.px=px;p.py=py;x.fillStyle=p[1];x.shadowColor=p[1];x.shadowBlur=24;x.beginPath();x.arc(px,py,p[3]*devicePixelRatio*.62,0,7);x.fill();x.shadowBlur=0;
+x.fillStyle='#fff';x.font=`${13*devicePixelRatio}px system-ui`;x.textAlign='center';x.fillText(p[0],px,py+p[3]*devicePixelRatio*.62+16*devicePixelRatio)})}
+c.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,moved:false};c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;rot+=dx*.006;tilt=Math.max(-1,Math.min(1,tilt+dy*.004));drag.x=e.clientX;drag.y=e.clientY;draw()};
+c.onpointerup=e=>{if(drag&&!drag.moved){const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*devicePixelRatio,my=(e.clientY-r.top)*devicePixelRatio;
+const hit=planets.find(p=>Math.hypot(p.px-mx,p.py-my)<34*devicePixelRatio);
+if(hit)$('planetOut').innerHTML=`<b>${hit[0]}</b> — ${{Sun:'Visibility, leadership, vitality.',Moon:'Home, feelings, rhythm.',Mercury:'Words, deals, learning.',Venus:'Love, money, beauty.',Mars:'Drive, courage, action.',Jupiter:'Growth, luck, mentors.',Saturn:'Structure, patience, mastery.'}[hit[0]]} ${rulers[now.getDay()]===hit[0]?'It rules today — lean in.':''}`}drag=null};
+addEventListener('resize',draw);draw();setInterval(()=>{if(!drag){rot+=.0016;draw()}},50)})();
+/* golden calendar month/week */
+const goals=['Love','Career','Money','Growth','Health','Creativity'];let goal='Career',view='month';
+goals.forEach(g=>{const b=document.createElement('button');b.className='pill'+(g===goal?' on':'');b.textContent=g;b.onclick=()=>{goal=g;document.querySelectorAll('#goalPills .pill').forEach(p=>p.classList.toggle('on',p.textContent===g));renderCal()};$('goalPills').appendChild(b)});
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 months.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m+' 2027';$('monthSel').appendChild(o)});
-function scoreDay(d){const seed=(profile?profile.date:'guest')+goal+d.toISOString().slice(0,10);let s=hash(seed)%55;const age=moonAge(d);if(age>3&&age<14)s+=22;if(age>14&&age<17)s+=10;const fav={Love:[1,5],Career:[0,3,4],Money:[4,5],Growth:[4,1],Health:[0,2],Creativity:[1,5]}[goal];if(fav.includes(d.getDay()))s+=18;return Math.min(99,s)}
-function renderCal(){const m=+$('monthSel').value,first=new Date(2027,m,1),days=new Date(2027,m+1,0).getDate();let html=['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<div class="mut"><b>${d}</b></div>`).join('')+'<div></div>'.repeat(first.getDay());
-for(let day=1;day<=days;day++){const d=new Date(2027,m,day),s=scoreDay(d),gold=s>=78,voidMoon=hash('void'+d.toDateString())%9===0;
-html+=`<button type="button" class="day${gold?' gold':''}${voidMoon?' void':''}" data-day="${day}" data-score="${s}" data-void="${voidMoon}"><b>${day}</b>${gold?'✦ '+s:''}${voidMoon?'<br>void':''}</button>`}
-$('cal').innerHTML=html;document.querySelectorAll('.day[data-day]').forEach(el=>el.onclick=()=>{const d=new Date(2027,m,+el.dataset.day);$('dayDetail').innerHTML=`<b>${d.toDateString()} — ${goal} score ${el.dataset.score}/99.</b> ${moonPhase(d)}; ${rulers[d.getDay()]} rules the weekday${el.dataset.void==='true'?'; void-Moon caution — finish, do not sign':'; clear to start'}.`})}
+$('monthView').onclick=()=>{view='month';$('monthView').classList.add('on');$('weekView').classList.remove('on');renderCal()};
+$('weekView').onclick=()=>{view='week';$('weekView').classList.add('on');$('monthView').classList.remove('on');renderCal()};
+function scoreDay(d,g=goal){let s=hash((profile?profile.date:'guest')+g+d.toISOString().slice(0,10))%55;const age=moonAge(d);
+if(age>3&&age<14)s+=22;if(age>14&&age<17)s+=10;const fav={Love:[1,5],Career:[0,3,4],Money:[4,5],Growth:[4,1],Health:[0,2],Creativity:[1,5]}[g];
+if(fav.includes(d.getDay()))s+=18;return Math.min(99,s)}
+function renderCal(){const m=+$('monthSel').value,first=new Date(2027,m,1),days=new Date(2027,m+1,0).getDate();
+let list=Array.from({length:days},(_,i)=>i+1);if(view==='week')list=list.slice(0,7);
+let html=['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<div class="mut"><b>${d}</b></div>`).join('')+(view==='month'?'<div></div>'.repeat(first.getDay()):'');
+list.forEach(day=>{const d=new Date(2027,m,day),s=scoreDay(d),gold=s>=78,vd=hash('void'+d.toDateString())%9===0;
+html+=`<button type="button" class="day${gold?' gold':''}${vd?' void':''}" data-day="${day}" data-score="${s}" data-void="${vd}"><b>${day}</b>${gold?'✦ '+s:''}${vd?'<br>void':''}</button>`});
+$('cal').innerHTML=html;document.querySelectorAll('.day[data-day]').forEach(el=>el.onclick=()=>{const d=new Date(2027,m,+el.dataset.day);
+$('dayDetail').innerHTML=`<b>${d.toDateString()} — ${goal} ${el.dataset.score}/99.</b> ${moonPhase(d)}; ${rulers[d.getDay()]} weekday${el.dataset.void==='true'?'; void-Moon caution — finish, do not sign':'; clear to start'}.`})}
 $('monthSel').onchange=renderCal;renderCal();
-/* align day: Chaldean planet hours from approx 06:00 sunrise */
-const chaldean=['Saturn','Jupiter','Mars','Sun','Venus','Mercury','Moon'];
+/* align + demo typing */
 const taskPlanet=t=>/call|family|home|rest/i.test(t)?'Moon':/pitch|lead|present|launch/i.test(t)?'Sun':/write|email|code|study|plan/i.test(t)?'Mercury':/money|invoice|sell|negotiat/i.test(t)?'Venus':/gym|run|push|fix/i.test(t)?'Mars':/learn|mentor|legal|grow/i.test(t)?'Jupiter':'Mercury';
-$('alignBtn').onclick=()=>{const lines=$('tasks').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length){$('alignOut').textContent='Add at least one task.';return}
-const dayRuler=rulers[new Date().getDay()],start=chaldean.indexOf(dayRuler),hours=Array.from({length:12},(_,i)=>chaldean[(start+i)%7]);
-$('alignOut').innerHTML='<table><tr><th>Time</th><th>Planet hour</th><th>Task</th></tr>'+lines.map(t=>{const p=taskPlanet(t),i=Math.max(0,hours.indexOf(p));return `<tr><td>${String(6+i).padStart(2,'0')}:00</td><td>${p}</td><td>${t.replace(/</g,'&lt;')}</td></tr>`}).join('')+'</table>';
-$('voidLine').textContent='Void-Moon caution today (approx): 15:40–17:05 — wrap up, avoid signing. Precise windows come from the backend ephemeris.'};
-/* year curves */
-function drawCurves(){const c=$('curve'),x=c.getContext('2d');x.clearRect(0,0,1000,300);const areas=[['Career','#ff7ab6'],['Love','#ffd166'],['Money','#38d9c0'],['Growth','#8ce99a']];
-areas.forEach(([name,col],ai)=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();for(let m=0;m<12;m++){const v=hash((profile?profile.date:'g')+name+m)%70+15,px=50+m*82,py=270-v*2.4;m?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.fillStyle=col;x.font='16px system-ui';x.fillText(name,50+ai*120,24)});
-$('yearCards').innerHTML=areas.map(([n])=>{const vals=Array.from({length:12},(_,m)=>hash((profile?profile.date:'g')+n+m)%70+15),peak=vals.indexOf(Math.max(...vals)),slow=vals.indexOf(Math.min(...vals));return `<div class="card"><h3>${n}</h3><p>Peak: <b>${months[peak]}</b><br>Slow month: ${months[slow]} — plan rest there.</p></div>`}).join('')}
-drawCurves();
-/* habits/journal/body/tarot */
+$('alignBtn').onclick=()=>{const lines=$('tasks').value.split('\n').map(s=>s.trim()).filter(Boolean);
+if(!lines.length){$('alignOut').textContent='Add at least one task.';return}const hours=dayHours();
+$('alignOut').innerHTML='<table><tr><th>Time</th><th>Hour</th><th>Task</th></tr>'+lines.map(t=>{const p=taskPlanet(t),i=Math.max(0,hours.indexOf(p));
+return`<tr><td>${String(6+i).padStart(2,'0')}:00</td><td>${p}</td><td>${esc(t)}</td></tr>`}).join('')+'</table>';
+$('voidLine').textContent='Void-Moon caution today (approx): 15:40–17:05 — wrap up, avoid signing.'};
+(()=>{const lines=['Pitch at 10 — Sun hour.','Proposal at 11 — Mercury hour.','Family call at 18 — Moon hour.','Void Moon 15:40 — pause signing.'];let li=0,ci=0;
+setInterval(()=>{const s=lines[li];$('demoType').textContent=s.slice(0,++ci);if(ci>=s.length+14){ci=0;li=(li+1)%lines.length}},70)})();
+/* body */
+['Cramps','Low energy','Glowing','Cravings','Calm','Focused'].forEach(s=>{const b=document.createElement('button');b.className='chip';b.textContent=s;b.onclick=()=>b.classList.toggle('on');$('symptoms').appendChild(b)});
+let water=store.get('water',3);
+function renderWater(){$('waterLabel').textContent=`${water} of 6 glasses`;$('glasses').innerHTML='';
+for(let i=1;i<=6;i++){const g=document.createElement('button');g.className='glass'+(i<=water?' full':'');g.setAttribute('aria-label',i+' glasses');g.onclick=()=>{water=i;store.set('water',water);renderWater()};$('glasses').appendChild(g)}}
+renderWater();
+$('bodySave').onclick=()=>{$('bodyOut').textContent=$('bodyOpt').checked?`Saved locally: ${$('mood').value}, ${water} glasses, ${$('sleep').value}h — beside ${moonPhase(now)}.`:'Turn body tracking on first — it stays off until you say yes.'};
+/* habits/journal */
 let habits=store.get('habits',[{n:'Morning pages',done:false,streak:3},{n:'Walk 20 min',done:false,streak:5}]);
-function renderHabits(){$('habits').innerHTML=habits.map((h,i)=>`<label style="font-weight:400"><input type="checkbox" data-h="${i}" ${h.done?'checked':''} style="width:auto"> ${h.n} <span class="mut">· ${h.streak} day streak</span></label>`).join('');document.querySelectorAll('[data-h]').forEach(cb=>cb.onchange=()=>{const h=habits[+cb.dataset.h];h.done=cb.checked;h.streak+=cb.checked?1:-1;store.set('habits',habits);renderHabits()})}
+function renderHabits(){$('habits').innerHTML=habits.map((h,i)=>`<label style="font-weight:400"><input type="checkbox" data-h="${i}" ${h.done?'checked':''} style="width:auto"> ${esc(h.n)} <span class="mut">· ${h.streak} day streak</span></label>`).join('');
+document.querySelectorAll('[data-h]').forEach(cb=>cb.onchange=()=>{const h=habits[+cb.dataset.h];h.done=cb.checked;h.streak=Math.max(0,h.streak+(cb.checked?1:-1));store.set('habits',habits);renderHabits()})}
 renderHabits();$('habitAdd').onclick=()=>{if($('habitIn').value.trim()){habits.push({n:$('habitIn').value.trim(),done:false,streak:0});store.set('habits',habits);$('habitIn').value='';renderHabits()}};
-$('journalSave').onclick=()=>{const j=store.get('journal',[]);j.unshift({d:new Date().toDateString(),moon:moonPhase(new Date()),t:$('journal').value});store.set('journal',j);$('journalOut').innerHTML=j.slice(0,3).map(e=>`<p><b>${e.d}</b> <span class="mut">${e.moon}</span><br>${e.t.replace(/</g,'&lt;')}</p>`).join('')};
-$('bodySave').onclick=()=>{$('bodyOut').textContent=`Saved locally: ${$('mood').value}, ${$('water').value} glasses, ${$('sleep').value}h sleep — beside a ${moonPhase(new Date())}.`};
-const tarot=[['The Star','Hope with a plan. Take the hopeful step today.'],['The Sun','Visibility favours you. Show the work.'],['The Moon','Not everything is clear yet. Sleep on it.'],['Strength','Gentle persistence beats force.'],['The Hermit','Quiet first, answers second.'],['Wheel of Fortune','Timing is turning. Be ready to move.'],['The Magician','You have the tools. Begin.'],['Temperance','Blend, do not rush.']];
-$('tarotBtn').onclick=()=>{const t=tarot[hash(new Date().toDateString()+(profile?profile.date:''))%tarot.length];$('tarotOut').innerHTML=`<b>${t[0]}</b> — ${t[1]}`};
-/* features */
-$('featureGrid').innerHTML=[['Living birth chart','Your chart with today moving across it'],['Calendar','Golden days and void Moons built in'],['Align my day','Tasks placed into fitting hours'],['My Year','Four life areas, month by month'],['Habits & goals','Daily ticks, visible streaks'],['Moon journal','Your patterns beside the Moon'],['Body tracker','Mood, sleep and water, opt-in'],['Rituals','Starter templates you can edit'],['Tarot','A card when you need one'],['Six looks','Themes that feel like you'],['My people','Compare charts (backend phase)'],['Universe','Starfield now, 3D in backend phase']].map(([t,d])=>`<div class="card"><h3>${t}</h3><p class="mut">${d}</p></div>`).join('');
-showProfile();
+function renderJournal(){const j=store.get('journal',[]);$('journalOut').innerHTML=j.slice(0,3).map(e=>`<p><b>${e.d}</b> <span class="mut">${e.moon}</span><br>${esc(e.t)}</p>`).join('')}
+$('journalSave').onclick=()=>{const j=store.get('journal',[]);j.unshift({d:now.toDateString(),moon:moonPhase(now),t:$('journal').value});store.set('journal',j);renderJournal()};renderJournal();
+/* year curves */
+function drawCurves(){const c=$('curve'),x=c.getContext('2d');x.clearRect(0,0,1000,300);
+const areas=[['Career','#ff7ab6'],['Love','#ffd166'],['Money','#38d9c0'],['Growth','#8ce99a']];
+x.strokeStyle='#ffffff22';for(let i=1;i<4;i++){x.beginPath();x.moveTo(50,i*70);x.lineTo(960,i*70);x.stroke()}
+areas.forEach(([name,col],ai)=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();
+for(let m=0;m<12;m++){const v=hash((profile?profile.date:'g')+name+m)%70+15,px=50+m*82,py=270-v*2.4;m?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+x.fillStyle=col;x.font='16px system-ui';x.fillText(name,50+ai*120,24)});
+$('yearCards').innerHTML=areas.map(([n])=>{const vals=Array.from({length:12},(_,m)=>hash((profile?profile.date:'g')+n+m)%70+15);
+return`<div class="card"><h3>${n}</h3><p>Peak <b>${months[vals.indexOf(Math.max(...vals))]}</b><br>Slow ${months[vals.indexOf(Math.min(...vals))]} — rest there.</p></div>`}).join('')}
+drawCurves();
+$('skyMarks').textContent='Eclipses and Mercury retrograde windows marked on calendar with backend ephemeris; preview shows month themes in cards above.';
+/* inside/rituals/tarot/people */
+$('featureGrid').innerHTML=[['Living birth chart','Chart with today moving across it'],['Calendar','Week/month, golden + void built in'],['Align my day','To-dos into right hours'],['Void Moon calendar','Every 2027 void, before it starts'],['My Universe','Travel 2027, planets interactive'],['My Year','Four areas month by month'],['Habits & goals','Ticks and streaks'],['Moon journal','Patterns beside Moon'],['Mood, sleep, water, cycle','Body next to sky'],['Rituals','Six editable templates'],['Tarot','A card when needed'],['My people','Compare + shared evenings']].map(([t,d])=>`<div class="card"><h3>${t}</h3><p class="mut">${d}</p></div>`).join('');
+$('rituals').innerHTML=['New Moon intentions','Full Moon release','Sunday reset','Mercury inbox zero','Venus money date','Saturn review'].map(r=>`<p><label style="font-weight:400"><input type="checkbox" style="width:auto"> ${r}</label></p>`).join('');
+const tarot=[['The Star','Hope with a plan.'],['The Sun','Show the work.'],['The Moon','Sleep on it.'],['Strength','Gentle persistence.'],['The Hermit','Quiet first.'],['Wheel of Fortune','Timing is turning.'],['The Magician','Begin with tools in hand.'],['Temperance','Blend, do not rush.']];
+$('tarotBtn').onclick=()=>{const t=tarot[hash(now.toDateString()+(profile?profile.date:''))%tarot.length];$('tarotOut').innerHTML=`<b>${t[0]}</b> — ${t[1]}`};
+$('personAdd').onclick=()=>{if($('personIn').value.trim())$('peopleOut').innerHTML=`<p><b>${esc($('personIn').value)}</b> — shared evening preview: Friday Venus hour. Full compare with backend.</p>`};
+/* gift */
+$('giftBtn').onclick=()=>{if(!$('gDate').value){$('giftOut').textContent='Add birth date first.';return}
+const save=profile;profile={date:$('gDate').value};const g=$('gGoal').value,days=[];
+for(let m=0;m<12&&days.length<6;m++)for(let d=1;d<=28;d++){const dt=new Date(2027,m,d);if(scoreDay(dt,g)>=90){days.push(dt);break}}
+profile=save;$('giftOut').innerHTML=`<p><b>Six ${g} dates for you:</b></p>`+days.map(d=>`<p>✦ ${d.toDateString()} — score ${scoreDay(d,g)}/99</p>`).join('')};
+setTheme(store.get('theme','nebula'));showProfile();
 </script></body></html>
