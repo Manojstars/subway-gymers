@@ -33,6 +33,7 @@ canvas{max-width:100%}details{border-bottom:1px solid var(--border);padding:14px
 .swatch{height:74px;border-radius:16px;border:2px solid var(--border);cursor:pointer;width:100%}
 @media(max-width:760px){.shell{grid-template-columns:1fr}.side{display:none}.main{padding:16px 16px 96px}.bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);justify-content:space-around;padding:10px 4px;z-index:8}.bottomnav a{color:var(--text);text-decoration:none;font-size:12px;text-align:center}.day{min-height:64px;padding:7px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.stickycta{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:var(--surface);border-top:1px solid var(--border)}
 </style></head><body>
 <div id="app" aria-live="polite"></div>
 <script>
@@ -240,5 +241,395 @@ function render(){const h=location.hash.replace(/^#\/?/,"");const parts=h.split(
   else if(s==="settings")html=settings();else html=today()}
  else html=landing();
  $("#app").innerHTML=html;drawSky();drawCurves();drawUniverse();window.scrollTo(0,0)}
+
+/* ===== 2026-12-23 parity pass (clean-room, own copy/code) =====
+   Supersedes earlier function declarations below by JS redeclaration.
+   Everything backend-dependent is labelled preview/approximate in UI. */
+S.lang=DB.get("lang","en");S.entitlement=DB.get("entitlement",null);
+S.bodyEnc=DB.get("bodyEnc",null);S.checkoutBump=DB.get("checkoutBump",false);
+function save(){for(const k of["profile","goals","tasks","habits","checks","journal","people","rituals","tarot","theme","goal","lang","entitlement","bodyEnc","checkoutBump"])DB.set(k,S[k]);
+ DB.set("body",S.bodyEnc?{optin:true,encrypted:true}:S.body);document.body.dataset.theme=S.theme;document.documentElement.lang=S.lang}
+const I18N={
+ en:{pricing:"Pricing",gift:"Free gift",open:"Open my planner",hero:"Plan 2027 by your own sky.",herosub:"Golden days for each goal, every task in its planetary hour, void Moons flagged before they start — from your birth chart, in plain words.",drag:"Drag to turn your sky. Tap a planet.",without:"Without timing",with:"With Samaya",goldenSample:"Golden days — a January 2027 sample",alignDemo:"Try Align my day",mindbody:"Mind & body, only if you opt in",myyear:"My 2027 at a glance",realsky:"The real sky, right now",looks:"Six looks, one planner",inside:"What's inside",worth:"What it replaces",priceH:"One planner. Paid once.",faq:"Good to know",final:"Your year, timed to your sky.",giftH:"Six free dates for 2027",start:"Start with my birth chart",today:"Today",calendar:"Calendar",align:"Align",year:"My Year",habits:"Habits",journal:"Journal",body:"Body",rituals:"Rituals",tarot:"Tarot",people:"People",universe:"Universe",chart:"Chart",void:"Void Moons",settings:"Settings",mitra:"Mitra",landing:"Landing",preview:"Preview",approx:"Approximate",checkout:"Checkout preview",total:"Total",email:"Email for your planner",complete:"Complete preview checkout",sync:"Manual sync (preview)",language:"Language",spanishNote:"También en español: switch the whole planner to Spanish any time.",devices:"Phone, tablet and laptop in the browser. A phone app is coming.",secure:"Secure checkout in the live version; this preview takes no card and no payment."},
+ es:{pricing:"Precios",gift:"Regalo gratis",open:"Abrir mi planificador",hero:"Planifica 2027 según tu propio cielo.",herosub:"Días dorados para cada meta, cada tarea en su hora planetaria y Lunas vacías avisadas antes de empezar — desde tu carta natal, en palabras claras.",drag:"Arrastra para girar tu cielo. Toca un planeta.",without:"Sin sincronía",with:"Con Samaya",goldenSample:"Días dorados — muestra de enero de 2027",alignDemo:"Prueba Alinea mi día",mindbody:"Mente y cuerpo, solo si tú quieres",myyear:"Mi 2027 de un vistazo",realsky:"El cielo real, ahora mismo",looks:"Seis estilos, un planificador",inside:"Qué incluye",worth:"Lo que reemplaza",priceH:"Un planificador. Un solo pago.",faq:"Bueno saberlo",final:"Tu año, al ritmo de tu cielo.",giftH:"Seis fechas gratis para 2027",start:"Empezar con mi carta natal",today:"Hoy",calendar:"Calendario",align:"Alinear",year:"Mi año",habits:"Hábitos",journal:"Diario",body:"Cuerpo",rituals:"Rituales",tarot:"Tarot",people:"Personas",universe:"Universo",chart:"Carta natal",void:"Lunas vacías",settings:"Ajustes",mitra:"Mitra",landing:"Inicio",preview:"Vista previa",approx:"Aproximado",checkout:"Pago (vista previa)",total:"Total",email:"Correo para tu planificador",complete:"Completar pago de prueba",sync:"Sincronización manual (vista previa)",language:"Idioma",spanishNote:"También en español: cambia todo el planificador a español cuando quieras.",devices:"Teléfono, tableta y portátil en el navegador. Una app móvil viene en camino.",secure:"Pago seguro en la versión real; esta vista previa no pide tarjeta ni cobra nada."}};
+function t(k){return (I18N[S.lang]&&I18N[S.lang][k])||I18N.en[k]||k}
+function setLang(l){S.lang=l;save();render();toast(l==="es"?"Español activado":"English on")}
+function langToggle(){return `<span role="group" aria-label="${t("language")}"><button class="chip" aria-pressed="${S.lang==="en"}" onclick="setLang('en')">EN</button><button class="chip" aria-pressed="${S.lang==="es"}" onclick="setLang('es')">ES</button></span>`}
+/* --- Ephemeris: Meeus low-precision Sun/Moon (approx, NOT DE440/Swiss) --- */
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,norm360=x=>((x%360)+360)%360;
+function jd(d){return d.getTime()/864e5+2440587.5}
+function sunLon(d){const T=(jd(d)-2451545)/36525,L0=280.46646+36000.76983*T,M=357.52911+35999.05029*T;
+ const C=(1.914602-0.004817*T)*Math.sin(rad(M))+(0.019993-0.000101*T)*Math.sin(rad(2*M))+0.000289*Math.sin(rad(3*M));
+ return norm360(L0+C)}
+function moonLon(d){const T=(jd(d)-2451545)/36525,L=218.3165+481267.8813*T,D=297.8502+445267.1115*T,
+ M=357.5291+35999.0503*T,Mp=134.9634+477198.8676*T,F=93.2721+483202.0175*T;
+ return norm360(L+6.289*Math.sin(rad(Mp))+1.274*Math.sin(rad(2*D-Mp))+0.658*Math.sin(rad(2*D))
+ +0.214*Math.sin(rad(2*Mp))-0.186*Math.sin(rad(M))-0.114*Math.sin(rad(2*F)))}
+function signOf(lon){return SIGNS[Math.floor(norm360(lon)/30)]}
+function moonPhase(d){const elong=norm360(moonLon(d)-sunLon(d)),age=elong/360*29.53058867;
+ const names=["New Moon","Waxing Crescent","First Quarter","Waxing Gibbous","Full Moon","Waning Gibbous","Last Quarter","Waning Crescent"];
+ return{name:names[Math.floor(elong/45)%8],age:Math.round(age),elong:Math.round(elong),illum:Math.round((1-Math.cos(rad(elong)))/2*100)}}
+/* Mean heliocentric longitudes (J2000) + orbital radius -> rough geocentric */
+const ORBIT={Mercury:[252.251,4.092334,0.387],Venus:[181.980,1.602130,0.723],Mars:[355.453,0.524033,1.524],
+ Jupiter:[34.396,0.083091,5.203],Saturn:[49.954,0.033371,9.537]};
+function planetLon(p,d){if(p==="Sun")return sunLon(d);if(p==="Moon")return moonLon(d);
+ const[L0,rate,r]=ORBIT[p],days=jd(d)-2451545,hl=rad(norm360(L0+rate*days)),el=rad(norm360(sunLon(d)+180));
+ return norm360(deg(Math.atan2(r*Math.sin(hl)-Math.sin(el),r*Math.cos(hl)-Math.cos(el))))}
+function moonIngress(from){const lon=moonLon(from),toNext=30-(lon%30);
+ const rate=norm360(moonLon(new Date(from.getTime()+36e5))-lon)||0.55; /* deg/hour */
+ const hrs=toNext/Math.max(rate,0.4);return new Date(from.getTime()+hrs*36e5)}
+function voidWindow(from){const ing=moonIngress(from); /* approx: final ~3h before sign change; start is estimated, not aspect-exact */
+ return{start:new Date(ing.getTime()-3*36e5),end:ing,fromSign:signOf(moonLon(from)),toSign:signOf(moonLon(new Date(ing.getTime()+6e5)))}}
+function voidOn(date){const start=new Date(date);start.setHours(0,0,0,0);
+ let cursor=start;for(let i=0;i<3;i++){const w=voidWindow(cursor);
+  if(w.end>start&&w.start<new Date(start.getTime()+864e5))return w;
+  cursor=new Date(w.end.getTime()+36e5);if(cursor>new Date(start.getTime()+864e5))break}return null}
+function sunriseApprox(date){const decl=rad(23.44)*Math.sin(rad(sunLon(date))),lat=rad(20); /* assumed 20N, no geocoding in preview */
+ const cosH=Math.max(-1,Math.min(1,-Math.tan(lat)*Math.tan(decl))),dayLen=2*deg(Math.acos(cosH))/15;
+ const sr=new Date(date);sr.setHours(0,0,0,0);sr.setMinutes(Math.round((12-dayLen/2)*60));
+ const ss=new Date(date);ss.setHours(0,0,0,0);ss.setMinutes(Math.round((12+dayLen/2)*60));return{sunrise:sr,sunset:ss}}
+function planetHours(date){const order=["Saturn","Jupiter","Mars","Sun","Venus","Mercury","Moon"];
+ const dayLord=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"][date.getDay()];
+ let i=order.indexOf(dayLord);const{sunrise,sunset}=sunriseApprox(date),out=[];
+ const dayMs=(sunset-sunrise)/12,nightMs=(864e5-(sunset-sunrise))/12;
+ for(let h=0;h<24;h++){const start=h<12?new Date(sunrise.getTime()+h*dayMs):new Date(sunset.getTime()+(h-12)*nightMs);
+  out.push({planet:order[(i+h)%7],start})}return out}
+/* --- Golden scoring: moon phase + weekday ruler + goal planet + moon-sign element --- */
+const GOAL_PLANET={Love:"Venus",Career:"Sun",Money:"Jupiter",Growth:"Jupiter",Health:"Moon",Creativity:"Venus"};
+const GOAL_ELEMENT={Love:"Water",Career:"Fire",Money:"Earth",Growth:"Air",Health:"Earth",Creativity:"Fire"};
+const SIGN_ELEMENT=["Fire","Earth","Air","Water","Fire","Earth","Air","Water","Fire","Earth","Air","Water"];
+function dayScore(date,goal){const noon=new Date(date);noon.setHours(12,0,0,0);
+ const mp=moonPhase(noon),ruler=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"][date.getDay()];
+ const gp=GOAL_PLANET[goal]||"Sun",moonSign=signOf(moonLon(noon));
+ let score=46;const reasons=[];
+ if(mp.elong<180){score+=9;reasons.push("Waxing Moon ("+mp.name+") favours starting "+goal.toLowerCase()+" work")}
+ else{score-=4;reasons.push("Waning Moon ("+mp.name+") favours finishing over launching")}
+ if(Math.abs(mp.elong-180)<18){score+=7;reasons.push("Near Full Moon — visibility is high")}
+ if(ruler===gp){score+=16;reasons.push(ruler+" rules this weekday and also rules "+goal.toLowerCase())}
+ else if(["Jupiter","Venus","Sun"].includes(ruler)){score+=6;reasons.push(ruler+"-ruled day is broadly supportive")}
+ if(SIGN_ELEMENT[SIGNS.indexOf(moonSign)]===GOAL_ELEMENT[goal]){score+=9;reasons.push("Moon in "+moonSign+" ("+GOAL_ELEMENT[goal]+") matches "+goal.toLowerCase())}
+ else reasons.push("Moon in "+moonSign+" sets the day's tone");
+ const base=S.profile?S.profile.date:"guest";
+ score+=Math.round((seed(base+date.toISOString().slice(0,10)+goal)()-0.5)*16);
+ const vw=voidOn(date);if(vw){score-=12;reasons.push("Approx void Moon "+fmtTime(vw.start)+"–"+fmtTime(vw.end)+" — avoid signing then")}
+ score=Math.max(5,Math.min(98,score));
+ return{score,reasons,void:!!vw,voidWindow:vw,moonSign,ruler}}
+function nextGolden(goal,n,from){const out=[];const d=new Date(from||new Date());d.setHours(12,0,0,0);
+ for(let i=0;i<120&&out.length<n;i++){const date=new Date(d.getTime()+i*864e5),s=dayScore(date,goal);
+  if(s.score>=78)out.push({date,score:s.score,reasons:s.reasons})}return out}
+/* --- Shell with Mitra + language --- */
+const NAV2=[["today"],["calendar"],["align"],["year"],["mitra"],["habits"],["journal"],["body"],["rituals"],["tarot"],["people"],["universe"],["chart"],["void"],["settings"]];
+function shell(active,inner){if(!S.profile&&!["onboarding","birth","reveal"].includes(active))return onboarding();
+ return `<div class="shell"><nav class="side" aria-label="Planner"><h3>☀ Samaya</h3>${NAV2.map(([k])=>`<a href="#/app/${k}" ${k===active?'aria-current="page"':""}>${t(k)}</a>`).join("")}
+ <a href="#/">← ${t("landing")}</a><p>${langToggle()}</p>${S.entitlement?`<p class="badge">2027 ✓ ${t("preview")}</p>`:""}</nav>
+ <main class="main">${inner}</main><nav class="bottomnav" aria-label="Planner mobile">${[["today"],["calendar"],["align"],["mitra"],["settings"]].map(([k])=>`<a href="#/app/${k}">${t(k)}</a>`).join("")}</nav></div>`}
+function sampleJan(){let cells="";const first=new Date(2027,0,1),off=(first.getDay()+6)%7;
+ for(let i=0;i<off;i++)cells+="<div></div>";
+ for(let d=1;d<=31;d++){const date=new Date(2027,0,d),s=dayScore(date,"Career");
+  cells+=`<div class="day ${s.score>=78?"golden":""} ${s.void?"void":""}" style="min-height:56px;cursor:default"><strong>${d}</strong><br>${s.score>=78?'<span class="dot"></span> ':""}${s.score}</div>`}
+ return `<div class="cal">${cells}</div><p class="muted small">Sample scored for Career with the preview model (Moon phase, weekday ruler, goal planet). Your calendar scores your own goals and chart. ${t("approx")}.</p>`}
+function realSkyCard(){const now=new Date(),mp=moonPhase(now),vw=voidWindow(now);
+ const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"local time";
+ return `<div class="grid g3">
+ <div class="card"><p class="muted">Sun</p><h3>${signOf(sunLon(now))} ${Math.floor(sunLon(now)%30)}°</h3><p class="muted small">Meeus low-precision, ${t("approx").toLowerCase()} — not DE440.</p></div>
+ <div class="card"><p class="muted">Moon</p><h3>${signOf(moonLon(now))} · ${mp.name}</h3><p class="muted small">${mp.illum}% lit, day ${mp.age}.</p></div>
+ <div class="card"><p class="muted">Next void Moon (${t("approx").toLowerCase()})</p><h3>${fmtTime(vw.start)}–${fmtTime(vw.end)}</h3>
+ <p class="muted small">${vw.end.toDateString()} · Moon leaves ${vw.fromSign} for ${vw.toSign}. Times in ${esc(tz)}.</p></div></div>`}
+const ECLIPSES_2027=[["2027-02-06","Annular solar eclipse"],["2027-02-20","Penumbral lunar eclipse"],["2027-08-02","Total solar eclipse"],["2027-08-17","Penumbral lunar eclipse"]];
+function mercuryRetro2027(){const periods=[];let start=null,prev=null;
+ for(let d=0;d<365;d++){const date=new Date(2027,0,1+d,12),lon=planetLon("Mercury",date);
+  if(prev!==null){let diff=lon-prev;if(diff>180)diff-=360;if(diff<-180)diff+=360;
+   if(diff<0&&!start)start=date;if(diff>=0&&start){periods.push([start,new Date(date.getTime()-864e5)]);start=null}}
+  prev=lon}
+ if(start)periods.push([start,new Date(2027,11,31)]);return periods}
+function yearMarkersHTML(){return `<p class="muted small">◆ Eclipses 2027: ${ECLIPSES_2027.map(([d,n])=>n+" "+new Date(d+"T12:00").toLocaleDateString([],{day:"numeric",month:"short"})).join(" · ")}<br>
+ ▒ Mercury retrograde (${t("approx").toLowerCase()}, mean-orbit model): ${mercuryRetro2027().map(([a,b])=>a.toLocaleDateString([],{day:"numeric",month:"short"})+"–"+b.toLocaleDateString([],{day:"numeric",month:"short"})).join(" · ")}</p>`}
+function landing(){const now=new Date();
+ return `<div class="banner">${S.lang==="es"?"Tu planificador 2027 — un solo pago, nada se renueva":"Your 2027 planner — one payment, nothing renews"}</div><div class="wrap" style="padding-bottom:110px">
+ <p style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><strong>☀ Samaya Life Planner</strong>
+ <span><a href="#/pricing">${t("pricing")}</a> · <a href="#/gift">${t("gift")}</a> · ${langToggle()} <a class="btn" href="#/app/onboarding">${t("open")}</a></span></p>
+ <h1>${t("hero")}</h1><p class="muted" style="font-size:20px">${t("herosub")}</p>
+ <canvas id="sky" width="1000" height="340" aria-label="Interactive universe preview" style="touch-action:none;cursor:grab"></canvas>
+ <p class="muted small">${t("drag")} <span id="heroInfo"></span></p>
+ <h2>${t("without")} / ${t("with")}</h2>
+ <div class="grid g2"><div class="card"><h3>${t("without")}</h3><ul><li>Generic horoscopes for everyone born that month</li><li>Void Moon discovered after you signed</li><li>Goals with no dates attached</li><li>Five subscriptions, five logins</li></ul></div>
+ <div class="card"><h3>${t("with")}</h3><ul><li>Today read against your own birth chart</li><li>Tasks placed in the planetary hour that fits</li><li>Golden days all year, each with its reasons</li><li>One planner, paid once</li></ul></div></div>
+ <h2>${t("goldenSample")}</h2><div class="card">${sampleJan()}</div>
+ <h2>${t("alignDemo")}</h2><div class="card">
+ <label>Your tasks, one per line<textarea id="demoDump" rows="4">Email the client
+Gym session
+Send the invoice
+Plan the launch</textarea></label>
+ <p><button class="btn" onclick="demoAlign()">Place my tasks</button></p><div id="demoOut" aria-live="polite"></div></div>
+ <h2>${t("mindbody")}</h2><div class="card"><div class="grid g3">
+ <div><h3>Cycle</h3><p class="muted">Phase and symptoms beside the Moon, so patterns show.</p>${["Cramps","Low energy","Glowing"].map(x=>`<span class="chip">${x}</span>`).join("")}</div>
+ <div><h3>Water & sleep</h3><p class="muted">Glasses and hours in two taps, next to your golden score.</p><p>🥛🥛🥛🥛 <span class="muted">4 of 6</span></p></div>
+ <div><h3>Private by design</h3><p class="muted">Off until you opt in. Optional passphrase encryption (AES-GCM) on this device; never sold, never used for ads.</p></div></div></div>
+ <h2>${t("myyear")}</h2><div class="card"><canvas id="landCurves" width="900" height="300" aria-label="2027 energy curves preview"></canvas>
+ <p>${["Career","Love","Money","Growth"].map(a=>`<span class="badge" style="margin-right:6px">${a}</span>`).join("")}</p>${yearMarkersHTML()}
+ <p class="muted small">Month themes inside: ${["Begin","Build","Connect","Root","Shine","Review","Launch","Harvest","Refine","Partner","Release","Rest"].map((x,i)=>new Date(2027,i,1).toLocaleString([],{month:"short"})+" "+x).join(" · ")}</p></div>
+ <h2>${t("realsky")}</h2>${realSkyCard()}
+ <h2>${t("looks")}</h2><div class="grid g3">${THEMES.map(([k,l,c])=>`<div><button class="swatch" style="background:${c}" aria-label="${l}" onclick="S.theme='${k}';save();render()"></button><p>${l}${S.theme===k?" ✓":""}</p></div>`).join("")}</div>
+ <h2>${t("inside")}</h2><div class="grid g3">${["Living birth chart","Golden-days calendar","Align my day","Void Moon list","Interactive universe","Year energy curves","Habits & streaks","Moon journal","Mind & body","Ritual templates","Tarot","My people","Mitra companion (preview)","Manual sync code (preview)","Spanish / English"].map(f=>`<div class="card"><h3>${f}</h3><p class="muted">Inside the planner, explained in plain words.</p></div>`).join("")}</div>
+ <h2>${t("worth")}</h2><div class="card">
+ ${[["Astrology app subscription","$107.88 / yr"],["Day planner subscription","$47.88 / yr"],["Cycle & mood tracker","$59.88 / yr"],["Journal app","$35.88 / yr"],["Separate total","$251.52 / yr"],["Samaya 2027, paid once","$69"]].map(([a,b],i)=>`<div class="row"><span>${i>=4?"<strong>"+a+"</strong>":a}</span><strong>${b}</strong></div>`).join("")}
+ <p class="muted small">Our own comparison figures for typical separate subscriptions; Samaya is one payment for 2027.</p></div>
+ <h2>${t("priceH")}</h2><div class="card"><p style="font-size:40px"><strong>$69</strong> <span class="muted">holiday price, then $99</span></p>
+ <ul><li>Every feature and all six looks, through 31 December 2027</li><li>${t("devices")}</li><li>${t("spanishNote")}</li></ul>
+ <p><a class="btn" href="#/pricing">${t("pricing")}</a> <a class="btn ghost" href="#/gift">${t("giftH")}</a></p>
+ <p class="muted small">${t("secure")}</p></div>
+ <h2>${t("faq")}</h2>${[["Is this a subscription?","No. One payment for the 2027 planner; nothing renews."],["I don't know my birth time?","We use noon at your birthplace and label rising sign and houses as estimates."],["Is what I write private?","Body tracking is off until you opt in, with optional passphrase encryption on this device. Export or delete your data any time."],["¿Está en español?","Sí — usa el botón ES arriba. Nav, headings and key labels switch instantly; deeper translation is rolling out."],["Phone?","Works in the browser on phone, tablet and laptop, and as a home-screen app. A phone app is coming."],["How precise is the sky?","Preview uses Meeus low-precision Sun/Moon longitudes, labelled approximate. It is not a DE440/Swiss pipeline yet."]].map(([q,a])=>`<details><summary>${q}</summary><p class="muted">${a}</p></details>`).join("")}
+ <h2 style="margin-top:36px">${t("final")}</h2>
+ <p><a class="btn" href="#/app/onboarding">${t("start")}</a> <a class="btn ghost" href="#/gift">${t("giftH")}</a></p>
+ </div>
+ <div class="stickycta"><span><strong>Samaya 2027 · $69</strong> <span class="muted">paid once</span></span><a class="btn" href="#/pricing">${t("open")}</a></div>`}
+function demoAlign(){const lines=($("#demoDump").value||"").split("\n").map(x=>x.trim()).filter(Boolean);
+ const hours=planetHours(new Date());
+ $("#demoOut").innerHTML=lines.length?lines.map(text=>{const p=taskPlanet(text);
+  const h=hours.find(x=>x.planet===p&&x.start>new Date())||hours.find(x=>x.planet===p);
+  return `<div class="row"><span>${esc(text)}</span><span class="badge">${p} · ${fmtTime(h.start)}</span></div>`}).join("")
+  :'<p class="err">Add at least one task.</p>'}
+function pricing(){const total=69+(S.checkoutBump?10:0);
+ return `<div class="wrap" style="padding-bottom:110px"><p><a href="#/">← ${t("landing")}</a> · ${langToggle()}</p><h1>${t("priceH")}</h1>
+ <div class="grid g2"><div class="card"><h2>Samaya 2027</h2><p style="font-size:40px"><strong>$69</strong> <span class="muted">holiday price, then $99</span></p>
+ <ul><li>Every feature and all six looks</li><li>Through 31 December 2027, every 2027 update</li><li>${t("devices")}</li><li>${t("spanishNote")}</li></ul>
+ <label><input type="checkbox" id="bump" style="width:auto" ${S.checkoutBump?"checked":""} onchange="S.checkoutBump=this.checked;save();render()"> Add my written 2027 strategy — $10 (usually $39.99)</label>
+ <div class="row"><span>Samaya 2027</span><strong>$69</strong></div>
+ ${S.checkoutBump?'<div class="row"><span>Written 2027 strategy</span><strong>$10</strong></div>':""}
+ <div class="row"><span><strong>${t("total")}</strong></span><strong>$${total}</strong></div>
+ <p><a class="btn" href="#/checkout">${t("checkout")}</a></p><p class="muted small">${t("secure")}</p></div>
+ <div class="card"><h3>${t("worth")}</h3>${[["Astrology app","$107.88/yr"],["Day planner","$47.88/yr"],["Cycle & mood tracker","$59.88/yr"],["Journal app","$35.88/yr"],["Samaya, paid once","$69"]].map(([a,b])=>`<div class="row"><span>${a}</span><strong>${b}</strong></div>`).join("")}
+ ${S.entitlement?`<p class="badge">2027 active (${t("preview")}) · ${esc(S.entitlement.email)}</p>`:""}</div></div>
+ <div class="stickycta"><span><strong>$${total}</strong> <span class="muted">${t("total").toLowerCase()}</span></span><a class="btn" href="#/checkout">${t("checkout")}</a></div></div>`}
+function checkoutPage(){const total=69+(S.checkoutBump?10:0);
+ if(S.entitlement&&S.entitlement.justDone)return `<div class="wrap"><h1>You're in${S.profile?", "+esc(S.profile.name):""}. ✦</h1>
+ <div class="card"><p><span class="badge">Samaya 2027 active (${t("preview")})</span></p>
+ <p class="muted">Preview entitlement saved on this device for ${esc(S.entitlement.email)}${S.entitlement.bump?", including the written 2027 strategy":""}. No payment was taken and no card was asked for. Live checkout connects in the backend phase.</p>
+ <p><a class="btn" href="#/app/onboarding">${t("open")}</a></p></div></div>`;
+ return `<div class="wrap"><p><a href="#/pricing">← ${t("pricing")}</a></p><h1>${t("checkout")}</h1>
+ <div class="grid g2"><form class="card" onsubmit="return completeCheckout(event)">
+ <label>${t("email")}<input type="email" name="email" id="coEmail" placeholder="you@example.com" autocomplete="email"></label>
+ <p class="err" id="coErr"></p>
+ <label><input type="checkbox" style="width:auto" ${S.checkoutBump?"checked":""} onchange="S.checkoutBump=this.checked;save();render()"> Written 2027 strategy add-on — $10</label>
+ <p><button class="btn">${t("complete")} · $${total}</button></p>
+ <p class="muted small">${t("secure")} No card fields here, by design.</p></form>
+ <div class="card"><h3>Order summary</h3>
+ <div class="row"><span>Samaya 2027 planner</span><strong>$69</strong></div>
+ ${S.checkoutBump?'<div class="row"><span>Written 2027 strategy</span><strong>$10</strong></div>':""}
+ <div class="row"><span><strong>${t("total")} (one payment)</strong></span><strong>$${total}</strong></div>
+ <p class="muted small">Through 31 December 2027 · ${t("devices")}</p></div></div></div>`}
+function completeCheckout(e){e.preventDefault();const email=($("#coEmail").value||"").trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){$("#coErr").textContent="Please enter a valid email address.";return false}
+ S.entitlement={plan:"samaya-2027",bump:!!S.checkoutBump,email,preview:true,justDone:true,at:new Date().toISOString()};
+ save();render();return false}
+/* --- Mitra: local rule-based companion (preview, offline, own persona) --- */
+let mitraLog=[];
+function mitraAnswer(q){const s=q.toLowerCase(),now=new Date(),mp=moonPhase(now),sc=dayScore(now,S.goal);
+ const sun=signOf(sunLon(now)),moonS=signOf(moonLon(now)),vw=voidWindow(now);
+ const goalHit=GOALS.find(g=>s.includes(g.toLowerCase()));
+ if(/golden|best day|when should|date/.test(s)||goalHit){const g=goalHit||S.goal,ng=nextGolden(g,3);
+  return "For "+g+", your next golden days are "+ng.map(x=>x.date.toDateString()+" ("+x.score+"/100 — "+x.reasons[0]+")").join("; ")+". Scores are the preview model, so treat them as guidance, not gospel."}
+ if(/task|align|today.*do|plan my day/.test(s)){const open=S.tasks.filter(x=>!x.done);
+  return open.length?"You have "+open.length+" open task(s): "+open.map(x=>x.text+" in the "+x.planet+" hour ("+x.time+")").join("; ")+". Start with the earliest hour that is still ahead."
+  :"No tasks placed yet. Open Align, brain-dump everything, and I will help you time each one to its planetary hour."}
+ if(/void|sign|contract/.test(s))return "Next approx void Moon: "+fmtTime(vw.start)+"–"+fmtTime(vw.end)+" on "+vw.end.toDateString()+" as the Moon leaves "+vw.fromSign+" for "+vw.toSign+". Finish things then; sign after it ends. Window start is estimated in this preview.";
+ if(/moon|feel|mood|sleep|body|cycle/.test(s))return "Moon is in "+moonS+", "+mp.name.toLowerCase()+", "+mp.illum+"% lit (day "+mp.age+"). "+(mp.elong<180?"Energy is building — good for starting.":"Energy is releasing — good for finishing and resting.")+" Your Body screen can track how this lands for you, opt-in only.";
+ if(/chart|sign|rising|ascendant|born/.test(s)){const d=new Date(S.profile.date+"T"+(S.profile.time||"12:00"));
+  return "You are a "+sunSign(d)+" Sun, born in "+S.profile.place+(S.profile.noon?" (noon estimate, so rising sign is rough)":"")+". Approx rising: "+ascendant(d).sign+". Today the Sun is in "+sun+" and the Moon in "+moonS+" — see Chart for houses, aspects and transits (approximate)."}
+ if(/hola|español|espanol|spanish/.test(s))return "¡Claro! Pulsa ES arriba y cambio la navegación y los títulos al español. (Tap ES and I switch nav and headings to Spanish.)";
+ if(/price|pay|plan|cost|buy/.test(s))return "Samaya 2027 is $69 paid once in the live version"+(S.entitlement?" — and your preview entitlement is already active on this device.":". The checkout here is a preview: no card, no charge.");
+ if(/hello|hi|hey|namaste/.test(s))return "Namaste, "+S.profile.name+". Today scores "+sc.score+"/100 for "+S.goal+". Ask me about golden days, your tasks, the void Moon, or your chart.";
+ return "Today: "+sc.score+"/100 for "+S.goal+" — "+sc.reasons.join("; ")+". Moon in "+moonS+" ("+mp.name+"). Ask me about golden days, tasks, void Moon, body, or your chart. I am a local preview companion: I answer from your planner data on this device, no cloud AI yet."}
+function mitra(){if(!mitraLog.length)mitraLog.push({who:"mitra",text:mitraAnswer("hello")});
+ return shell("mitra",`<h1>Mitra</h1><p class="muted">Your companion (${t("preview").toLowerCase()}, offline, rule-based). Answers from your chart, tasks and golden days on this device — not cloud AI yet.</p>
+ <div>${["When are my golden days?","What should I do today?","Next void Moon?","Tell me about my chart","How is the Moon for my body?"].map(q=>`<button class="chip" onclick="askMitra('${q.replace(/'/g,"")}')">${q}</button>`).join("")}</div>
+ <div class="card" style="margin-top:16px" aria-live="polite">${mitraLog.map(m=>`<p><strong>${m.who==="mitra"?"✦ Mitra":"You"}:</strong> ${esc(m.text)}</p>`).join("")}</div>
+ <form onsubmit="return askMitraForm(event)" style="margin-top:14px"><label>Ask Mitra<input name="q" maxlength="240" placeholder="e.g. best day for money?"></label><button class="btn">Ask</button></form>`)}
+function askMitra(q){mitraLog.push({who:"you",text:q},{who:"mitra",text:mitraAnswer(q)});render()}
+function askMitraForm(e){e.preventDefault();const q=new FormData(e.target).get("q").trim();if(q)askMitra(q);return false}
+/* --- Body with optional WebCrypto AES-GCM encryption at rest --- */
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function bodyKey(pass,salt){const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:120000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function encryptBody(){const pass=$("#bodyPass").value;
+ if(!window.crypto||!crypto.subtle){$("#bodyErr").textContent="WebCrypto is unavailable here, so encryption cannot run. Your log stays unencrypted on this device.";return}
+ if(!pass||pass.length<6){$("#bodyErr").textContent="Use a passphrase of at least 6 characters.";return}
+ try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await bodyKey(pass,salt);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(S.body)));
+  S.bodyEnc={salt:b64(salt),iv:b64(iv),ct:b64(ct),alg:"AES-GCM/PBKDF2"};S.body={optin:true,encrypted:true};
+  save();render();toast("Body log encrypted on this device")}catch(e){$("#bodyErr").textContent="Encryption failed: "+e.message}}
+async function unlockBody(){const pass=$("#bodyPass").value;
+ if(!window.crypto||!crypto.subtle){$("#bodyErr").textContent="WebCrypto is unavailable here, so this log cannot be unlocked in this browser.";return}
+ try{const key=await bodyKey(pass,unb64(S.bodyEnc.salt));
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(S.bodyEnc.iv)},key,unb64(S.bodyEnc.ct));
+  S.body=JSON.parse(new TextDecoder().decode(pt));S.body.optin=true;render();toast("Unlocked in memory only — re-encrypt to save changes")}
+ catch(e){$("#bodyErr").textContent="Wrong passphrase, or the encrypted log is damaged."}}
+function body(){if(S.bodyEnc&&S.body.encrypted)return shell("body",`<h1>Mind & body</h1>
+ <div class="card"><h3>🔒 Encrypted on this device</h3><p class="muted">AES-GCM with your passphrase. Nothing readable is stored. There is no recovery if you forget it.</p>
+ <label>Passphrase<input type="password" id="bodyPass" autocomplete="current-password"></label><p class="err" id="bodyErr"></p>
+ <p><button class="btn" onclick="unlockBody()">Unlock</button>
+ <button class="btn ghost" onclick="if(confirm('Delete the encrypted body log?')){S.bodyEnc=null;S.body={optin:false};save();render()}">Delete encrypted log</button></p></div>`);
+ if(!S.body.optin)return shell("body",`<h1>Mind & body</h1><div class="card"><h3>Off until you say yes</h3>
+ <p class="muted">Mood, sleep, water, cycle and symptoms stay on this device, with optional passphrase encryption (AES-GCM), never sold or used for ads.</p>
+ <button class="btn" onclick="S.body.optin=true;save();render()">Turn on body tracking</button></div>`);
+ const b=S.body;return shell("body",`<h1>Mind & body</h1><p class="muted">${moonPhase(new Date()).name} · Moon in ${signOf(moonLon(new Date()))} · day ${moonPhase(new Date()).age}</p>
+ ${S.bodyEnc?'<p class="badge">Unlocked in memory only — re-encrypt below to save changes</p>':""}
+ <div class="grid g2"><div class="card"><h3>How do you feel?</h3>${["Cramps","Low energy","Glowing","Cravings","Calm","Focused","Headache","Back pain"].map(x=>`<button class="chip" aria-pressed="${(b.feel||[]).includes(x)}" onclick="toggleFeel('${x}')">${x}</button>`).join("")}
+ <label>Cycle day (optional)<input type="number" min="1" max="45" value="${b.cycleDay||""}" onchange="S.body.cycleDay=this.value;save()"></label></div>
+ <div class="card"><h3>Water — ${b.water||0} of 6 glasses</h3>${[1,2,3,4,5,6].map(n=>`<button class="chip" aria-pressed="${(b.water||0)>=n}" onclick="S.body.water=${n};save();render()">🥛 ${n}</button>`).join("")}
+ <label>Sleep hours<input type="number" min="0" max="16" step="0.5" value="${b.sleep||""}" onchange="S.body.sleep=this.value;save()"></label>
+ <label>Mood (1–10)<input type="range" min="1" max="10" value="${b.mood||5}" onchange="S.body.mood=this.value;save();toast('Saved')"></label></div></div>
+ <div class="card" style="margin-top:16px"><h3>Encrypt this log at rest</h3>
+ <p class="muted small">Optional. AES-GCM + PBKDF2 passphrase, on this device only. ${window.crypto&&crypto.subtle?"":"WebCrypto unavailable here — encryption cannot run in this browser."}</p>
+ <label>Passphrase (6+ characters)<input type="password" id="bodyPass" autocomplete="new-password"></label><p class="err" id="bodyErr"></p>
+ <button class="btn" onclick="encryptBody()">${S.bodyEnc?"Re-encrypt and save":"Encrypt my body log"}</button></div>
+ <p><button class="btn ghost" onclick="S.body={optin:false};S.bodyEnc=null;save();render()">Turn off and clear</button></p>`)}
+/* --- Chart: approx ascendant/houses/aspects/transits --- */
+function ascendant(d){const T=(jd(d)-2451545)/36525;
+ let gmst=280.46061837+360.98564736629*(jd(d)-2451545)+0.000387933*T*T;
+ const tzLon=-d.getTimezoneOffset()/4; /* longitude proxy from timezone: rough, no geocoding */
+ const lst=rad(norm360(gmst+tzLon)),eps=rad(23.439),lat=rad(20);
+ const asc=norm360(deg(Math.atan2(Math.cos(lst),-(Math.sin(lst)*Math.cos(eps)+Math.tan(lat)*Math.sin(eps)))));
+ return{lon:asc,sign:signOf(asc)}}
+function aspectBetween(a,b){let diff=Math.abs(norm360(a-b));if(diff>180)diff=360-diff;
+ for(const[name,ang,orb]of[["Conjunction",0,8],["Sextile",60,4],["Square",90,6],["Trine",120,6],["Opposition",180,8]])
+  if(Math.abs(diff-ang)<=orb)return{name,orb:Math.abs(diff-ang).toFixed(1)};return null}
+function chart(){const d=new Date(S.profile.date+"T"+(S.profile.time||"12:00")),asc=ascendant(d);
+ const natal=PLANETS.map(p=>({p,lon:planetLon(p,d)}));
+ const aspects=[];for(let i=0;i<natal.length;i++)for(let j=i+1;j<natal.length;j++){
+  const a=aspectBetween(natal[i].lon,natal[j].lon);if(a)aspects.push(natal[i].p+" "+a.name.toLowerCase()+" "+natal[j].p+" (orb "+a.orb+"°)")}
+ const now=new Date(),transits=[];
+ for(const p of PLANETS){const lon=planetLon(p,now);
+  for(const n of natal){const a=aspectBetween(lon,n.lon);if(a&&a.orb<=3)transits.push(p+" in "+signOf(lon)+" "+a.name.toLowerCase()+" natal "+n.p)}}
+ return shell("chart",`<h1>Living birth chart</h1>
+ <p class="muted">${t("approx")} preview chart: Meeus Sun/Moon, mean-orbit planets, equal houses, rising sign from birth time with timezone longitude proxy${S.profile.noon?" and noon estimate":""}. Not DE440/Swiss precision.</p>
+ <div class="grid g3"><div class="card"><p class="muted">Sun</p><h2>${signOf(sunLon(d))}</h2></div>
+ <div class="card"><p class="muted">Moon</p><h2>${signOf(moonLon(d))}</h2><p class="muted">${moonPhase(d).name}</p></div>
+ <div class="card"><p class="muted">Rising (${t("approx").toLowerCase()})</p><h2>${asc.sign}</h2><p class="muted">${esc(S.profile.place)}</p></div></div>
+ <h2>Placements & houses</h2><div class="card">${natal.map(({p,lon})=>{
+  const house=Math.floor(norm360(lon-asc.lon)/30)+1;
+  return `<div class="row"><span>${p}</span><strong>${signOf(lon)} ${Math.floor(lon%30)}° · house ${house}</strong></div>`}).join("")}</div>
+ <h2>Natal aspects</h2><div class="card">${aspects.length?aspects.map(a=>`<div class="row"><span>${a}</span></div>`).join(""):"<p class=muted>No major aspects within orb in this approximate chart.</p>"}</div>
+ <h2>Transits today</h2><div class="card">${transits.length?transits.slice(0,10).map(a=>`<div class="row"><span>${a}</span></div>`).join(""):"<p class=muted>No tight transits today. Moon in "+signOf(moonLon(now))+", "+moonPhase(now).name+".</p>"}
+ <p class="muted">${dayScore(now,S.goal).reasons.join(". ")}.</p></div>`)}
+/* --- Year + curves with eclipse/retrograde markers --- */
+function year(){const themes=["Begin","Build","Connect","Root","Shine","Review","Launch","Harvest","Refine","Partner","Release","Rest"];
+ return shell("year",`<h1>My 2027</h1><p class="muted">Four lines: career, love, money, growth. Eclipse diamonds and Mercury-retrograde bands marked (${t("approx").toLowerCase()}).</p>
+ <div class="card"><canvas id="curves" width="900" height="340" aria-label="2027 energy curves"></canvas>
+ <p>${["Career","Love","Money","Growth"].map(a=>`<span class="badge" style="margin-right:6px">${a}</span>`).join("")}</p>${yearMarkersHTML()}</div>
+ <div class="grid g3" style="margin-top:16px">${Array.from({length:12},(_,m)=>{const d=new Date(2027,m,15),s=dayScore(d,S.goal);
+  return `<button class="card" style="text-align:left;color:var(--text);cursor:pointer" onclick="toast('${d.toLocaleString([],{month:"long"})}: ${themes[m]} — ${s.reasons[0].replace(/'/g,"")}')"><h3>${d.toLocaleString([],{month:"long"})}</h3><span class="badge">${themes[m]} · ${s.score}</span><p class="muted">${s.reasons[0]}</p></button>`}).join("")}</div>
+ <p class="muted small">Deterministic preview model from Moon phase, weekday ruler and goal planet; precise ephemeris backend phase will refine it.</p>`)}
+function drawCurves(){for(const id of["curves","landCurves"]){const c=document.getElementById(id);if(!c)continue;
+ const x=c.getContext("2d"),H=c.height,cols=["#f2c14e","#ff7ab8","#7fe0a8","#8ecbff"];
+ x.clearRect(0,0,900,H);
+ for(const[a,b]of mercuryRetro2027()){const x1=50+(a.getMonth()+a.getDate()/31)*74,x2=50+(b.getMonth()+b.getDate()/31)*74;
+  x.fillStyle="rgba(160,140,255,.18)";x.fillRect(x1,10,Math.max(6,x2-x1),H-50)}
+ ["Career","Love","Money","Growth"].forEach((a,ai)=>{x.strokeStyle=cols[ai];x.lineWidth=3;x.beginPath();
+  for(let m=0;m<12;m++){const s=dayScore(new Date(2027,m,15),a).score,px=50+m*74,py=(H-40)-s*(H-90)/100;
+   m?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()});
+ x.fillStyle="#f2c14e";for(const[ds]of ECLIPSES_2027){const d=new Date(ds+"T12:00"),px=50+(d.getMonth()+d.getDate()/31)*74;
+  x.save();x.translate(px,H-32);x.rotate(Math.PI/4);x.fillRect(-5,-5,10,10);x.restore()}
+ x.fillStyle="#cfc6ee";x.font="13px sans-serif";for(let m=0;m<12;m++)x.fillText("JFMAMJJASOND"[m],46+m*74,H-6)}}
+/* --- Universe: pseudo-3D orbit, depth scale/shading, drag + tap --- */
+function makeUniverse(c,info){if(!c)return;const x=c.getContext("2d"),W=c.width,H=c.height;
+ let rotY=0.7,rotX=0.45,drag=null,moved=0;
+ const meanings={Sun:"Vitality and direction",Moon:"Feelings and rhythm",Mars:"Drive and courage",Mercury:"Mind and messages",Jupiter:"Growth and luck",Venus:"Love and beauty",Saturn:"Structure and patience"};
+ const cols=["#f2c14e","#e8e4ff","#ff8a6b","#b9dcf2","#ffd9a0","#ff7ab8","#cfc6ee"];
+ const now=new Date();
+ function draw(){x.clearRect(0,0,W,H);const r=seed("stars");x.fillStyle="#fff";
+  for(let i=0;i<170;i++){x.globalAlpha=.25+r()*.75;x.fillRect(r()*W,r()*H,2,2)}x.globalAlpha=1;
+  const pts=PLANETS.map((p,i)=>{const a=rotY+i*(Math.PI*2/7),R=Math.min(W,H)*0.72;
+   const px0=Math.cos(a)*R,py0=Math.sin(a)*R*Math.sin(rotX),z=Math.sin(a)*Math.cos(rotX);
+   const scale=0.65+0.55*((z+1)/2);
+   return{p,i,px:W/2+px0,py:H/2+py0,z,rad:(15-i*0.8)*scale,scale}});
+  x.strokeStyle="rgba(207,198,238,.35)";x.beginPath();x.ellipse(W/2,H/2,Math.min(W,H)*0.72,Math.min(W,H)*0.72*Math.sin(rotX),0,0,7);x.stroke();
+  pts.sort((a,b)=>a.z-b.z).forEach(o=>{x.globalAlpha=0.45+0.55*((o.z+1)/2);
+   const g=x.createRadialGradient(o.px-o.rad/3,o.py-o.rad/3,1,o.px,o.py,o.rad);
+   g.addColorStop(0,"#ffffff");g.addColorStop(0.35,cols[o.i]);g.addColorStop(1,"#14102a");
+   x.beginPath();x.arc(o.px,o.py,o.rad,0,7);x.fillStyle=g;x.fill();
+   x.globalAlpha=1;x.fillStyle="#fff";x.font=Math.round(12*o.scale+3)+"px sans-serif";
+   x.fillText(o.p,o.px-18*o.scale,o.py+o.rad+16);c["p_"+o.p]=[o.px,o.py,o.rad]})}
+ draw();
+ c.onpointerdown=e=>{drag=[e.clientX,e.clientY];moved=0;c.setPointerCapture&&c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(drag){const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);
+  rotY+=dx/160;rotX=Math.max(0.12,Math.min(1.25,rotX+dy/220));drag=[e.clientX,e.clientY];draw()}};
+ c.onpointerup=e=>{drag=null;if(moved>8)return;
+  const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
+  for(const p of PLANETS){const[px,py,pr]=c["p_"+p]||[];if(px!==undefined&&Math.hypot(mx-px,my-py)<Math.max(30,pr+10)){
+   const msg=p+" in "+signOf(planetLon(p,now))+" today — "+meanings[p]+".";
+   if(info)info.textContent=msg;else toast(msg);return}}}}
+function universe(){return shell("universe",`<h1>My universe</h1><p class="muted">Drag to orbit (pseudo-3D, depth-shaded). Tap a planet for its sign today and meaning.</p>
+ <div class="card"><canvas id="uni" width="900" height="440" aria-label="Interactive planet sphere" style="touch-action:none;cursor:grab"></canvas>
+ <p id="planetInfo" class="muted">Tap a planet.</p></div>`)}
+function drawUniverse(){makeUniverse($("#uni"),$("#planetInfo"))}
+function drawSky(){makeUniverse($("#sky"),$("#heroInfo"))}
+/* --- Today / void with real-sky data --- */
+function today(){const now=new Date(),mp=moonPhase(now),sc=dayScore(now,S.goal),hours=planetHours(now);
+ const cur=[...hours].reverse().find(h=>h.start<=now)||hours[0],vw=voidWindow(now);
+ const{sunrise,sunset}=sunriseApprox(now);
+ return shell("today",`<p class="muted">${now.toDateString()} · ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone||"")}</p>
+ <h1>Good day, ${esc(S.profile.name)}.</h1>
+ <div class="grid g3"><div class="card"><p class="muted">Golden score · ${S.goal}</p><h2>${sc.score}/100</h2><p class="muted">${sc.reasons.join(". ")}.</p></div>
+ <div class="card"><p class="muted">Moon in ${signOf(moonLon(now))}</p><h2>${mp.name}</h2><p class="muted">Day ${mp.age}, ${mp.illum}% lit — ${mp.elong<180?"build and start":"finish and release"}. Sun in ${signOf(sunLon(now))}.</p></div>
+ <div class="card"><p class="muted">Planet hour now</p><h2>${cur.planet}</h2><p class="muted">Since ${fmtTime(cur.start)} · sunrise ${fmtTime(sunrise)}, sunset ${fmtTime(sunset)} (${t("approx").toLowerCase()}, assumed 20°N)</p>
+ <p class="muted small">Next void Moon ${fmtTime(vw.start)}–${fmtTime(vw.end)} ${vw.end.toDateString()} (${t("approx").toLowerCase()})</p></div></div>
+ <h2>Today's hours</h2><div class="card">${hours.slice(0,12).map(h=>`<div class="row"><span>${h.planet} hour</span><strong>${fmtTime(h.start)}</strong></div>`).join("")}</div>
+ <h2>Quick actions</h2><p><a class="btn" href="#/app/align">${t("align")}</a> <a class="btn ghost" href="#/app/calendar">${t("calendar")}</a> <a class="btn ghost" href="#/app/mitra">Ask Mitra</a></p>`)}
+function voidList(){const list=[];let cursor=new Date();
+ for(let i=0;i<16;i++){const w=voidWindow(cursor);list.push(w);cursor=new Date(w.end.getTime()+36e5)}
+ return shell("void",`<h1>Void Moon calendar</h1><p class="muted">Flagged before they start, so you never sign inside one. ${t("approx")} windows from Moon sign ingress (Meeus longitude); start estimated as the final hours before ingress, not aspect-exact.</p>
+ <div class="card">${list.map(w=>`<div class="row"><span>${w.end.toDateString()} · ${fmtTime(w.start)}–${fmtTime(w.end)}</span><span class="badge">${w.fromSign} → ${w.toSign}</span></div>`).join("")}</div>`)}
+/* --- Settings: language, manual sync code, entitlement --- */
+function syncCode(){const state={v:1,profile:S.profile,goals:S.goals,tasks:S.tasks,habits:S.habits,checks:S.checks,
+ journal:S.journal,people:S.people,rituals:S.rituals,tarot:S.tarot,theme:S.theme,goal:S.goal,lang:S.lang,entitlement:S.entitlement};
+ return btoa(unescape(encodeURIComponent(JSON.stringify(state))))}
+function importSync(){const raw=($("#syncIn").value||"").trim();
+ try{const state=JSON.parse(decodeURIComponent(escape(atob(raw))));
+  if(!state||state.v!==1||!("profile" in state))throw new Error("not a Samaya sync code");
+  for(const k of["profile","goals","tasks","habits","checks","journal","people","rituals","tarot","theme","goal","lang","entitlement"])
+   if(k in state)S[k]=state[k];
+  save();render();toast("Planner restored from sync code")}
+ catch(e){$("#syncErr").textContent="That sync code could not be read. Paste the whole code and try again."}}
+function settings(){return shell("settings",`<h1>${t("settings")}</h1>
+ <h2>${t("language")}</h2><p>${langToggle()} <span class="muted">${t("spanishNote")}</span></p>
+ <h2>Six looks</h2><div class="grid g3">${THEMES.map(([k,l,c])=>`<div><button class="swatch" style="background:${c}" aria-label="${l}" onclick="S.theme='${k}';save();render()"></button><p>${l}${S.theme===k?" ✓":""}</p></div>`).join("")}</div>
+ <h2>Profile</h2><div class="card"><p><strong>${esc(S.profile.name)}</strong> · born ${esc(S.profile.date)}${S.profile.time?" "+esc(S.profile.time):" (noon estimate)"} · ${esc(S.profile.place)}</p>
+ <p>${S.entitlement?`<span class="badge">Samaya 2027 active (${t("preview")})</span>`:'<span class="muted">No plan yet.</span>'}
+ <a class="btn ghost" href="#/app/birth">Edit birth details</a> <a class="btn ghost" href="#/pricing">${t("pricing")}</a></p></div>
+ <h2>${t("sync")}</h2><div class="card">
+ <p class="muted">Manual sync preview: copy this code to another device and paste it there to restore your planner. It contains your planner data — treat it like a password. Account sync arrives in the backend phase. Body log is never included.</p>
+ <label>Your sync code<textarea id="syncOut" rows="4" readonly>${syncCode()}</textarea></label>
+ <p><button class="btn ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('syncOut').value);toast('Sync code copied')">Copy sync code</button></p>
+ <label>Paste a sync code to restore<textarea id="syncIn" rows="4" placeholder="Paste code from your other device"></textarea></label>
+ <p class="err" id="syncErr"></p><button class="btn" onclick="importSync()">Restore from code</button></div>
+ <h2>Your data</h2><div class="card"><p class="muted">Preview data lives on this device. Export or delete everything here.</p>
+ <p><button class="btn ghost" onclick="exportData()">Export my data</button>
+ <button class="btn ghost" onclick="if(confirm('Delete all Samaya data on this device?')){localStorage.clear();location.hash='#/';location.reload()}">Delete everything</button></p></div>`)}
+/* --- Router with new routes --- */
+function render(){const h=location.hash.replace(/^#\/?/,"");const parts=h.split("/");let html;
+ if(h==="")html=landing();
+ else if(h==="pricing")html=pricing();
+ else if(h==="checkout")html=checkoutPage();
+ else if(h==="gift"){giftAns=[];html=gift(0,[])}
+ else if(parts[0]==="app"){const s=parts[1]||"today";
+  if(s==="onboarding")html=onboarding();else if(s==="birth")html=birth();
+  else if(!S.profile)html=onboarding();
+  else if(s==="reveal")html=reveal();else if(s==="today")html=today();
+  else if(s==="calendar")html=calendar();else if(s==="day")html=dayDetail(parts[2]);
+  else if(s==="align")html=align();else if(s==="year")html=year();
+  else if(s==="mitra")html=mitra();
+  else if(s==="habits")html=habits();else if(s==="journal")html=journal();
+  else if(s==="body")html=body();else if(s==="rituals")html=rituals();
+  else if(s==="tarot")html=tarot();else if(s==="people"&&parts[2]!==undefined)html=person(+parts[2]);
+  else if(s==="people")html=people();else if(s==="universe")html=universe();
+  else if(s==="chart")html=chart();else if(s==="void")html=voidList();
+  else if(s==="settings")html=settings();else html=today()}
+ else html=landing();
+ document.documentElement.lang=S.lang;
+ $("#app").innerHTML=html;drawSky();drawCurves();drawUniverse();window.scrollTo(0,0)}
+
 addEventListener("hashchange",render);render();
 </script></body></html>
