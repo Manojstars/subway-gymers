@@ -248,6 +248,26 @@ class KriyabaClient(
     private val streamTransport: KriyabaStreamTransport = HttpKriyabaStreamTransport(),
     val sessionId: String = UUID.randomUUID().toString()
 ) {
+    /**
+     * Signed session token returned by the hardened backend
+     * (v0.9.0): stored in memory only, sent on later chat/stream/
+     * report calls to prove session ownership. Null until the
+     * server issues one; legacy servers simply never set it and
+     * nothing breaks.
+     */
+    @Volatile var sessionToken: String? = null
+        private set
+
+    private fun bodyWithSession(extra: JSONObject): String {
+        sessionToken?.takeIf { it.isNotBlank() }?.let { extra.put("session_token", it) }
+        return extra.toString()
+    }
+
+    private fun captureSessionToken(json: JSONObject) {
+        json.optString("session_token").takeIf { it.isNotBlank() && it != "null" }
+            ?.let { sessionToken = it }
+    }
+
 
     /**
      * Asks [question]. Order of gates, each before any network use:
@@ -273,10 +293,9 @@ class KriyabaClient(
         if (!KriyabaFreeCap.canAsk(storedDate, storedCount, today, isPremium)) {
             return KriyabaResult.CapReached
         }
-        val body = JSONObject()
-            .put("session_id", sessionId)
-            .put("message", q)
-            .toString()
+        val body = bodyWithSession(
+            JSONObject().put("session_id", sessionId).put("message", q)
+        )
         val (code, responseBody) = try {
             withContext(Dispatchers.IO) { transport.post("/api/chat", body) }
         } catch (e: Exception) {
@@ -326,10 +345,9 @@ class KriyabaClient(
         if (!KriyabaFreeCap.canAsk(storedDate, storedCount, today, isPremium)) {
             return KriyabaStreamResult.CapReached
         }
-        val body = JSONObject()
-            .put("session_id", sessionId)
-            .put("message", q)
-            .toString()
+        val body = bodyWithSession(
+            JSONObject().put("session_id", sessionId).put("message", q)
+        )
 
         var attempt = 0
         while (true) {
@@ -355,6 +373,7 @@ class KriyabaClient(
                                 done = true
                                 runCatching {
                                     val json = JSONObject(event.data)
+                                    captureSessionToken(json)
                                     fallback = json.optBoolean("fallback", false)
                                     filter = json.optString("filter")
                                         .takeIf { it.isNotBlank() && it != "null" }
@@ -397,6 +416,7 @@ class KriyabaClient(
     /** Parses the server's chat reply; null when malformed/empty. */
     fun parseChatReply(responseBody: String): KriyabaResult.Online? = runCatching {
         val json = JSONObject(responseBody)
+        captureSessionToken(json)
         val reply = json.optString("reply").trim()
         if (reply.isEmpty()) return@runCatching null
         KriyabaResult.Online(
@@ -408,12 +428,13 @@ class KriyabaClient(
 
     /** JSON body for a reply report (Play AI policy). No identity. */
     fun reportPayload(replyText: String, reason: String, note: String): String =
-        JSONObject()
-            .put("reply_text", replyText.trim().take(4000))
-            .put("reason", reason.trim().take(64))
-            .put("note", note.trim().take(1000))
-            .put("session_id", sessionId)
-            .toString()
+        bodyWithSession(
+            JSONObject()
+                .put("reply_text", replyText.trim().take(4000))
+                .put("reason", reason.trim().take(64))
+                .put("note", note.trim().take(1000))
+                .put("session_id", sessionId)
+        )
 
     /** Sends a reply report; true when the server stored it. */
     suspend fun report(replyText: String, reason: String, note: String): Boolean {

@@ -2,7 +2,7 @@ name: Build Kriya Breathing Android
 
 # Lives at the subway-gymers repo root because GitHub only reads workflows
 # from .github/workflows — the Android project itself is in kriya-android/.
-# NOTE (v0.3.0): this file is the updated copy in the Android project
+# NOTE (v0.9.0, refreshed 2026-12-24; was v0.3.0): this file is the updated copy in the Android project
 # folder. The GitHub connector cannot push workflow files — the parent
 # must place it at .github/workflows/build-kriya-android.yml in the
 # subway-gymers repo through a route that can write workflows.
@@ -115,5 +115,5 @@ jobs:
         run: |
           gh release view kriya-android-v0.3.0 >/dev/null 2>&1 || gh release create kriya-android-v0.3.0 \
             --title "Kriya Breathing Android v0.3.0 (CI build)" \
-            --notes "CI build of the native Android app (versionCode 4, SDK 36). Signed in CI when KEYSTORE_* secrets are configured; otherwise unsigned — sign with apksigner against the Kriya Breathing upload keystore per kriya-android/RELEASE_SIGNING.md. The AAB is the Play Store upload artifact."
+            --notes "CI build of the native Android app (versionCode 19, v0.9.0, SDK 36). Signed in CI when KEYSTORE_* secrets are configured; otherwise unsigned — sign with apksigner against the Kriya Breathing upload keystore per kriya-android/RELEASE_SIGNING.md. The AAB is the Play Store upload artifact."
           gh release upload kriya-android-v0.3.0 KriyaBreathing-v0.3.0*.apk KriyaBreathing-v0.3.0*.aab --clobber

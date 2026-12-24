@@ -182,4 +182,26 @@ class KriyabaClientTest {
         assertTrue(answer is KbAnswer.FromSources)
         assertEquals(0, t.calls)
     }
+
+    @Test
+    fun `session token is captured and sent on later calls`() = runBlocking {
+        val t = FakeTransport(body = """{"reply":"Fear not.","fallback":false,"session_token":"tok-123"}""")
+        val c = client(t)
+        assertEquals(null, c.sessionToken)
+        c.ask("I feel anxious", consent = true, "", 0, "2026-12-24", true, excerpts)
+        assertEquals("tok-123", c.sessionToken)
+        c.ask("And now?", consent = true, "", 0, "2026-12-24", true, excerpts)
+        assertEquals("tok-123", JSONObject(t.lastBody!!).getString("session_token"))
+        assertEquals("tok-123", JSONObject(c.reportPayload("x", "Other", "")).getString("session_token"))
+    }
+
+    @Test
+    fun `no session token field is non-breaking`() = runBlocking {
+        val t = FakeTransport()
+        val c = client(t)
+        val r = c.ask("I feel anxious", consent = true, "", 0, "2026-12-24", true, excerpts)
+        assertTrue(r is KriyabaResult.Online)
+        assertEquals(null, c.sessionToken)
+        assertFalse(JSONObject(c.reportPayload("x", "Other", "")).has("session_token"))
+    }
 }

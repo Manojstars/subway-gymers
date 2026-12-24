@@ -2,10 +2,12 @@
 <!--
   Network security (Go-Live B7, audit M2).
 
-  The app makes no first-party network calls today: the only network
-  use is Google's own sign-in (Credential Manager) and Play Billing
-  flows. This config locks the posture down before any first-party
-  endpoint (the cotax entitlement mirror) ships:
+  First-party network use today is Talk with Kriyaba only
+  (consent-gated HTTPS to KriyabaConfig.BASE_URL; test builds use
+  the Tailscale Funnel path, store builds must use the production
+  domain behind Caddy — Go-Live R4). Google sign-in (Credential
+  Manager) and Play Billing use Google's own flows; billing is
+  inert while Premium is hidden. This config locks the posture:
 
   - cleartext traffic is off everywhere;
   - release builds trust system CAs only (user-installed CAs are

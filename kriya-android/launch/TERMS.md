@@ -2,7 +2,7 @@
 
 *Publishable page: `launch/terms/index.html`, live at
 https://manojstars.github.io/subway-gymers/kriya-breathing/terms/
-Keep this file and the page in sync. Last synced: 13 December 2026.*
+Keep this file and the page in sync. Last synced: 24 December 2026 (v0.9.0 anti-scraping/copyright; live page sync owed by parent push).*
 
 **Effective date:** 13 December 2026
 **Developer:** Manoj Ramamurthy, Bengaluru, Karnataka, India
@@ -29,9 +29,15 @@ data at any time in Settings → Account.
 We grant you a personal, non-exclusive, non-transferable licence to
 install and use the app on devices you own or control, for your own
 practice. You may not copy, redistribute, reverse-engineer (except
-where the law expressly permits), or resell the app or its bundled
-content, including recorded voice clips, artwork, talks and
-curriculum text.
+where the law expressly permits), scrape, bulk-download, or resell
+the app, its website, or their bundled content, including recorded
+voice clips, artwork, talks and curriculum text. Automated access
+to our servers (including the Kriyaba companion) other than through
+the app itself is not permitted.
+
+© 2026 Manoj Ramamurthy. All rights reserved in the app, website,
+artwork, recordings and text, except where a third-party licence
+is expressly credited.
 
 ## 3. Free and Premium
 

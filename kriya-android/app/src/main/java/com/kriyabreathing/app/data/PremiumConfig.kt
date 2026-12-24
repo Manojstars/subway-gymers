@@ -12,7 +12,7 @@ package com.kriyabreathing.app.data
  *  - billing code stays compiled but inert (no Play connection).
  *
  * TO BRING PREMIUM BACK (one line): create the Play Console
- * products (premium_monthly, premium_yearly, founding_lifetime),
+ * products (premium_monthly, premium_annual, founding_lifetime),
  * put the app on an internal test track with a licence tester,
  * flip [ENABLED] to true, rebuild. v0.7.0 behaviour returns
  * exactly: gates, caps, Premium screen and Restore.

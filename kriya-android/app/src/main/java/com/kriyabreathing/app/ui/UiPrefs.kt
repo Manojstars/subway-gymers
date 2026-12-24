@@ -35,6 +35,22 @@ object UiPrefs {
     fun voiceVolume(context: Context): Float = prefs(context).getFloat("voice_volume", 0.8f)
     fun setVoiceVolume(context: Context, v: Float) = prefs(context).edit().putFloat("voice_volume", v).apply()
 
+    // World chanting (v0.9.0): the environment + procedural chant
+    // that breathes with Babaji. On by default at a gentle level;
+    // mute silences world chanting and the ambience bed together.
+    fun worldChantingOn(context: Context): Boolean =
+        prefs(context).getBoolean("world_chanting_on", true)
+    fun setWorldChantingOn(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("world_chanting_on", on).apply()
+    fun worldChantingLevel(context: Context): Float =
+        prefs(context).getFloat("world_chanting_level", 0.55f).coerceIn(0f, 1f)
+    fun setWorldChantingLevel(context: Context, v: Float) =
+        prefs(context).edit().putFloat("world_chanting_level", v.coerceIn(0f, 1f)).apply()
+    fun ambienceMuted(context: Context): Boolean =
+        prefs(context).getBoolean("ambience_muted", false)
+    fun setAmbienceMuted(context: Context, muted: Boolean) =
+        prefs(context).edit().putBoolean("ambience_muted", muted).apply()
+
     // Growth: free Sat Kriya taste, soft-paywall moments, funnel counters
     fun satKriyaTasteUsed(context: Context): Boolean = prefs(context).getBoolean("satkriya_taste_used", false)
     fun setSatKriyaTasteUsed(context: Context) = prefs(context).edit().putBoolean("satkriya_taste_used", true).apply()

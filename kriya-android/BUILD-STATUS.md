@@ -1,3 +1,32 @@
+# Build status — current: v0.9.0 (versionCode 19), 24 Dec 2026
+
+**v0.9.0 — world chanting + integrator commercial pass.**
+World chanting (procedural synth, no audio files/recordings;
+WORLD-CHANTING-AUDIO-PROVENANCE.md): default ON gentle, EN/HI
+controls, reduced-motion steady, holds freeze, voice ducking,
+Android+web. Client session_token handling (store/send from
+chat + stream done + report, non-breaking; web UUID session id
+fixes web memory) — backend hardening itself is LOCAL only,
+deploy pending parent running
+~/workspace/kriyaba-ai-app/deploy-to-cotax.sh (CORS for web Talk
+goes live only after that). Integrator fixes: web Premium
+upsell surfaces hidden (footer/settings; #/premium stays honest
+free-state), PremiumConfig product-ID comment, network-config
+comment, TERMS anti-scraping/copyright + web footer copyright,
+stale BAN-RULES/DATA-SAFETY/PLAY-LISTING banners, asset/processor
+register + IR/breach runbook, CI notes refreshed. Premium still
+hidden, voice licence still unverified — NOT READY to charge/
+submit (COMMERCIAL-READINESS-2026-12-24.md post-fix update).
+Verification: 244/244 unit tests (JUnitCore manual route;
+Gradle test executor loopback hang reproduced and killed),
+lintRelease 0 errors (135 warnings), assembleRelease green.
+Signed APK v0.9.0 (versionCode 19, 88,359,266 bytes, SHA-256
+e454f8c0494a8def3b5cafa7ee4570f7e40f9e6d58883badd87a7013798ce637,
+cert a1214b61… same key — installs over v0.8.2).
+Web: node --check all JS clean, SW kriya-breathing-v21.
+Owed: Manu phone test (world chanting feel/levels, framing),
+backend deploy (parent), Play/OAuth/domain/licence blockers.
+
 # Build status — current: v0.8.2 (versionCode 18), 21 Dec 2026
 
 **v0.8.2 — slower breathing + Babaji image fit (Manu 2026-12-21:

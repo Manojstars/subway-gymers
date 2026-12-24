@@ -1,3 +1,5 @@
+> **v0.9.0 single submission variant (2026-12-24):** use Variant C (AI chat) — consent-gated question text to Kriyaba server + third-party AI providers, mic via device speech service (audio not stored/transmitted by us), Premium hidden so financial rows N/A, diary/profile on-device only, endpoint = Funnel test URL until production domain. Variants A/B below are history; do not submit them.
+
 # Data Safety Draft — Kriya Breathing (Play Console form answers)
 
 Play's Data Safety section declares data the **developer** collects

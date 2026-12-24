@@ -1,3 +1,5 @@
+> **v0.9.0 update (2026-12-24):** this 2026-12-13 audit is superseded where it claims no INTERNET / no AI. Current truth: INTERNET + RECORD_AUDIO declared; Talk with Kriyaba is consent-gated AI chat (mic, report, under-18 block); Premium hidden (`PremiumConfig.ENABLED=false`) with dormant paywall + DEBUG-only preview declared; entitlement mirror off (empty URL/key); backend endpoint is the Tailscale Funnel test URL pending Manu's production domain. See COMMERCIAL-READINESS-2026-12-24.md for the current verdicts.
+
 # Ban-Rules Audit (Standard §a2, R1–R20) — Kriya Breathing
 
 *Audited 13 December 2026 against GO-LIVE-COMPLIANCE-STANDARD §a2.

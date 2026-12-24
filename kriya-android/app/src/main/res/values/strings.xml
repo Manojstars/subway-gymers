@@ -249,6 +249,11 @@
     <string name="session_end">End</string>
     <string name="session_language">Guide voice language</string>
     <string name="session_language_note">The voice changes now; the app\'s words follow when it next opens.</string>
+    <string name="world_chanting">World chanting</string>
+    <string name="world_chanting_note">The temple, mist and a distant chant breathe with Babaji — swelling as he breathes in, softening as he breathes out. It stays beneath the voice.</string>
+    <string name="world_chanting_level">World chanting level</string>
+    <string name="ambience_mute">Mute ambience</string>
+    <string name="ambience_mute_note">Silences the world chanting and the ambience bed at once. The voice stays.</string>
     <string name="sit_together_remind">Remind me before the next sit</string>
     <string name="sit_together_reminder_on">Reminder on — tap to turn off</string>
     <string name="sit_together_gather_note">Gathering opens 5 minutes before the sit. There is no live room, chat or video — the togetherness is the shared hour itself.</string>

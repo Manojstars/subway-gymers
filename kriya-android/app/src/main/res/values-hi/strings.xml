@@ -238,6 +238,11 @@
     <string name="session_end">समाप्त करें</string>
     <string name="session_language">मार्गदर्शक आवाज़ की भाषा</string>
     <string name="session_language_note">आवाज़ अभी बदल जाएगी; ऐप के शब्द अगली बार खुलने पर बदलेंगे।</string>
+    <string name="world_chanting">संसार का जप</string>
+    <string name="world_chanting_note">मंदिर, धुंध और दूर का जप बाबाजी के साथ साँस लेते हैं — साँस अंदर लेते समय बढ़ते हैं, बाहर छोड़ते समय शांत होते हैं। यह आवाज़ के नीचे रहता है।</string>
+    <string name="world_chanting_level">संसार के जप का स्तर</string>
+    <string name="ambience_mute">परिवेश ध्वनि बंद करें</string>
+    <string name="ambience_mute_note">संसार का जप और परिवेश ध्वनि एक साथ बंद हो जाते हैं। आवाज़ बनी रहती है।</string>
     <string name="sit_together_remind">अगली बैठक से पहले याद दिलाएँ</string>
     <string name="sit_together_reminder_on">याद चालू है — बंद करने के लिए स्पर्श करें</string>
     <string name="sit_together_gather_note">एकत्र होना बैठक से 5 मिनट पहले खुलता है। कोई लाइव रूम, चैट या वीडियो नहीं है — साथ होना ही साझा समय है।</string>

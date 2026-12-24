@@ -540,6 +540,18 @@ fun IdleCrossfadeHero(sizeDp: Int = 220, modifier: Modifier = Modifier) {
     val glow = BreathMotion.glowAlpha(curve, BreathKind.NATURAL, reducedMotion = reducedMotion)
 
     Box(modifier.size(sizeDp.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        // v0.9.0: the world breathes around the home hero too —
+        // temple, mist and rays on the same 12 s idle cycle
+        // (visual only at home; chanting sound lives in session,
+        // where a tap has given audio its gesture).
+        WorldChantingEnvironment(
+            breath = idleWorldBreath(frameMs),
+            running = !reducedMotion,
+            dark = false,
+            modifier = Modifier.size((sizeDp * 1.7f).dp),
+            home = true,
+            reducedMotionOverride = reducedMotion
+        )
         Canvas(Modifier.size((sizeDp * 1.45f).dp)) {
             drawCircle(
                 brush = Brush.radialGradient(

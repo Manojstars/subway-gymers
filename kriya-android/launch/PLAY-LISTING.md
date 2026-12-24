@@ -1,3 +1,5 @@
+> **STALE — do not submit as-is (v0.9.0, 2026-12-24):** written for v0.5.0 with ₹ prices / "first 500" / Premium claims. Premium is hidden and not on sale; refresh copy, prices (Play-sourced only) and screenshots from the current build before any submission. See COMMERCIAL-READINESS-2026-12-24.md A7/A12.
+
 # Play Store Listing — Kriya Breathing (final pass v0.5.0, 2026-12-14)
 
 All copy respects the panel rules: free tier genuinely complete, no

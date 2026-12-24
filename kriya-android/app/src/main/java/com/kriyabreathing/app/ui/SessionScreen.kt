@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -136,6 +139,22 @@ fun SessionScreen(
     var ambienceVolume by remember { mutableStateOf(initialAmbienceVolume ?: UiPrefs.ambienceVolume(context)) }
     var voiceVolume by remember { mutableStateOf(initialVoiceVolume ?: UiPrefs.voiceVolume(context)) }
     var darshanDone by remember { mutableStateOf(false) }
+    // v0.9.0 world chanting: environment + procedural chant that
+    // breathe with Babaji (WorldChanting / WorldChantingSynth).
+    var worldOn by remember { mutableStateOf(UiPrefs.worldChantingOn(context)) }
+    var worldLevel by remember { mutableStateOf(UiPrefs.worldChantingLevel(context)) }
+    var ambienceMuted by remember { mutableStateOf(UiPrefs.ambienceMuted(context)) }
+    var voiceDucked by remember { mutableStateOf(false) }
+    val worldSynth = remember { WorldChantingSynth() }
+    DisposableEffect(worldSynth) {
+        com.kriyabreathing.app.platform.ActiveSessionRegistry.register("world-chanting") {
+            worldSynth.stop()
+        }
+        onDispose {
+            com.kriyabreathing.app.platform.ActiveSessionRegistry.unregister("world-chanting")
+            worldSynth.stop()
+        }
+    }
 
     val ambiencePlayer = remember { AmbiencePlayer(context) }
     DisposableEffect(ambiencePlayer) {
@@ -182,8 +201,9 @@ fun SessionScreen(
     // Ambience follows the session; ducks under voice cues. When the
     // session is not running (ended, backed out, finished) the bed
     // stops outright — it must never loop on after the session.
-    LaunchedEffect(ambience, state.running, state.paused) {
+    LaunchedEffect(ambience, state.running, state.paused, ambienceMuted) {
         when {
+            ambienceMuted -> ambiencePlayer.pause()
             state.running && !state.paused -> ambiencePlayer.play(ambience, ambienceVolume)
             state.paused -> ambiencePlayer.pause()
             else -> ambiencePlayer.stop()
@@ -192,10 +212,57 @@ fun SessionScreen(
     LaunchedEffect(ambienceVolume) { ambiencePlayer.setVolume(ambienceVolume) }
     LaunchedEffect(state.cue) {
         if (state.cue != null) {
+            voiceDucked = true
             ambiencePlayer.duck(true)
             delay(1600)
             ambiencePlayer.duck(false)
+            voiceDucked = false
         }
+    }
+
+    // World-chanting synth follows the session exactly: starts
+    // with the sit, hushes on pause/mute/off, stops at the end.
+    // It never outlives the session (registry + dispose above).
+    LaunchedEffect(worldOn, ambienceMuted, state.running, state.paused) {
+        when {
+            !state.running -> worldSynth.stop()
+            worldOn && !ambienceMuted && !state.paused -> worldSynth.start()
+            else -> worldSynth.hush()
+        }
+    }
+    // Breath-synced gain, pushed on the same clock as the figure.
+    SideEffect {
+        if (worldOn && !ambienceMuted && state.running && !state.paused) {
+            worldSynth.update(
+                settings = com.kriyabreathing.app.session.WorldAmbienceSettings(
+                    enabled = worldOn, level = worldLevel, muted = ambienceMuted
+                ),
+                breath = com.kriyabreathing.app.session.BreathMotionState(
+                    fullness = state.breathFullness,
+                    airflow = state.breathAirflow,
+                    amplitude = state.breathAmplitude,
+                    kind = state.breathKind
+                ),
+                ducked = voiceDucked,
+                reducedMotion = reducedMotion
+            )
+        } else {
+            worldSynth.hush()
+        }
+    }
+    // Soft temple bell only where the breath turns through a hold.
+    var previousBreathKind by remember {
+        mutableStateOf(com.kriyabreathing.app.session.BreathKind.STILL)
+    }
+    LaunchedEffect(state.breathKind) {
+        if (worldOn && !ambienceMuted && state.running && !state.paused &&
+            com.kriyabreathing.app.session.WorldChanting.shouldBell(
+                previousBreathKind, state.breathKind
+            )
+        ) {
+            worldSynth.bell(worldLevel)
+        }
+        previousBreathKind = state.breathKind
     }
 
     // Breath haptics: phase transitions + count beats (eyes-closed practice).
@@ -236,6 +303,19 @@ fun SessionScreen(
                 } else if (!chromeVisible) chromeVisible = true
             }
     ) {
+        // v0.9.0: the world itself breathes behind Babaji —
+        // temple, hills, mist, rays and motes on the session clock.
+        WorldChantingEnvironment(
+            breath = com.kriyabreathing.app.session.BreathMotionState(
+                fullness = state.breathFullness,
+                airflow = state.breathAirflow,
+                amplitude = state.breathAmplitude,
+                kind = state.breathKind
+            ),
+            running = state.running,
+            dark = dark,
+            modifier = Modifier.fillMaxSize()
+        )
         Column(
             Modifier.fillMaxSize().padding(horizontal = 20.dp)
                 .semantics { contentDescription = "${technique.name} session. ${state.phaseLabel}. ${state.cue ?: ""}" }
@@ -402,7 +482,13 @@ fun SessionScreen(
                             hapticsOn = hapticsOn,
                             onHaptics = { on -> hapticsOn = on; UiPrefs.setHapticsOn(context, on); onHapticsChange(on); interactionTick++ },
                             languageCode = languageCode,
-                            onSetLanguage = { code -> onSetLanguage(code); interactionTick++ }
+                            onSetLanguage = { code -> onSetLanguage(code); interactionTick++ },
+                            worldOn = worldOn,
+                            onWorldOn = { on -> worldOn = on; UiPrefs.setWorldChantingOn(context, on); interactionTick++ },
+                            worldLevel = worldLevel,
+                            onWorldLevel = { v -> worldLevel = v; UiPrefs.setWorldChantingLevel(context, v); interactionTick++ },
+                            ambienceMuted = ambienceMuted,
+                            onAmbienceMuted = { m -> ambienceMuted = m; UiPrefs.setAmbienceMuted(context, m); interactionTick++ }
                         )
                     }
                     LinearProgressIndicator(
@@ -543,12 +629,19 @@ private fun SoundPanel(
     hapticsOn: Boolean,
     onHaptics: (Boolean) -> Unit,
     languageCode: String = "en",
-    onSetLanguage: (String) -> Unit = {}
+    onSetLanguage: (String) -> Unit = {},
+    worldOn: Boolean = true,
+    onWorldOn: (Boolean) -> Unit = {},
+    worldLevel: Float = 0.55f,
+    onWorldLevel: (Float) -> Unit = {},
+    ambienceMuted: Boolean = false,
+    onAmbienceMuted: (Boolean) -> Unit = {}
 ) {
     val ink = if (dark) DarkTemple.Text else KriyaColors.HeadingBrown
     val muted = if (dark) DarkTemple.Muted else KriyaColors.SecondaryBrown
     Column(
         Modifier.fillMaxWidth().padding(bottom = 10.dp)
+            .heightIn(max = 460.dp).verticalScroll(rememberScrollState())
             .clip(RoundedCornerShape(Tokens.RadiusCard))
             .background(if (dark) DarkTemple.BgRaised else KriyaColors.PaleCream)
             // The panel consumes its own taps so only a true
@@ -603,7 +696,66 @@ private fun SoundPanel(
             colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldIcon, activeTrackColor = KriyaColors.GoldIcon)
         )
         Text("The bed softens under the voice, and your balance is remembered.", fontSize = 11.sp, color = muted)
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(top = 10.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                androidx.compose.ui.res.stringResource(
+                    com.kriyabreathing.app.R.string.world_chanting
+                ),
+                fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                color = ink, modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = worldOn, onCheckedChange = onWorldOn,
+                modifier = Modifier.semantics {
+                    contentDescription = "World chanting"
+                    stateDescription = if (worldOn) "On" else "Off"
+                },
+                colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldIcon)
+            )
+        }
+        Text(
+            androidx.compose.ui.res.stringResource(
+                com.kriyabreathing.app.R.string.world_chanting_note
+            ),
+            fontSize = 11.sp, color = muted
+        )
+        Slider(
+            value = worldLevel, onValueChange = onWorldLevel,
+            enabled = worldOn && !ambienceMuted,
+            modifier = Modifier.heightIn(min = 48.dp).semantics {
+                contentDescription = "World chanting level"
+            },
+            colors = SliderDefaults.colors(thumbColor = KriyaColors.GoldIcon, activeTrackColor = KriyaColors.GoldIcon)
+        )
+        Row(
+            Modifier.heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                androidx.compose.ui.res.stringResource(
+                    com.kriyabreathing.app.R.string.ambience_mute
+                ),
+                fontSize = 14.sp, color = ink, modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = ambienceMuted, onCheckedChange = onAmbienceMuted,
+                modifier = Modifier.semantics {
+                    contentDescription = "Mute ambience"
+                    stateDescription = if (ambienceMuted) "Muted" else "Not muted"
+                },
+                colors = SwitchDefaults.colors(checkedThumbColor = KriyaColors.White, checkedTrackColor = KriyaColors.GoldIcon)
+            )
+        }
+        Text(
+            androidx.compose.ui.res.stringResource(
+                com.kriyabreathing.app.R.string.ambience_mute_note
+            ),
+            fontSize = 11.sp, color = muted
+        )
+        Row(Modifier.padding(top = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Breath haptics", fontSize = 14.sp, color = ink, modifier = Modifier.weight(1f))
             Switch(
                 checked = hapticsOn, onCheckedChange = onHaptics,
