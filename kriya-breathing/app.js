@@ -145,7 +145,7 @@ function paintProfileChip(){
     else g.classList.add('hidden');
   }
   const fp = $('#foot-premium');
-  if(fp) fp.classList.toggle('hidden', isUnder18());
+  if(fp) fp.classList.add('hidden'); // Premium hidden (not on sale): no upsell surface; #/premium stays an honest free-state page for deep links
 }
 function openProfileSettings(){
   show('journey');
@@ -808,6 +808,8 @@ function renderHome(){
   renderJourney();
   renderTodaySitting(); renderSacredStrip(); renderWinback(); renderSunday();
   renderHomeExtras();
+  // v0.9.0: the world breathes around the home hero (visual only).
+  if(window.WorldChant){ WorldChant.homeStart(); WorldChant.paintControls(); }
 }
 $('#moon-banner').addEventListener('click',()=>openDetail('antarnaad'));
 
@@ -1230,6 +1232,8 @@ const Voice = {
       u.volume = (opts && opts.volume != null) ? opts.volume : 1;
       if(opts && opts.interrupt) speechSynthesis.cancel();
       speechSynthesis.speak(u);
+      // World chanting ducks beneath every voice cue.
+      if(window.WorldChant) WorldChant.duck(1600);
     }catch(e){}
   },
   stop(){ if(this.ok){ try{ speechSynthesis.cancel(); }catch(e){} } }
@@ -1240,6 +1244,17 @@ $('#voice-toggle').addEventListener('click',()=>{
   voiceOn = !voiceOn; store.set('voice', voiceOn); paintVoiceToggle(); pokeChrome();
   if(voiceOn) Voice.say('Voice guidance on'); else Voice.stop();
 });
+
+/* v0.9.0 world chanting: environment + procedural chant on the
+   same breath clock (world-chanting.js). Licence-safe synthesis
+   only; see WORLD-CHANTING-AUDIO-PROVENANCE.md in the Android repo. */
+if(window.WorldChant){
+  WorldChant.init({
+    store, getLang, reduced: REDUCED,
+    audio: () => audio(),
+    soundOn: () => soundOn
+  });
+}
 
 /* ---------------- Session engine — ONE breath clock (U2) ----------------
    Factories declare a target level via api.setFigure(raw). The engine eases
@@ -1424,6 +1439,7 @@ $('#view-session').addEventListener('pointerdown', pokeChrome);
    Locking the screen or switching apps pauses the practice instead of
    letting wall-clock time silently complete it in a pocket. */
 document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && window.WorldChant) WorldChant.sessionUpdate(SE.level, 0, SE.active, true);
   if(document.hidden && SE.active && !SE.paused){
     SE.paused = true; SE.autoPaused = true; SE.pauseStart = performance.now();
     $('#pause-glyph').innerHTML = icon('play');
@@ -1434,6 +1450,7 @@ document.addEventListener('visibilitychange', ()=>{
 function startSession(tech, opts){
   stopSession(false);
   audio(); // unlock on user gesture
+  if(window.WorldChant) WorldChant.sessionStart();
   SE.tech = tech; SE.active = true; SE.paused=false; SE.autoPaused=false; SE.pausedTotal=0; SE.lastPhase='';
   SE.sessionSec = 0; SE.glowOverride = {}; SE.clockStarted = false;
   SE.guidance = (opts && opts.guidance) || store.get('guidance-'+tech.id, 'guided');
@@ -1505,7 +1522,11 @@ function beginSessionClock(){
       setProgress(prog);
       updateAura(prog);
       FX.step(dt, SE.level, SE.dLevel);
+      if(window.WorldChant) WorldChant.sessionUpdate(SE.level, SE.dLevel, SE.active, false);
       if(p.isDone(el)){ finishSession(); return; }
+    } else if(window.WorldChant){
+      // Paused: world freezes, chant hushes.
+      WorldChant.sessionUpdate(SE.level, 0, SE.active, true);
     }
     SE.raf = requestAnimationFrame(loop);
   };
@@ -1513,6 +1534,7 @@ function beginSessionClock(){
 }
 function stopSession(resetView=true){
   SE.active=false; SE.clockStarted=false; cancelAnimationFrame(SE.raf);
+  if(window.WorldChant) WorldChant.sessionStop();
   clearTimeout(SE.darshanTimer);
   const d = $('#darshan-overlay'); if(d) d.classList.add('hidden');
   Voice.stop();
@@ -4051,7 +4073,7 @@ async function renderJourneyView(){
       <div class="chain-row"><button class="btn-ghost small" id="set-theme">${icon(isDarkNow()?'sun':'moon')} Theme: ${isDarkNow()?'Dark':'Light'}</button>
       <button class="btn-ghost small" id="set-lang">Language: ${getLang()==='hi'?'हिन्दी':'English'}</button></div>
       <div class="chain-row"><button class="btn-ghost small" id="set-onboard">Redo welcome questions</button>
-      ${isUnder18() ? '' : '<button class="btn-ghost small" id="set-premium">Premium</button>'}</div>
+      </div>
       <p class="stop-line" style="text-align:left"><a href="privacy.html">Privacy</a> · Diary and stats never leave this device.</p>
     </div>
     <div class="card"><h2 class="card-title">Your local counters</h2>
@@ -4121,7 +4143,8 @@ const KRIYABA_BASE = 'https://cotax.tail0f1e05.ts.net/kriyaba';
 const kriyabaState = {
   hindi: null, greeted: false, busy: false, library: false,
   abort: null, messages: [],
-  sessionId: 'web-' + Math.random().toString(36).slice(2, 12)
+  sessionId: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'web-' + Array.from({length:4},()=>Math.random().toString(36).slice(2,10)).join('-'),
+  sessionToken: null
 };
 function kriyabaHindi(){ return kriyabaState.hindi === null ? getLang()==='hi' : kriyabaState.hindi; }
 function kriyabaGreeting(){
@@ -4302,7 +4325,7 @@ async function kriyabaReport(replyText){
   try{
     const res = await fetch(KRIYABA_BASE + '/api/report', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ reply_text: String(replyText).slice(0,4000), reason:'Other', note:'', session_id: kriyabaState.sessionId })
+      body: JSON.stringify({ reply_text: String(replyText).slice(0,4000), reason:'Other', note:'', session_id: kriyabaState.sessionId, ...(kriyabaState.sessionToken ? {session_token: kriyabaState.sessionToken} : {}) })
     });
     if(!res.ok) throw new Error('report ' + res.status);
     if(st) st.textContent = kriyabaHindi() ? 'धन्यवाद — आपकी रिपोर्ट भेज दी गई।' : 'Thank you — your report was sent.';
@@ -4337,7 +4360,7 @@ async function kriyabaAsk(raw){
     kriyabaState.abort = ctrl;
     const res = await fetch(KRIYABA_BASE + '/api/chat/stream', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ session_id: kriyabaState.sessionId, message: q }),
+      body: JSON.stringify({ session_id: kriyabaState.sessionId, message: q, ...(kriyabaState.sessionToken ? {session_token: kriyabaState.sessionToken} : {}) }),
       signal: ctrl.signal
     });
     if(!res.ok || !res.body) throw new Error('chat ' + res.status);
@@ -4362,7 +4385,7 @@ async function kriyabaAsk(raw){
               if(sentences===1) kriyabaState.messages.push(reply);
               renderKriyaba();
               kriyabaSpeakSentence(data.text);
-            } else if(event==='done') done = true;
+            } else if(event==='done'){ done = true; if(data.session_token) kriyabaState.sessionToken = data.session_token; }
           }catch(e){}
         }
       }

@@ -1,6 +1,6 @@
 /* Kriya Breathing — service worker (offline after first load) */
-const CACHE = 'kriya-breathing-v19'; // v0.8.2 slower breathing + Babaji image fit
-const ASSETS = ['./', './index.html', './privacy.html', './styles.css', './fonts.css', './app.js', './icons.js', './rig.js', './assets-data.js', './assets-data-2.js', './learn-data.js', './kb-data.js',
+const CACHE = 'kriya-breathing-v21'; // v0.9.0 integrator
+const ASSETS = ['./', './index.html', './privacy.html', './styles.css', './fonts.css', './app.js', './world-chanting.js', './icons.js', './rig.js', './assets-data.js', './assets-data-2.js', './learn-data.js', './kb-data.js',
   './manifest.webmanifest', './icon.svg', './yogi-icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

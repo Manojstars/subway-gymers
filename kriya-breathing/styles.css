@@ -542,3 +542,41 @@ img{max-width:100%}
   .hero-backdrop.bf-in{animation:none;opacity:.42}
   .hero-backdrop.bf-out{animation:none;opacity:0}
 }
+
+/* ---------- World chanting (v0.9.0): environment + controls ----------
+   Temple/mist/rays/motes behind Babaji on the breath clock;
+   controls are 48px targets, cream on dark temple (>=4.5:1). */
+#world-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#view-session>#world-canvas{position:absolute;z-index:0}
+#world-home-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.home-hero .medallion-wrap,.home-hero .hero-text{position:relative;z-index:2}
+.world-btn{min-height:48px;min-width:48px;padding:10px 14px;border-radius:999px;
+  border:1.5px solid oklch(62% .08 82);color:oklch(92% .04 85);
+  font-size:13px;font-weight:600;background:oklch(26% .03 62 / .85)}
+.world-btn:focus-visible,.world-switch:focus-visible,.world-range:focus-visible{
+  outline:2px solid oklch(82% .13 88);outline-offset:2px}
+.world-panel{margin-top:12px;padding:14px;border-radius:16px;
+  background:oklch(22% .025 65 / .92);border:1px solid oklch(38% .03 70);
+  color:oklch(93% .03 85);text-align:left}
+.world-row{display:flex;flex-wrap:wrap;gap:8px}
+.world-switch{min-height:48px;padding:10px 14px;border-radius:999px;flex:1 1 auto;
+  border:1.5px solid oklch(55% .06 78);color:oklch(92% .04 85);
+  font-size:13.5px;font-weight:600;background:transparent}
+.world-switch.on{background:oklch(93% .06 86);color:oklch(30% .04 60);
+  border-color:oklch(93% .06 86)}
+.world-level-lab{display:block;margin-top:12px;font-size:13.5px;font-weight:600;
+  color:oklch(93% .03 85)}
+.world-range{width:100%;height:48px;accent-color:oklch(74% .13 84);cursor:pointer}
+.world-range:disabled{opacity:.45;cursor:default}
+.world-note{font-size:12px;line-height:1.55;color:oklch(80% .03 80);margin-top:4px}
+@media (prefers-reduced-motion: reduce){
+  .world-btn,.world-switch{transition:none}
+}
+.controls-row{gap:8px}
+.controls-row .round-label{min-width:0;flex:0 1 auto}
+.controls-row .end-btn{min-width:48px;min-height:48px}
+.controls-row .world-btn{flex:0 1 auto;white-space:nowrap}
+@media (max-width:390px){
+  .controls{padding-left:16px;padding-right:16px}
+  .world-btn{padding:10px;font-size:12.5px}
+}
