@@ -133,7 +133,7 @@ dependencies {
 
     // Play Billing 7 (monetization slice; degrades honestly until Play
     // Console products exist — see launch/BILLING-INTEGRATION.md).
-    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    implementation("com.android.billingclient:billing-ktx:9.2.1")
 
     // v0.3.0 optional account: Credential Manager "Sign in with Google".
     // Activates when R.string.google_web_client_id is filled (Google
