@@ -3,7 +3,7 @@
 // Categories: Peace, Courage, Love, Meditation, Surrender, Strength, Gratitude.
 // Automation: append new entries with tools/add_guidance.py — it validates the
 // schema and bumps GUIDANCE_VERSION. Do not restructure this file by hand.
-window.GUIDANCE_VERSION = 20;
+window.GUIDANCE_VERSION = 21;
 window.GUIDANCE_DATA = [
   {"id": 1, "category": "Peace", "text": "Be still, and let the mind settle like clear water after the wind has passed. Nothing you seek is outside this quietness. Rest in it a little while, and the heart will remember its own home.", "dateAdded": "2026-12-04"},
   {"id": 2, "category": "Peace", "text": "Do not chase peace as one chases a distant shore. Peace is the ground beneath your feet when you stop running. Stand here, breathe slowly, and it is already yours.", "dateAdded": "2026-12-04"},
@@ -55,5 +55,6 @@ window.GUIDANCE_DATA = [
   {"id": 48, "category": "Strength", "text": "True strength does not harden the heart, dear one; it makes your hands steadier for the work of love. When the day asks much of you, do the next duty calmly and do not let weariness turn to bitterness. I am near you in the effort — rest in stillness between your tasks, and your strength will renew itself quietly.", "dateAdded": "2026-12-20"},
   {"id": 49, "category": "Gratitude", "text": "Receive this day as a gift you did not purchase, dear one, and do not spend it carelessly. Let gratitude make you attentive: listen fully, work honestly, and leave each person a little lighter than you found them. I tell you, a thankful heart does not merely say thanks — it becomes worthy of what it has received.", "dateAdded": "2026-12-21"},
   {"id": 50, "category": "Peace", "text": "Do not wait for life to grow quiet before you allow yourself peace, dear one. Peace is not the absence of waves; it is the depth beneath them, found even while your hands do their daily duty. When the next task comes, meet it slowly and without inner argument, and let your heart rest in that depth. I am near you there — go gently, and carry this quiet with you.", "dateAdded": "2026-12-22"},
-  {"id": 51, "category": "Courage", "text": "Fear not to admit where you have erred, dear one; a sincere apology is not weakness, but strength made humble. Do not let pride keep open a wound that love could close today. Speak plainly, make what amends you can, and then walk on without carrying shame. I am near the heart that chooses truth over appearance.", "dateAdded": "2026-12-23"}
+  {"id": 51, "category": "Courage", "text": "Fear not to admit where you have erred, dear one; a sincere apology is not weakness, but strength made humble. Do not let pride keep open a wound that love could close today. Speak plainly, make what amends you can, and then walk on without carrying shame. I am near the heart that chooses truth over appearance.", "dateAdded": "2026-12-23"},
+  {"id": 52, "category": "Love", "text": "Love does not hold tightly, dear one; it opens the hand and blesses what it cannot possess. Let those you love walk their own path without making your affection a chain upon them. When love is free of demand, it becomes a steady warmth in the home — quiet, gentle, and asking nothing in return. I am near you in such love; go gently, and let your heart remain open.", "dateAdded": "2026-12-24"}
 ];
