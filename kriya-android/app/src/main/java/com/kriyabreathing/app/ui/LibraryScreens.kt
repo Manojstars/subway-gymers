@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -276,12 +277,12 @@ fun LibraryScreen(
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(shelf) { entry ->
+                    itemsIndexed(shelf) { shelfIndex, entry ->
                         val (cardTitle, ratio) = splitTitleRatio(entry.title)
                         Card(
                             // Fixed height: every card in the shelf aligns —
                             // title, description, meta and badge rows line up.
-                            modifier = Modifier.width(168.dp).height(228.dp).clickable { onEntry(entry) },
+                            modifier = Modifier.staggeredAppear(shelfIndex).width(168.dp).height(228.dp).kriyaClickable { onEntry(entry) },
                             colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
                             shape = RoundedCornerShape(Tokens.RadiusCard)
                         ) {
@@ -327,10 +328,10 @@ fun LibraryScreen(
                     "Clear search & filters"
                 ) { query = ""; category = null; duration = null }
             }
-            results.forEach { entry ->
+            results.forEachIndexed { resultIndex, entry ->
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        .clickable { onEntry(entry) },
+                    modifier = Modifier.staggeredAppear(resultIndex).fillMaxWidth().padding(vertical = 4.dp)
+                        .kriyaClickable { onEntry(entry) },
                     colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
                     shape = RoundedCornerShape(12.dp)
                 ) {

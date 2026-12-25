@@ -231,15 +231,17 @@ fun ScreenTopBar(title: String, onBack: () -> Unit, onDark: Boolean = false) {
 
 @Composable
 fun GoldPrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    // v0.9.1: press scale 0.97 (spring) on the primary action.
+    val pressSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Button(
-        onClick = onClick, enabled = enabled,
+        onClick = onClick, enabled = enabled, interactionSource = pressSource,
         colors = ButtonDefaults.buttonColors(
             containerColor = KriyaColors.GoldEnd,
             contentColor = KriyaColors.OnGold,
             disabledContainerColor = KriyaColors.Taupe,
             disabledContentColor = KriyaColors.BodyBrown
         ),
-        modifier = modifier.fillMaxWidth().height(54.dp),
+        modifier = modifier.fillMaxWidth().height(54.dp).kriyaPressScale(pressSource),
         shape = RoundedCornerShape(Tokens.RadiusPill)
     ) {
         Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -287,6 +289,11 @@ fun LoadingState(label: String = "Preparing your sitting…") {
     ) {
         CircularProgressIndicator(color = KriyaColors.GoldIcon)
         Text(label, fontSize = 14.sp, color = KriyaColors.BodyBrown, modifier = Modifier.padding(top = 12.dp))
+        // v0.9.1: shimmer skeleton — loading states only.
+        Spacer(Modifier.height(16.dp))
+        ShimmerBar(width = 220.dp)
+        Spacer(Modifier.height(8.dp))
+        ShimmerBar(width = 160.dp)
     }
 }
 
@@ -362,15 +369,36 @@ fun KriyaFilterChip(
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    // v0.9.1: selection animates — gold ring fades/grows in and
+    // the chip settles at 1.03 while selected; press scale 0.97.
+    // Border/scale are draw-only: chip size and flow never move.
+    val reducedMotion = rememberReducedMotion()
+    val ringColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (selected) KriyaColors.GoldIcon else Color.Transparent,
+        animationSpec = if (reducedMotion) androidx.compose.animation.core.snap()
+            else androidx.compose.animation.core.tween(KriyaMotion.MicroMs, easing = KriyaMotion.Standard),
+        label = "chipRing"
+    )
+    val selectScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (selected && !reducedMotion) 1.03f else 1f,
+        animationSpec = if (reducedMotion) androidx.compose.animation.core.snap()
+            else KriyaMotion.indicatorSpring(),
+        label = "chipSelectScale"
+    )
+    val pressSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     FilterChip(
         selected = selected,
         onClick = onClick,
         enabled = enabled,
+        interactionSource = pressSource,
         // Single-line, no soft wrap: the label can never break into
         // per-letter columns, and every chip keeps the same height.
         label = { Text(label, maxLines = 1, softWrap = false) },
         colors = colors,
         modifier = modifier.heightIn(min = 48.dp)
+            .graphicsLayer { scaleX = selectScale; scaleY = selectScale }
+            .kriyaPressScale(pressSource)
+            .border(1.5.dp, ringColor, RoundedCornerShape(8.dp))
     )
 }
 

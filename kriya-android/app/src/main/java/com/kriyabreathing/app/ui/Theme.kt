@@ -4,7 +4,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -78,7 +82,7 @@ object Tokens {
     val Space16 = 16.dp; val Space20 = 20.dp; val Space24 = 24.dp; val Space32 = 32.dp
     val RadiusSmall = 10.dp; val RadiusCard = 16.dp; val RadiusLarge = 22.dp; val RadiusPill = 26.dp
     const val MotionMicroMs = 150
-    const val MotionStandardMs = 250
+    const val MotionStandardMs = 220 // v0.9.1 motion tokens: 150/220/300 (Motion.kt)
     const val MotionCeremonyMs = 300
     const val ChromeFadeDelayMs = 4000L
 }
@@ -134,11 +138,43 @@ private fun typography(ink: Color, body: Color, muted: Color) = Typography(
 private val KriyaTypography = typography(KriyaColors.HeadingBrown, KriyaColors.BodyBrown, KriyaColors.SecondaryBrown)
 private val KriyaDarkTypography = typography(DarkTemple.Text, DarkTemple.Text, DarkTemple.Muted)
 
+/**
+ * v0.9.1: light/dark crossfade — key scheme surfaces and the
+ * typography ink animate together (220 ms) so text never sits
+ * unreadable on a half-swapped ground. Reduced motion: instant.
+ * Content is composed once (no Crossfade duplication, so session
+ * side effects can never double-fire on a theme change).
+ */
 @Composable
 fun KriyaTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
+    val reducedMotion = rememberReducedMotion()
+    val spec = if (reducedMotion) snap<Color>()
+        else tween<Color>(KriyaMotion.StandardMs, easing = KriyaMotion.Standard)
+    val target = if (darkTheme) KriyaDarkScheme else KriyaLightScheme
+    val background by animateColorAsState(target.background, spec, label = "themeBg")
+    val surface by animateColorAsState(target.surface, spec, label = "themeSurface")
+    val surfaceVariant by animateColorAsState(target.surfaceVariant, spec, label = "themeSurfaceVariant")
+    val primary by animateColorAsState(target.primary, spec, label = "themePrimary")
+    val primaryContainer by animateColorAsState(target.primaryContainer, spec, label = "themePrimaryContainer")
+    val onBackground by animateColorAsState(target.onBackground, spec, label = "themeOnBg")
+    val onSurface by animateColorAsState(target.onSurface, spec, label = "themeOnSurface")
+    val ink by animateColorAsState(
+        if (darkTheme) DarkTemple.Text else KriyaColors.HeadingBrown, spec, label = "themeInk"
+    )
+    val body by animateColorAsState(
+        if (darkTheme) DarkTemple.Text else KriyaColors.BodyBrown, spec, label = "themeBody"
+    )
+    val muted by animateColorAsState(
+        if (darkTheme) DarkTemple.Muted else KriyaColors.SecondaryBrown, spec, label = "themeMuted"
+    )
     MaterialTheme(
-        colorScheme = if (darkTheme) KriyaDarkScheme else KriyaLightScheme,
-        typography = if (darkTheme) KriyaDarkTypography else KriyaTypography,
+        colorScheme = target.copy(
+            background = background, surface = surface,
+            surfaceVariant = surfaceVariant, primary = primary,
+            primaryContainer = primaryContainer,
+            onBackground = onBackground, onSurface = onSurface
+        ),
+        typography = typography(ink, body, muted),
         content = content
     )
 }

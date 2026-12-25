@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,7 +85,14 @@ import com.kriyabreathing.app.ui.KriyaTalkShelfScreen
 import com.kriyabreathing.app.ui.TalkWithKriyabaScreen
 import com.kriyabreathing.app.ui.todaysSitting
 import com.kriyabreathing.app.ui.KriyaIcons
+import com.kriyabreathing.app.ui.KriyaMotion
 import com.kriyabreathing.app.ui.KriyaTheme
+import com.kriyabreathing.app.ui.NavLabel
+import com.kriyabreathing.app.ui.ShimmerBar
+import com.kriyabreathing.app.ui.navSelectScale
+import com.kriyabreathing.app.ui.rememberReducedMotion
+import com.kriyabreathing.app.ui.templeGlow
+import com.kriyabreathing.app.ui.toContentTransform
 import com.kriyabreathing.app.ui.LearnPathScreen
 import com.kriyabreathing.app.ui.LessonScreen
 import com.kriyabreathing.app.ui.LibraryScreen
@@ -143,6 +151,44 @@ private enum class Tab(@StringRes val labelRes: Int, val icon: ImageVector) {
     LEARN(R.string.tab_learn, KriyaIcons.Learn),
     CONNECT(R.string.tab_connect, KriyaIcons.People)
 }
+
+// v0.9.1 motion metadata: identity key (data-class args included,
+// so Detail(hong_sau) → Detail(sitali) still transitions), bottom
+// -nav index, stack depth and ceremony entry for KriyaMotion.plan.
+// BackHandler behaviour is untouched — AnimatedContent only
+// animates the swap and stays interruptible (predictive-back
+// friendly: the entering screen's handler is registered last).
+private fun Screen.motionKey(): String = when (this) {
+    is Screen.Detail -> "detail:${technique.id}"
+    is Screen.Caution -> "caution:${technique.id}"
+    is Screen.Session -> "session:${technique.id}:${options.minutes}:${options.silenceThemeName}"
+    is Screen.Info -> "info:${entry.name}"
+    is Screen.Complete -> "complete:$techniqueName:$seconds:$chainStep"
+    is Screen.LessonDetail -> "lesson:${lesson.id}"
+    is Screen.TalkDetail -> "talk:${talk.id}"
+    is Screen.PostureClass -> "posture:${technique.id}:$fromLearn"
+    is Screen.AskKb -> "askkb:$question"
+    is Screen.KriyaTalkPlayer -> "kriyatalk:${talk.id}"
+    else -> this::class.simpleName ?: "screen"
+}
+
+private fun Screen.tabIndex(): Int? = when (this) {
+    Screen.Breathe -> 0
+    Screen.Learn -> 1
+    Screen.Connect -> 2
+    else -> null
+}
+
+private fun Screen.depth(): Int = when (this) {
+    Screen.Breathe, Screen.Learn, Screen.Connect -> 0
+    is Screen.Caution, Screen.TalkWithKriyaba, is Screen.KriyaTalkPlayer,
+    Screen.Account -> 2
+    is Screen.Session, is Screen.Complete -> 3
+    else -> 1
+}
+
+private fun Screen.isCeremonyTarget(): Boolean =
+    this is Screen.Session || this is Screen.Complete
 
 class MainActivity : ComponentActivity() {
     private var pendingDeepLink by mutableStateOf<Intent?>(null)
@@ -615,10 +661,25 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
     Scaffold(
         bottomBar = {
             if (!showWelcome && currentTab != null) {
+                // v0.9.1: animated indicator colour, icon spring
+                // scale and label crossfade — NavigationBarItem
+                // semantics/selection unchanged.
+                val navReducedMotion = rememberReducedMotion()
                 NavigationBar(containerColor = KriyaColors.PaleCream) {
                     Tab.entries.forEach { tab ->
+                        val selected = currentTab == tab
+                        val indicator by androidx.compose.animation.animateColorAsState(
+                            targetValue = if (selected) KriyaColors.GoldTint
+                                else KriyaColors.PaleCream,
+                            animationSpec = if (navReducedMotion)
+                                androidx.compose.animation.core.snap()
+                            else androidx.compose.animation.core.tween(
+                                KriyaMotion.StandardMs, easing = KriyaMotion.Standard
+                            ),
+                            label = "navIndicator"
+                        )
                         NavigationBarItem(
-                            selected = currentTab == tab,
+                            selected = selected,
                             onClick = {
                                 screen = when (tab) {
                                     Tab.BREATHE -> Screen.Breathe
@@ -629,14 +690,20 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                             icon = {
                                 Icon(
                                     tab.icon,
-                                    contentDescription = stringResource(tab.labelRes)
+                                    contentDescription = stringResource(tab.labelRes),
+                                    modifier = Modifier.navSelectScale(selected)
                                 )
                             },
-                            label = { Text(stringResource(tab.labelRes)) },
+                            label = {
+                                NavLabel(
+                                    stringResource(tab.labelRes), selected,
+                                    KriyaColors.HeadingBrown, KriyaColors.SecondaryBrown
+                                )
+                            },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = KriyaColors.Ochre,
                                 selectedTextColor = KriyaColors.HeadingBrown,
-                                indicatorColor = KriyaColors.GoldTint,
+                                indicatorColor = indicator,
                                 unselectedIconColor = KriyaColors.SecondaryBrown,
                                 unselectedTextColor = KriyaColors.SecondaryBrown
                             )
@@ -651,19 +718,51 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
         // stretching edge-to-edge; every screen scrolls vertically,
         // so landscape and large fonts stay usable.
         Box(
-            Modifier.fillMaxSize().background(KriyaColors.Cream).padding(padding),
+            Modifier.fillMaxSize().background(KriyaColors.Cream).templeGlow().padding(padding),
             contentAlignment = Alignment.TopCenter
         ) {
         Box(Modifier.fillMaxSize().widthIn(max = 640.dp)) {
-            if (!profileLoaded) {
+            // v0.9.1: loading → welcome → app crossfades (welcome →
+            // Breathe is the ceremony fade+scale); inside the app,
+            // every screen swap animates via KriyaMotion.plan.
+            // Reduced motion: 120 ms fade only, everywhere.
+            val reducedMotion = rememberReducedMotion()
+            val phase = when {
+                !profileLoaded -> 0
+                showWelcome -> 1
+                else -> 2
+            }
+            AnimatedContent(
+                targetState = phase,
+                transitionSpec = {
+                    KriyaMotion.plan(
+                        fromTab = 0, toTab = 0, fromDepth = 0, toDepth = 0,
+                        ceremony = initialState == 1 && targetState == 2,
+                        reducedMotion = reducedMotion
+                    ).toContentTransform()
+                },
+                label = "appPhase"
+            ) { phaseState ->
+            when (phaseState) {
+            0 -> {
                 Column(
                     Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     com.kriyabreathing.app.ui.Medallion(sizeDp = 160, breathing = true)
+                    // Loading skeleton shimmer (loading state only).
+                    androidx.compose.foundation.layout.Spacer(
+                        Modifier.padding(top = 20.dp)
+                    )
+                    ShimmerBar(width = 200.dp)
+                    androidx.compose.foundation.layout.Spacer(
+                        Modifier.padding(top = 8.dp)
+                    )
+                    ShimmerBar(width = 140.dp)
                 }
-            } else if (showWelcome) {
+            }
+            1 -> {
                 WelcomeFlowScreen(
                     decision = welcomeDecision,
                     signedInName = accountProfile?.name,
@@ -741,7 +840,23 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         screen = Screen.Breathe
                     }
                 )
-            } else when (val s = screen) {
+            }
+            else -> AnimatedContent(
+                targetState = screen,
+                contentKey = { it.motionKey() },
+                transitionSpec = {
+                    KriyaMotion.plan(
+                        fromTab = initialState.tabIndex(),
+                        toTab = targetState.tabIndex(),
+                        fromDepth = initialState.depth(),
+                        toDepth = targetState.depth(),
+                        ceremony = targetState.isCeremonyTarget(),
+                        reducedMotion = reducedMotion
+                    ).toContentTransform()
+                },
+                label = "screenTransition"
+            ) { s ->
+            when (s) {
                 is Screen.Breathe -> BreatheScreen(
                     profile = profile,
                     onProfile = { openSettings() },
@@ -1518,6 +1633,9 @@ private fun KriyaApp(deepLink: Intent?, onDeepLinkConsumed: () -> Unit) {
                         under18Restricted = under18Restricted
                     )
                 }
+            }
+            }
+            }
             }
         }
         }

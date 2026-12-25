@@ -68,7 +68,7 @@ fun ConnectScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().background(KriyaColors.Cream)
+        Modifier.fillMaxSize().background(KriyaColors.Cream).templeGlow()
             .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
         SectionHeader(
@@ -116,12 +116,14 @@ fun ConnectScreen(
                     fontSize = 14.sp, color = Color(0xFFD8CBBB), modifier = Modifier.padding(top = 4.dp)
                 )
                 Spacer(Modifier.height(14.dp))
+                val sitPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 Button(
+                    interactionSource = sitPress,
                     onClick = onSitTogether,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = KriyaColors.GoldEnd, contentColor = KriyaColors.OnGold
                     ),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).kriyaPressScale(sitPress),
                     shape = RoundedCornerShape(Tokens.RadiusPill)
                 ) {
                     Text(
@@ -139,8 +141,9 @@ fun ConnectScreen(
         // ---- Journey summary ----
         if (totalSessions > 0) {
             Card(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clickable { onJourney() },
-                colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).kriyaClickable { onJourney() },
+                colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream.copy(alpha = 0.82f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, KriyaColors.GoldIcon.copy(alpha = 0.35f)),
                 shape = RoundedCornerShape(Tokens.RadiusCard)
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -162,24 +165,29 @@ fun ConnectScreen(
         // ---- Connect destinations ----
         Spacer(Modifier.height(6.dp))
         ConnectRow(
-            KriyaIcons.Library, "Satsang Library",
+            index = 0,
+            icon = KriyaIcons.Library, "Satsang Library",
             "Every sitting, talk and routine — searchable"
         ) { onLibrary() }
         ConnectRow(
-            KriyaIcons.Diary, "Spiritual diary",
+            index = 1,
+            icon = KriyaIcons.Diary, "Spiritual diary",
             if (diaryCount == 0) "Reflect after each sitting — private, on this phone"
             else "$diaryCount ${if (diaryCount == 1) "reflection" else "reflections"} kept · private, on this phone"
         ) { onDiary() }
         ConnectRow(
-            KriyaIcons.Chart, "Your journey in full",
+            index = 2,
+            icon = KriyaIcons.Chart, "Your journey in full",
             "Weeks, offerings and the gentle trend"
         ) { onJourney() }
         ConnectRow(
-            KriyaIcons.Bell, "Presence reminders",
+            index = 3,
+            icon = KriyaIcons.Bell, "Presence reminders",
             "A soft bell at your sitting times"
         ) { onPresence() }
         ConnectRow(
-            KriyaIcons.Share, "Share today's blessing",
+            index = 4,
+            icon = KriyaIcons.Share, "Share today's blessing",
             "Send Kriyaba's words to someone who needs them"
         ) { onShareBlessing() }
 
@@ -190,9 +198,9 @@ fun ConnectScreen(
 }
 
 @Composable
-private fun ConnectRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+private fun ConnectRow(index: Int = 0, icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clickable { onClick() },
+        modifier = Modifier.staggeredAppear(index).fillMaxWidth().padding(top = 10.dp).kriyaClickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
         shape = RoundedCornerShape(Tokens.RadiusCard)
     ) {

@@ -340,9 +340,9 @@ fun CalendarScreen(onSitWithDay: (CalendarEvent) -> Unit, onBack: () -> Unit) {
         if (upcoming.isEmpty()) {
             EmptyState("A quiet stretch of sky", "No marked days in the next 45 days. Every day is still a good day to sit.")
         }
-        upcoming.forEach { day ->
+        upcoming.forEachIndexed { dayIndex, day ->
             Card(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.staggeredAppear(dayIndex).fillMaxWidth().padding(vertical = 4.dp),
                 colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
                 shape = RoundedCornerShape(12.dp)
             ) {

@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -100,7 +101,7 @@ fun WelcomeFlowScreen(
     )
 
     Column(
-        Modifier.fillMaxSize().background(KriyaColors.Cream)
+        Modifier.fillMaxSize().background(KriyaColors.Cream).templeGlow()
             .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -114,18 +115,50 @@ fun WelcomeFlowScreen(
         )
         Spacer(Modifier.height(14.dp))
         // Progress: 4 questions + welcome
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val welcomeReducedMotion = rememberReducedMotion()
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             repeat(6) { i ->
+                val dotColor by androidx.compose.animation.animateColorAsState(
+                    targetValue = if (i <= step) KriyaColors.GoldEnd else KriyaColors.Taupe,
+                    animationSpec = if (welcomeReducedMotion)
+                        androidx.compose.animation.core.snap()
+                    else androidx.compose.animation.core.tween(
+                        KriyaMotion.StandardMs, easing = KriyaMotion.Standard
+                    ),
+                    label = "welcomeDot"
+                )
+                val dotScale by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (i == step && !welcomeReducedMotion) 2.75f else 1f,
+                    animationSpec = if (welcomeReducedMotion)
+                        androidx.compose.animation.core.snap()
+                    else KriyaMotion.indicatorSpring(),
+                    label = "welcomeDotScale"
+                )
                 Box(
-                    Modifier.size(if (i == step) 22.dp else 8.dp, 8.dp)
+                    Modifier.size(8.dp, 8.dp)
+                        .graphicsLayer { scaleX = dotScale }
                         .clip(RoundedCornerShape(4.dp))
-                        .background(if (i <= step) KriyaColors.GoldEnd else KriyaColors.Taupe)
+                        .background(dotColor)
                         .semantics { contentDescription = "Step ${i + 1} of 6" }
                 )
             }
         }
 
-        when (step) {
+        // v0.9.1: step transitions — shared-axis by step order
+        // (forward pushes, back pops), reduced = 120 ms fade.
+        androidx.compose.animation.AnimatedContent(
+            targetState = step,
+            transitionSpec = {
+                KriyaMotion.plan(
+                    fromTab = null, toTab = null,
+                    fromDepth = initialState, toDepth = targetState,
+                    reducedMotion = welcomeReducedMotion
+                ).toContentTransform()
+            },
+            label = "welcomeStep"
+        ) { stepState ->
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        when (stepState) {
             // -------------------------------------------------- 0 Welcome
             0 -> {
                 // v0.7.4: language choice first, before any question —
@@ -357,6 +390,8 @@ fun WelcomeFlowScreen(
                 Spacer(Modifier.height(20.dp))
                 GoldPrimaryButton("Enter Breathe") { onFinish(profile) }
             }
+        }
+        }
         }
 
         Spacer(Modifier.height(24.dp))

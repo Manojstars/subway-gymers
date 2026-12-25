@@ -273,14 +273,37 @@ fun SessionScreen(
         if (hapticsOn && state.running && !state.paused && state.cycleCount > 0) BreathHaptics.countBeat(context)
     }
 
-    val bg = if (dark) DarkTemple.Bg else if (technique.paleBackground) KriyaColors.PaleCream else KriyaColors.Cream
-    val ink = if (dark) DarkTemple.Text else KriyaColors.HeadingBrown
-    val muted = if (dark) DarkTemple.Muted else KriyaColors.SecondaryBrown
-    val accent = if (dark) DarkTemple.Gold else KriyaColors.Ochre
+    // v0.9.1: cream ↔ dark-temple crossfade on key surfaces
+    // (300 ms ceremony; reduced motion instant). Breath timing,
+    // world chanting and figure motion are untouched.
+    val sceneSpec = if (reducedMotion)
+        androidx.compose.animation.core.snap<Color>()
+    else tween<Color>(KriyaMotion.CeremonyMs, easing = KriyaMotion.Standard)
+    val bg by androidx.compose.animation.animateColorAsState(
+        if (dark) DarkTemple.Bg
+        else if (technique.paleBackground) KriyaColors.PaleCream else KriyaColors.Cream,
+        sceneSpec, label = "sceneBg"
+    )
+    val bgRaised by androidx.compose.animation.animateColorAsState(
+        if (dark) DarkTemple.BgRaised else KriyaColors.Cream,
+        sceneSpec, label = "sceneBgRaised"
+    )
+    val ink by androidx.compose.animation.animateColorAsState(
+        if (dark) DarkTemple.Text else KriyaColors.HeadingBrown,
+        sceneSpec, label = "sceneInk"
+    )
+    val muted by androidx.compose.animation.animateColorAsState(
+        if (dark) DarkTemple.Muted else KriyaColors.SecondaryBrown,
+        sceneSpec, label = "sceneMuted"
+    )
+    val accent by androidx.compose.animation.animateColorAsState(
+        if (dark) DarkTemple.Gold else KriyaColors.Ochre,
+        sceneSpec, label = "sceneAccent"
+    )
 
     val darshanScale by animateFloatAsState(
         targetValue = if (darshanDone) 1f else 0.92f,
-        animationSpec = tween(if (reducedMotion) 1 else Tokens.MotionCeremonyMs),
+        animationSpec = tween(if (reducedMotion) 1 else KriyaMotion.CeremonyMs, easing = KriyaMotion.Emphasized),
         label = "darshanScale"
     )
 
@@ -288,10 +311,10 @@ fun SessionScreen(
         Modifier
             .fillMaxSize()
             .background(
-                if (dark) Brush.radialGradient(
-                    colors = listOf(DarkTemple.BgRaised, DarkTemple.Bg),
+                Brush.radialGradient(
+                    colors = listOf(bgRaised, bg),
                     radius = 1400f
-                ) else Brush.verticalGradient(listOf(bg, bg))
+                )
             )
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 interactionTick++
@@ -322,8 +345,8 @@ fun SessionScreen(
         ) {
             AnimatedVisibility(
                 visible = chromeVisible,
-                enter = fadeIn(tween(Tokens.MotionStandardMs)),
-                exit = fadeOut(tween(Tokens.MotionStandardMs))
+                enter = fadeIn(tween(KriyaMotion.StandardMs, easing = KriyaMotion.Decelerate)),
+                exit = fadeOut(tween(KriyaMotion.StandardMs, easing = KriyaMotion.Accelerate))
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 14.dp),
@@ -363,10 +386,22 @@ fun SessionScreen(
                         .padding(horizontal = 16.dp, vertical = 5.dp)
                         .semantics { liveRegion = LiveRegionMode.Polite }
                 ) {
-                    Text(
-                        state.phaseLabel.ifEmpty { "Begin" },
-                        fontSize = 13.sp, color = if (dark) DarkTemple.Text else KriyaColors.BodyBrown
-                    )
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = state.phaseLabel.ifEmpty { "Begin" },
+                        transitionSpec = {
+                            KriyaMotion.plan(
+                                fromTab = 0, toTab = 0, fromDepth = 0, toDepth = 0,
+                                reducedMotion = reducedMotion
+                            ).toContentTransform()
+                        },
+                        label = "phaseLabel"
+                    ) { phaseText ->
+                        Text(
+                            phaseText,
+                            fontSize = 13.sp,
+                            color = if (dark) DarkTemple.Text else KriyaColors.BodyBrown
+                        )
+                    }
                 }
             }
 
@@ -461,11 +496,23 @@ fun SessionScreen(
 
             AnimatedVisibility(
                 visible = chromeVisible,
-                enter = fadeIn(tween(Tokens.MotionStandardMs)),
-                exit = fadeOut(tween(Tokens.MotionStandardMs))
+                enter = fadeIn(tween(KriyaMotion.StandardMs, easing = KriyaMotion.Decelerate)),
+                exit = fadeOut(tween(KriyaMotion.StandardMs, easing = KriyaMotion.Accelerate))
             ) {
                 Column {
-                    if (showSoundPanel) {
+                    AnimatedVisibility(
+                        visible = showSoundPanel,
+                        enter = fadeIn(tween(KriyaMotion.StandardMs, easing = KriyaMotion.Decelerate)) +
+                            androidx.compose.animation.scaleIn(
+                                tween(KriyaMotion.StandardMs, easing = KriyaMotion.Emphasized),
+                                initialScale = KriyaMotion.EnterScale
+                            ),
+                        exit = fadeOut(tween(KriyaMotion.MicroMs, easing = KriyaMotion.Accelerate)) +
+                            androidx.compose.animation.scaleOut(
+                                tween(KriyaMotion.MicroMs, easing = KriyaMotion.Emphasized),
+                                targetScale = KriyaMotion.ExitScale
+                            )
+                    ) {
                         SoundPanel(
                             dark = dark,
                             onClose = { showSoundPanel = false; interactionTick++ },

@@ -116,10 +116,17 @@ fun QuoteCard(
     language: com.kriyabreathing.app.data.ContentLanguage =
         com.kriyabreathing.app.data.ContentLanguage.EN
 ) {
+    // v0.9.1 glass panel: translucent surface + gold hairline
+    // over the temple glow; ink contrast unchanged (see Motion.kt).
     Card(
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-        colors = CardDefaults.cardColors(containerColor = KriyaColors.GoldTint),
-        shape = RoundedCornerShape(16.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = KriyaColors.PaleCream.copy(alpha = 0.82f)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, KriyaColors.GoldIcon.copy(alpha = 0.35f)
+        )
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
@@ -682,9 +689,9 @@ fun DiaryScreen(
             DateTimeFormatter.ofPattern("EEE d MMM · h:mm a")
                 .withZone(ZoneId.systemDefault())
         }
-        entries.forEach { entry ->
+        entries.forEachIndexed { entryIndex, entry ->
             Card(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                modifier = Modifier.staggeredAppear(entryIndex).fillMaxWidth().padding(vertical = 5.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(14.dp)
             ) {

@@ -951,17 +951,33 @@ fun TalkWithKriyabaScreen(
                 .semantics { liveRegion = LiveRegionMode.Polite },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                when {
-                    listening && partialText.isNotBlank() -> partialText
-                    listening -> stringResource(R.string.kriyaba_mic_listening)
-                    speaking && caption.isNotBlank() -> caption
-                    asking && slowAsking -> TalkLogic.slowReplyNote(talkHindi)
-                    asking -> stringResource(R.string.kriyaba_listening)
-                    else -> ""
+            // v0.9.1: caption/status crossfade (150 ms; reduced =
+            // 120 ms fade). Live-region semantics stay on the Box.
+            val statusText = when {
+                listening && partialText.isNotBlank() -> partialText
+                listening -> stringResource(R.string.kriyaba_mic_listening)
+                speaking && caption.isNotBlank() -> caption
+                asking && slowAsking -> TalkLogic.slowReplyNote(talkHindi)
+                asking -> stringResource(R.string.kriyaba_listening)
+                else -> ""
+            }
+            val talkReducedMotion = rememberReducedMotion()
+            androidx.compose.animation.AnimatedContent(
+                targetState = statusText,
+                transitionSpec = {
+                    KriyaMotion.plan(
+                        fromTab = 0, toTab = 0, fromDepth = 0, toDepth = 0,
+                        reducedMotion = talkReducedMotion
+                    ).toContentTransform()
                 },
-                fontSize = 14.sp, color = DarkTemple.Text, textAlign = TextAlign.Center
-            )
+                label = "talkCaption"
+            ) { captionText ->
+                Text(
+                    captionText,
+                    fontSize = 14.sp, color = DarkTemple.Text,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
 
         if (showConsent) {
@@ -1017,7 +1033,7 @@ fun TalkWithKriyabaScreen(
                     chips.forEach { suggestion ->
                         Card(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                                .clickable { ask(suggestion) },
+                                .kriyaClickable { ask(suggestion) },
                             colors = CardDefaults.cardColors(containerColor = DarkTemple.BgRaised),
                             shape = RoundedCornerShape(Tokens.RadiusPill)
                         ) {
@@ -1061,7 +1077,7 @@ fun TalkWithKriyabaScreen(
                                     .border(1.dp, DarkTemple.Outline, RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp))
                                     .padding(12.dp)
                             ) {
-                                Text(item.text, fontSize = 14.sp, color = DarkTemple.Text)
+                                StreamingText(item.text, color = DarkTemple.Text)
                             }
                         }
                         is ChatItem.AiReply -> Column(Modifier.fillMaxWidth(0.92f)) {
@@ -1070,7 +1086,7 @@ fun TalkWithKriyabaScreen(
                                     .background(DarkTemple.BgRaised)
                                     .padding(12.dp)
                             ) {
-                                Text(item.text, fontSize = 14.sp, color = DarkTemple.Text)
+                                StreamingText(item.text, color = DarkTemple.Text)
                             }
                             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                 if (speaking && speakingIndex == index) {
@@ -1165,6 +1181,11 @@ fun TalkWithKriyabaScreen(
                             Text(
                                 "  " + stringResource(R.string.kriyaba_listening),
                                 fontSize = 13.sp, color = DarkTemple.Muted
+                            )
+                            // v0.9.1: thinking shimmer (loading only).
+                            ShimmerBar(
+                                width = 90.dp, height = 10.dp, dark = true,
+                                modifier = Modifier.padding(start = 12.dp)
                             )
                         }
                     }

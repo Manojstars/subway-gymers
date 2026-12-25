@@ -51,12 +51,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.role
@@ -209,7 +212,7 @@ fun LearnPathScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().background(KriyaColors.Cream)
+        Modifier.fillMaxSize().background(KriyaColors.Cream).templeGlow()
             .semantics { isTraversalGroup = true }
     ) {
         // Header stays fixed at the top (v0.7.2); only the roadmap
@@ -236,8 +239,29 @@ fun LearnPathScreen(
                     fontSize = 13.sp, color = KriyaColors.SecondaryBrown,
                     modifier = Modifier.padding(top = 4.dp)
                 )
+                // v0.9.1: progress path draw-in (header bar animates
+                // to the walked fraction; decorative — the text
+                // above carries the numbers for TalkBack).
+                val pathProgress by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (totalCount == 0) 0f
+                        else doneCount.toFloat() / totalCount.toFloat(),
+                    animationSpec = if (reducedMotion)
+                        androidx.compose.animation.core.snap()
+                    else tween(KriyaMotion.CeremonyMs, easing = KriyaMotion.Emphasized),
+                    label = "pathProgress"
+                )
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { pathProgress },
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .clearAndSetSemantics { },
+                    color = KriyaColors.GoldIcon,
+                    trackColor = KriyaColors.Taupe
+                )
                 if (currentIdx >= 0) {
+                    val continuePress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     Button(
+                        interactionSource = continuePress,
                         // v0.7.4: Continue goes straight into the
                         // current step — no intermediate sheet. The
                         // sheet remains for locked/completed nodes.
@@ -247,7 +271,7 @@ fun LearnPathScreen(
                             contentColor = KriyaColors.OnGold
                         ),
                         shape = RoundedCornerShape(Tokens.RadiusPill),
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp).kriyaPressScale(continuePress)
                     ) {
                         Text(
                             stringResource(R.string.learn_path_continue),
@@ -355,7 +379,7 @@ fun LearnPathScreen(
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.RadiusCard))
                             .background(KriyaColors.PaleCream)
-                            .clickable { onPosture(tech) }
+                            .kriyaClickable { onPosture(tech) }
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -427,7 +451,7 @@ private fun QuietChip(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
         Modifier.clip(RoundedCornerShape(Tokens.RadiusPill))
             .background(KriyaColors.PaleCream)
             .border(1.dp, KriyaColors.Taupe, RoundedCornerShape(Tokens.RadiusPill))
-            .clickable { onClick() }
+            .kriyaClickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -509,15 +533,48 @@ private fun PathNodeRow(
     val lowerLineColor = if (reached) KriyaColors.GoldIcon else KriyaColors.Taupe
     val upperLineColor = if (nextReached) KriyaColors.GoldIcon else KriyaColors.Taupe
 
+    // v0.9.1: pulse on the motion token (1200 ms, emphasized
+    // easing, alpha + ring scale); reduced motion = steady ring.
+    // The infinite transition exists only on the current node.
+    var pulseScale = 1f
     val pulseAlpha = if (state == PathNodeState.CURRENT && !reducedMotion && !node.isDoorway) {
         val transition = rememberInfiniteTransition(label = "nodePulse")
         val a by transition.animateFloat(
             initialValue = 0.35f, targetValue = 0.95f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+            animationSpec = infiniteRepeatable(
+                tween(KriyaMotion.PulseMs, easing = KriyaMotion.Emphasized),
+                RepeatMode.Reverse
+            ),
             label = "nodePulseAlpha"
         )
+        val sc by transition.animateFloat(
+            initialValue = 1f, targetValue = 1.07f,
+            animationSpec = infiniteRepeatable(
+                tween(KriyaMotion.PulseMs, easing = KriyaMotion.Emphasized),
+                RepeatMode.Reverse
+            ),
+            label = "nodePulseScale"
+        )
+        pulseScale = sc
         a
     } else 0.9f
+    // Path draw-in on first composition of the row (ceremony
+    // duration, stagger-capped by node order); reduced = whole.
+    var drawn by remember { mutableStateOf(reducedMotion) }
+    LaunchedEffect(Unit) {
+        if (!reducedMotion) {
+            kotlinx.coroutines.delay(
+                KriyaMotion.staggerDelayMs(nodeIndex).toLong()
+            )
+            drawn = true
+        }
+    }
+    val drawProgress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (drawn) 1f else 0f,
+        animationSpec = if (reducedMotion) androidx.compose.animation.core.snap()
+            else tween(KriyaMotion.CeremonyMs, easing = KriyaMotion.Emphasized),
+        label = "pathDrawIn"
+    )
 
     val kindLabel = stringResource(
         when (node.kind) {
@@ -565,7 +622,10 @@ private fun PathNodeRow(
                     moveTo(prevX, size.height * 1.14f)
                     quadraticBezierTo(prevX, midY, ownX, midY)
                 }
-                drawPath(path = lower, color = lowerLineColor, style = stroke)
+                drawPath(
+                    path = partialPath(lower, drawProgress),
+                    color = lowerLineColor, style = stroke
+                )
             }
             // Upper segment: this node climbs toward the next step
             // (above). The final node has nothing above it.
@@ -574,7 +634,10 @@ private fun PathNodeRow(
                     moveTo(ownX, midY)
                     quadraticBezierTo(ownX, -size.height * 0.14f, nextX, -size.height * 0.14f)
                 }
-                drawPath(path = upper, color = upperLineColor, style = stroke)
+                drawPath(
+                    path = partialPath(upper, drawProgress),
+                    color = upperLineColor, style = stroke
+                )
             }
         }
 
@@ -602,7 +665,9 @@ private fun PathNodeRow(
             Box(contentAlignment = Alignment.Center) {
                 if (state == PathNodeState.CURRENT && !node.isDoorway) {
                     Box(
-                        Modifier.size(78.dp).clip(CircleShape)
+                        Modifier.size(78.dp)
+                            .graphicsLayer { scaleX = pulseScale; scaleY = pulseScale }
+                            .clip(CircleShape)
                             .border(3.dp, KriyaColors.GoldIcon.copy(alpha = pulseAlpha), CircleShape)
                     )
                 }
@@ -830,4 +895,16 @@ private fun NodeSheet(
         }
         Spacer(Modifier.height(14.dp))
     }
+}
+
+
+/** First [fraction] of [path] by arc length (path draw-in). */
+private fun partialPath(path: Path, fraction: Float): Path {
+    if (fraction >= 1f) return path
+    if (fraction <= 0f) return Path()
+    val measure = PathMeasure()
+    measure.setPath(path, false)
+    val out = Path()
+    measure.getSegment(0f, measure.length * fraction, out, true)
+    return out
 }

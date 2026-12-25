@@ -1,3 +1,41 @@
+# Build status — current: v0.9.1 (versionCode 20), 25 Dec 2026
+
+**v0.9.1 — UI smoothing, eye candy, smoothest transitions (Manu
+2026-12-25).** Single motion system Android+web: durations
+150/220/300ms (+120 reduced), emphasized/decelerate/standard
+easings, press/indicator/node springs, stagger 24ms cap 8.
+Android: AnimatedContent screen transitions (tab fade-through +
+slide by order, push/pop shared-axis X + scale, session/complete
+ceremony, loading→welcome→app fade), animated bottom-nav
+indicator/icon/label, press scale 0.97 + ripple on cards/CTAs/
+chips, Learn node pulse + path draw-in + animated progress,
+session chrome tokenized, Talk per-sentence streaming reveal +
+thinking shimmer, list stagger (diary/calendar/library/connect/
+home), temple-glow gradient mesh, glass panels, home hero
+parallax, theme light/dark crossfade, welcome dots/steps.
+Reduced-motion override now actually read (Prefs) — reduced =
+120ms fade only, no press/stagger/parallax/pulse/shimmer.
+Web: motion tokens, direction-aware view transitions (View
+Transitions API + class fallback, interruptible), nav sliding
+pill, press/ripple/chip-pop, stagger, Learn rail draw + node
+pulse, Talk sentence reveal + shimmer, glass + gradient-mesh,
+parallax, theme crossfade, hidden-tab animation pause,
+comprehensive reduced-motion gate, SW kriya-breathing-v22.
+Initiation-only gains no animation either platform; world-
+chanting + breathing tempos unchanged; Premium hidden.
+Verification: 254/254 unit tests (10 new MotionTest; JUnitCore
+manual route), lintRelease 0 errors (106 warnings),
+assembleRelease green. Signed APK v0.9.1 (versionCode 20,
+88,375,650 bytes, SHA-256
+756605074c35cd0398132790ae71ad95ae8263fb3088e8813c9e7b223e94ea59,
+cert a1214b61… same key — installs over v0.9.0).
+Web: node --check 9/9 clean; no rendered runtime test (no
+headless browser on VM) — Manu phone check for feel.
+Push lists: Android push-list-v091-a01.txt (17 files, 593 KB),
+web push-list-v091-01.txt (4 files, 390 KB). Not pushed.
+Owed: Manu phone test (transition feel, VT+stagger layering),
+backend deploy (parent, SSH), Play/OAuth/domain/licence blockers.
+
 # Build status — current: v0.9.0 (versionCode 19), 24 Dec 2026
 
 **v0.9.0 — world chanting + integrator commercial pass.**

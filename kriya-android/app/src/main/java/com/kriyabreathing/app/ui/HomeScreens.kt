@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -210,9 +212,11 @@ fun BreatheScreen(
     }
     val goal = goalOverride ?: remember { UiPrefs.goal(context) }
 
+    val homeScroll = rememberScrollState()
+    val homeReducedMotion = rememberReducedMotion()
     Column(
-        Modifier.fillMaxSize().background(KriyaColors.Cream)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
+        Modifier.fillMaxSize().background(KriyaColors.Cream).templeGlow()
+            .verticalScroll(homeScroll).padding(horizontal = 20.dp)
     ) {
         SectionHeader(
             title = "Breathe",
@@ -226,7 +230,7 @@ fun BreatheScreen(
         if (profile?.profileDeferred == true) {
             Card(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                    .clickable { onSettings() },
+                    .kriyaClickable { onSettings() },
                 colors = CardDefaults.cardColors(containerColor = KriyaColors.GoldTint),
                 shape = RoundedCornerShape(Tokens.RadiusCard)
             ) {
@@ -258,7 +262,17 @@ fun BreatheScreen(
 
         // ---- v0.8.0 hero: Babaji crossfading inhale↔exhale at
         // idle pace (still hero under reduced motion) ----
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxWidth().graphicsLayer {
+                // v0.9.1 hero parallax: drifts slower than the page,
+                // fades a touch; reduced motion keeps him still.
+                if (!homeReducedMotion) {
+                    translationY = (homeScroll.value * 0.18f).coerceAtMost(72f)
+                    alpha = 1f - (homeScroll.value / 900f).coerceAtMost(0.25f)
+                }
+            },
+            contentAlignment = Alignment.Center
+        ) {
             IdleCrossfadeHero(sizeDp = 220)
         }
         Text(
@@ -289,7 +303,8 @@ fun BreatheScreen(
         Card(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             colors = CardDefaults.cardColors(containerColor = KriyaColors.HeadingBrown),
-            shape = RoundedCornerShape(Tokens.RadiusLarge)
+            shape = RoundedCornerShape(Tokens.RadiusLarge),
+            border = androidx.compose.foundation.BorderStroke(1.dp, KriyaColors.GoldEnd.copy(alpha = 0.55f))
         ) {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -306,7 +321,9 @@ fun BreatheScreen(
                 )
                 Text(today.subtitle, fontSize = 14.sp, color = Color(0xFFD8CBBB), modifier = Modifier.padding(top = 4.dp))
                 Spacer(Modifier.height(14.dp))
+                val todayPress = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 Button(
+                    interactionSource = todayPress,
                     onClick = {
                         when {
                             today.isRoutine -> userRoutines.firstOrNull()?.let(onBeginRoutine) ?: onRoutines()
@@ -322,7 +339,7 @@ fun BreatheScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = KriyaColors.GoldEnd, contentColor = KriyaColors.OnGold
                     ),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).kriyaPressScale(todayPress),
                     shape = RoundedCornerShape(Tokens.RadiusPill)
                 ) {
                     Icon(KriyaIcons.Play, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -336,7 +353,7 @@ fun BreatheScreen(
 
         // ---- Today's Kriya Talk: a minute of darshan (v0.6.0) ----
         Card(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).clickable { onPlayKriyaTalk() },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).kriyaClickable { onPlayKriyaTalk() },
             colors = CardDefaults.cardColors(containerColor = DarkTemple.Bg),
             shape = RoundedCornerShape(Tokens.RadiusLarge)
         ) {
@@ -397,13 +414,13 @@ fun BreatheScreen(
             Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(sitNowPicks) { t ->
+            itemsIndexed(sitNowPicks) { pickIndex, t ->
                 val locked = PremiumGate.isLocked(t) && !(t.id == "sat_kriya" && !UiPrefs.satKriyaTasteUsed(context))
                 val (cardTitle, ratio) = splitTitleRatio(t.name)
                 Card(
                     // Fixed height (v0.6.1): shelf cards align — artwork,
                     // title, meta and badge rows line up across the row.
-                    modifier = Modifier.width(148.dp).height(212.dp).clickable { if (locked) onPaywall() else onTechnique(t) },
+                    modifier = Modifier.staggeredAppear(pickIndex).width(148.dp).height(212.dp).kriyaClickable { if (locked) onPaywall() else onTechnique(t) },
                     colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
                     shape = RoundedCornerShape(Tokens.RadiusCard)
                 ) {
@@ -465,7 +482,7 @@ fun BreatheScreen(
 
         // ---- Premium temple-door strip (v0.7.1: hidden with Premium) ----
         if (com.kriyabreathing.app.data.PremiumConfig.ENABLED) Card(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).clickable { onPaywall() },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).kriyaClickable { onPaywall() },
             colors = CardDefaults.cardColors(containerColor = KriyaColors.HeadingBrown),
             shape = RoundedCornerShape(Tokens.RadiusCard)
         ) {
@@ -525,7 +542,7 @@ private fun DeepenTile(
     Card(
         // Fixed height (v0.6.1): paired tiles stay level even when a
         // subtitle wraps at narrow widths or large font scales.
-        modifier = modifier.height(116.dp).clickable { onClick() },
+        modifier = modifier.height(116.dp).kriyaClickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
         shape = RoundedCornerShape(Tokens.RadiusCard)
     ) {
@@ -547,7 +564,7 @@ private fun TechniqueRow(t: Technique, onTechnique: (Technique) -> Unit, onPaywa
     val locked = PremiumGate.isLocked(t) && !(t.id == "sat_kriya" && !UiPrefs.satKriyaTasteUsed(context))
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
-            .clickable { if (locked) onPaywall() else onTechnique(t) },
+            .kriyaClickable { if (locked) onPaywall() else onTechnique(t) },
         colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
         shape = RoundedCornerShape(14.dp)
     ) {
@@ -577,7 +594,7 @@ private fun TechniqueRow(t: Technique, onTechnique: (Technique) -> Unit, onPaywa
 @Composable
 private fun InfoRow(e: InfoEntry, onInfo: (InfoEntry) -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { onInfo(e) },
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).kriyaClickable { onInfo(e) },
         colors = CardDefaults.cardColors(containerColor = KriyaColors.PaleCream),
         shape = RoundedCornerShape(14.dp)
     ) {
