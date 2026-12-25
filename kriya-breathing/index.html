@@ -40,7 +40,7 @@
         <p id="breathe-greeting" class="breathe-greeting hidden"></p>
         <p>Ancient breath, guided gently — <strong>Kriyaba</strong> breathes with you. You follow his breath.</p>
       </div>
-      <img id="hero-img" class="hero-backdrop bf-in" alt="" aria-hidden="true">
+      <img id="hero-img" class="hero-backdrop bf-in" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
       <img id="hero-img-exhale" class="hero-backdrop bf-out" alt="" aria-hidden="true">
     </header>
     <div id="today-sitting"></div>
@@ -49,7 +49,7 @@
     <div id="sunday-host"></div>
 
     <div id="moon-banner" class="moon-banner hidden">
-      <img id="moon-banner-img" alt="">
+      <img loading="lazy" decoding="async" id="moon-banner-img" alt="">
       <div class="moon-banner-text">
         <strong>Full Moon tonight</strong>
         <span>Antar Naad — the practice we never skip. <u>Begin →</u></span>
@@ -79,7 +79,7 @@
       <div class="topbar-title" id="detail-name">Technique</div>
       <div class="topbar-right"></div>
     </header>
-    <div class="detail-hero"><img id="detail-img" alt=""></div>
+    <div class="detail-hero"><img loading="lazy" decoding="async" id="detail-img" alt=""></div>
     <main class="detail-body">
       <div class="eyebrow" id="detail-eyebrow">KUNDALINI KRIYAS</div>
       <h2 class="detail-title" id="detail-title">Technique</h2>
@@ -204,7 +204,7 @@
     <main class="page-body">
       <div id="silence-setup">
         <div class="card">
-          <img id="silence-emblem" class="silence-emblem" alt="Kriyaba medallion">
+          <img loading="lazy" decoding="async" id="silence-emblem" class="silence-emblem" alt="Kriyaba medallion">
           <h2 class="card-title">Sit with Babaji</h2>
           <p>Sit tall, spine straight but not rigid. Let the breath flow naturally — do not control it. Rest your attention gently between the eyebrows, and simply be present. When thoughts wander, return kindly. Nothing to achieve.</p>
         </div>
@@ -221,7 +221,7 @@
       </div>
       <div id="silence-timer" class="hidden">
         <div class="silence-stage">
-          <img id="silence-stage-img" class="silence-stage-img" alt="Kriyaba medallion">
+          <img loading="lazy" decoding="async" id="silence-stage-img" class="silence-stage-img" alt="Kriyaba medallion">
           <div class="silence-clock" id="silence-clock">10:00</div>
           <p class="silence-cue" id="silence-cue">Attention gently between the eyebrows.</p>
           <p class="silence-theme-line hidden" id="silence-theme-line"></p>
@@ -252,7 +252,7 @@
       <div class="topbar-right"></div>
     </header>
     <main class="page-body">
-      <img id="diary-scene" class="scene-banner" alt="Babaji reflecting in quiet diary light">
+      <img loading="lazy" decoding="async" id="diary-scene" class="scene-banner" alt="Babaji reflecting in quiet diary light">
       <div id="diary-list"></div>
       <div class="card">
         <h2 class="card-title">Your diary stays yours</h2>
@@ -284,7 +284,7 @@
     </header>
     <main class="page-body">
       <p class="section-intro">A gentle path, lesson by lesson — read, listen, practise, reflect. Ask the Knowledge Base, follow the Sacred Calendar, and prepare your seat with posture cards.</p>
-      <img id="learn-scene" class="scene-banner" alt="Babaji teaching">
+      <img loading="lazy" decoding="async" id="learn-scene" class="scene-banner" alt="Babaji teaching">
       <div id="learn-hub"></div>
       <div id="learn-body"></div>
     </main>
@@ -353,14 +353,14 @@
     </header>
     <main class="page-body">
       <div class="card together-hero">
-        <img id="together-emblem" class="silence-emblem" alt="Kriyaba medallion">
+        <img loading="lazy" decoding="async" id="together-emblem" class="silence-emblem" alt="Kriyaba medallion">
         <h2 class="card-title">Sit Together</h2>
         <p class="together-line">We sit together — one silence, many hearts.</p>
         <p>Twice a week we sit in shared silence at the same hour — 30 minutes, opened and closed by a bell. Wherever you are, the silence is the same.</p>
       </div>
 
       <div id="together-gathering" class="card gathering-card hidden">
-        <img id="gathering-emblem" class="silence-emblem" alt="Kriyaba medallion">
+        <img loading="lazy" decoding="async" id="gathering-emblem" class="silence-emblem" alt="Kriyaba medallion">
         <h2 class="card-title">We are gathering</h2>
         <div class="gathering-count" id="gathering-count">5:00</div>
         <p class="together-line">We sit together — one silence, many hearts.</p>
@@ -511,14 +511,14 @@
   </div>
 
 </div>
-<script src="assets-data.js"></script>
-<script src="assets-data-2.js"></script>
-<script src="icons.js"></script>
-<script src="rig.js"></script>
-<script src="learn-data.js"></script>
-<script src="kb-data.js"></script>
-<script src="world-chanting.js"></script>
-<script src="app.js"></script>
+<script defer src="assets-data.js"></script>
+<script defer src="assets-data-2.js"></script>
+<script defer src="icons.js"></script>
+<script defer src="rig.js"></script>
+<script defer src="learn-data.js"></script>
+<script defer src="kb-data.js"></script>
+<script defer src="world-chanting.js"></script>
+<script defer src="app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));

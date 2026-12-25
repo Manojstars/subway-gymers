@@ -9,6 +9,10 @@
 const $ = s => document.querySelector(s);
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* Production-32: debounce helper for search inputs — filtering runs
+   once after typing pauses, not on every keystroke. */
+function kbDebounce(fn, ms){ let t = null; return function(...args){ clearTimeout(t); t = setTimeout(()=>fn.apply(this, args), ms); }; }
+function kbIdempotencyKey(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'web-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); }
 /* v0.9.1: live reduced-motion check — OS preference (tracked if it changes
    mid-session) or an in-app 'reduced-motion' setting if one is ever added
    (none exists today; checked so the gate is already honoured). */
@@ -2760,7 +2764,15 @@ function renderDiary(){
     c.innerHTML = `<p class="empty-note">Your diary is quiet for now.<br>After a sitting, a few honest words here become a gentle record of your path.</p>`;
     host.appendChild(c); return;
   }
-  for(const e of entries){
+  // Render cap: a years-long diary must not build thousands of DOM
+  // cards at once. Latest 100 shown; the full diary stays stored.
+  const visible = entries.slice(-100);
+  if(entries.length > visible.length){
+    const note = document.createElement('p'); note.className='empty-note';
+    note.textContent = 'Showing your latest ' + visible.length + ' of ' + entries.length + ' reflections.';
+    host.appendChild(note);
+  }
+  for(const e of visible){
     const d = new Date(e.at||Date.now());
     const when = d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) + ' · ' + d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
     const card = document.createElement('div'); card.className='diary-entry';
@@ -3232,7 +3244,7 @@ function renderLibrary(){
   }
   renderLibraryList();
 }
-$('#library-search').addEventListener('input', e=>{ libState.q = e.target.value; renderLibraryList(); });
+$('#library-search').addEventListener('input', kbDebounce(e=>{ libState.q = e.target.value; renderLibraryList(); }, 150));
 
 /* ---------- Posture cards (step by step, reusing the detail posture content) ---------- */
 function postureSteps(t){
@@ -4210,7 +4222,10 @@ const kriyabaState = {
   hindi: null, greeted: false, busy: false, library: false,
   abort: null, messages: [],
   sessionId: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'web-' + Array.from({length:4},()=>Math.random().toString(36).slice(2,10)).join('-'),
-  sessionToken: null
+  sessionToken: null,
+  // Production-32 client circuit breaker: 3 consecutive network
+  // failures -> 60 s of honest library answers, no fetch tax.
+  failures: 0, breakerUntil: 0
 };
 function kriyabaHindi(){ return kriyabaState.hindi === null ? getLang()==='hi' : kriyabaState.hindi; }
 function kriyabaGreeting(){
@@ -4391,7 +4406,9 @@ async function kriyabaReport(replyText){
   const st = $('#kb-status');
   try{
     const res = await fetch(KRIYABA_BASE + '/api/report', {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'Idempotency-Key': kbIdempotencyKey()},
+      signal: (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(10000) : undefined,
       body: JSON.stringify({ reply_text: String(replyText).slice(0,4000), reason:'Other', note:'', session_id: kriyabaState.sessionId, ...(kriyabaState.sessionToken ? {session_token: kriyabaState.sessionToken} : {}) })
     });
     if(!res.ok) throw new Error('report ' + res.status);
@@ -4411,7 +4428,7 @@ async function kriyabaAsk(raw){
   const profile = getProfile();
   const under18 = !!(profile && profile.ageBand==='under18');
   const consent = !!store.get('kriyaba-consent', false);
-  if(kriyabaState.library || !consent || under18){
+  if(kriyabaState.library || !consent || under18 || Date.now() < kriyabaState.breakerUntil){
     kriyabaState.messages.push({ role:'offline', excerpts: kriyabaOfflineExcerpts(q) });
     renderKriyaba();
     return;
@@ -4427,8 +4444,14 @@ async function kriyabaAsk(raw){
   try{
     const ctrl = new AbortController();
     kriyabaState.abort = ctrl;
+    // Stall guard: abort if no chunk arrives for 45 s (server
+    // deadline is 45 s); reset on every chunk below. A user stop
+    // also aborts via kriyabaStop — same honest partial handling.
+    let stallTimer = setTimeout(()=>{ try{ ctrl.abort(); }catch(e){} }, 45000);
+    kriyabaState.stallTimer = stallTimer;
     const res = await fetch(KRIYABA_BASE + '/api/chat/stream', {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'Idempotency-Key': kbIdempotencyKey()},
       body: JSON.stringify({ session_id: kriyabaState.sessionId, message: q, ...(kriyabaState.sessionToken ? {session_token: kriyabaState.sessionToken} : {}) }),
       signal: ctrl.signal
     });
@@ -4438,6 +4461,8 @@ async function kriyabaAsk(raw){
     let buf = '', event = 'message';
     for(;;){
       const { value, done: streamDone } = await reader.read();
+      clearTimeout(kriyabaState.stallTimer);
+      kriyabaState.stallTimer = setTimeout(()=>{ try{ ctrl.abort(); }catch(e){} }, 45000);
       if(streamDone) break;
       buf += decoder.decode(value, { stream:true });
       let idx;
@@ -4462,16 +4487,21 @@ async function kriyabaAsk(raw){
       }
     }
     if(!sentences) throw new Error('empty stream');
+    kriyabaState.failures = 0;
     reply.partial = !done;
   }catch(e){
-    if(e && e.name==='AbortError'){ /* user stopped */ }
+    clearTimeout(kriyabaState.stallTimer);
+    if(e && e.name==='AbortError' && sentences>0){ reply.partial = true; }
+    else if(e && e.name==='AbortError' && !kriyabaState.busy){ /* user stopped */ }
     else if(sentences>0){ reply.partial = true; }
     else {
       // Offline / CORS-blocked / server resting: honest excerpt.
+      if(++kriyabaState.failures >= 3){ kriyabaState.breakerUntil = Date.now() + 60000; kriyabaState.failures = 0; }
       kriyabaState.messages.push({ role:'offline', excerpts: kriyabaOfflineExcerpts(q) });
     }
   }finally{
     clearTimeout(slowTimer);
+    clearTimeout(kriyabaState.stallTimer);
     kriyabaState.busy = false;
     kriyabaState.abort = null;
     renderKriyaba();
@@ -4487,7 +4517,7 @@ function renderAsk(){
       b.addEventListener('click',()=>{ $('#ask-input').value=q; runAsk(q); });
       chips.appendChild(b);
     }
-    $('#ask-input').addEventListener('input', e=>runAsk(e.target.value));
+    $('#ask-input').addEventListener('input', kbDebounce(e=>runAsk(e.target.value), 200));
     runAsk('');
   }
 }
@@ -4517,7 +4547,9 @@ function runAsk(q){
   const words = query.replace(/[^a-z0-9\s-]/g,'').split(/\s+/).filter(w=>w.length>2);
   const scored = data.map(e=>{
     let score=0;
-    const hay = (e.title+' '+e.keywords.join(' ')+' '+e.excerpt).toLowerCase();
+    // Haystack cached on the excerpt object: was rebuilt (lowercase
+    // of full text) for every excerpt on every keystroke.
+    const hay = e._hay || (e._hay = (e.title+' '+e.keywords.join(' ')+' '+e.excerpt).toLowerCase());
     for(const w of words){ if(e.title.toLowerCase().includes(w)) score+=3; if(e.keywords.some(k=>k.includes(w))) score+=2; if(hay.includes(w)) score+=1; }
     if(hay.includes(query)) score+=4;
     return {e, score};
