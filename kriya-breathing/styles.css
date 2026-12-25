@@ -18,7 +18,14 @@
   --shadow:0 10px 30px oklch(52% .09 74 / .18);
   --font-display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
   --font-text:'Poppins',system-ui,-apple-system,"Segoe UI",sans-serif;
-  --ease:cubic-bezier(.22,.61,.36,1); --dur:220ms;
+  /* v0.9.1 motion tokens (Master Prompt §4: 150-300ms, tokenised easing;
+     values mirror the Android sibling's intent). Breathing/world-chanting
+     timings are NOT UI motion and never use these tokens. */
+  --dur-micro:150ms; --dur-standard:220ms; --dur-ceremony:300ms;
+  --ease-standard:cubic-bezier(.22,.61,.36,1);
+  --ease-emphasized:cubic-bezier(.16,1,.3,1);
+  --ease-decelerate:cubic-bezier(0,0,.2,1);
+  --ease:var(--ease-standard); --dur:var(--dur-standard);
   --nav-h:64px;
 }
 @media (prefers-color-scheme: dark){
@@ -132,17 +139,17 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 #view-session .phase-pill{background:oklch(30% .04 75);color:oklch(92% .04 85)}
 #view-session .phase-pill.gold{background:var(--gold-tint);color:var(--temple)}
 #view-session .sc-tracks{background:oklch(22% .025 65 / .8);border-color:oklch(38% .03 70)}
-#view-session.chrome-hidden .cue-zone{opacity:.25;transition:opacity .55s ease}
-.cue-zone{transition:opacity .55s ease}
+#view-session.chrome-hidden .cue-zone{opacity:.25;transition:opacity var(--dur-ceremony) var(--ease-decelerate)}
+.cue-zone{transition:opacity var(--dur-ceremony) var(--ease-decelerate)}
 .warmth{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:0;
   background:radial-gradient(115% 90% at 50% 34%,rgba(255,176,46,.5) 0%,rgba(232,135,18,.34) 52%,rgba(176,84,4,.22) 100%)}
 #view-session>*{position:relative;z-index:1}
 #view-session>.warmth{position:fixed;z-index:0}
 .hairline{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(216,203,187,.5);z-index:5}
 .hairline-fill{height:100%;width:0%;background:var(--gold-grad)}
-.chrome{transition:opacity .55s ease}
+.chrome{transition:opacity var(--dur-ceremony) var(--ease-decelerate)}
 #view-session.chrome-hidden .chrome{opacity:0;pointer-events:none}
-.phase-pill{align-self:center;margin-top:2px;padding:6px 18px;border-radius:999px;background:rgba(216,203,187,.6);font-size:12.5px;font-weight:600;color:var(--brown);letter-spacing:.04em;transition:background .4s,opacity .55s ease}
+.phase-pill{align-self:center;margin-top:2px;padding:6px 18px;border-radius:999px;background:rgba(216,203,187,.6);font-size:12.5px;font-weight:600;color:var(--brown);letter-spacing:.04em;transition:background var(--dur-standard) var(--ease-standard),opacity var(--dur-ceremony) var(--ease-decelerate)}
 .phase-pill.gold{background:var(--gold-tint);color:var(--ochre)}
 
 .scene{position:relative;width:min(93vw,404px);margin:0 auto;aspect-ratio:400/440;flex:none}
@@ -160,7 +167,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .track-row{display:flex;align-items:center;gap:10px}
 .track-lab{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--ochre);width:30px}
 .segs{display:flex;gap:6px;flex:1}
-.seg{height:19px;flex:1;border-radius:9px;background:var(--taupe);transition:background .25s}
+.seg{height:19px;flex:1;border-radius:9px;background:var(--taupe);transition:background var(--dur-micro) var(--ease-standard)}
 .seg.on{background:var(--gold-grad)}
 .seg.done{background:var(--gold-tint)}
 .sc-ringback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
@@ -175,11 +182,11 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .pace-dots .on i{background:var(--gold-2)}
 .sc-chips{position:absolute;top:2%;left:0;right:0;display:flex;justify-content:center}
 .chips-words{display:flex;gap:14px}
-.word-chip{width:92px;height:44px;border-radius:22px;background:rgba(216,203,187,.85);color:var(--brown);display:flex;align-items:center;justify-content:center;font-size:16.5px;font-weight:700;letter-spacing:.1em;transition:all .22s}
+.word-chip{width:92px;height:44px;border-radius:22px;background:rgba(216,203,187,.85);color:var(--brown);display:flex;align-items:center;justify-content:center;font-size:16.5px;font-weight:700;letter-spacing:.1em;transition:background var(--dur-standard) var(--ease-standard),color var(--dur-standard) var(--ease-standard),box-shadow var(--dur-standard) var(--ease-standard),transform var(--dur-micro) var(--ease-standard)}
 .word-chip.on{background:var(--gold-grad);color:#fff;box-shadow:0 6px 16px rgba(222,173,45,.45)}
 .sc-mantra{position:absolute;bottom:1%;left:0;right:0;text-align:center}
 .mantra-line{font-size:21px;font-weight:600;color:var(--brown);letter-spacing:.06em;line-height:1.45;padding:0 8px;text-shadow:0 1px 10px rgba(253,251,246,.95)}
-.mantra-line .syl{transition:color .25s}
+.mantra-line .syl{transition:color var(--dur-micro) var(--ease-standard)}
 .mantra-line .syl.on{color:var(--gold-deep)}
 .mantra-dots{display:flex;gap:7px;justify-content:center;margin-top:7px}
 .mantra-dots i{width:8px;height:8px;border-radius:50%;background:var(--taupe)}
@@ -420,7 +427,7 @@ body.in-session #bottom-nav{display:none}
 .plan-day.done{opacity:.75}
 .plan-day b{display:block;font-size:12px;color:var(--brown)}
 .sankalpa-bar{height:12px;border-radius:999px;background:var(--taupe);overflow:hidden;margin:10px 0}
-.sankalpa-fill{height:100%;background:var(--gold-grad);transition:width var(--dur) var(--ease)}
+.sankalpa-fill{height:100%;background:var(--gold-grad);transform-origin:left center;transition:width var(--dur-ceremony) var(--ease-emphasized)}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .stat-box{background:var(--cream-pale);border:1px solid var(--gold-tint);border-radius:14px;padding:12px;text-align:center}
 .stat-box b{display:block;font-size:22px;font-family:var(--font-display);color:var(--brown)}
@@ -580,3 +587,148 @@ img{max-width:100%}
   .controls{padding-left:16px;padding-right:16px}
   .world-btn{padding:10px;font-size:12.5px}
 }
+
+/* ================= v0.9.1: smooth transitions + temple eye candy =================
+   Transform/opacity only. Breathing tempos (12s babaji/bf-home, 6s bloom)
+   and world-chanting are untouched. Initiation-only info view: no motion. */
+:root{--mesh-gold:oklch(84% .13 86 / .20);--mesh-aqua:oklch(78% .08 175 / .12);--mesh-ochre:oklch(72% .12 70 / .14);--glass:color-mix(in oklch,var(--paper) 84%,transparent);--glass-nav:color-mix(in oklch,var(--paper) 88%,transparent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--mesh-gold:oklch(74% .13 82 / .16);--mesh-aqua:oklch(62% .08 175 / .10);--mesh-ochre:oklch(58% .11 70 / .12)}}
+:root[data-theme="dark"]{--mesh-gold:oklch(74% .13 82 / .16);--mesh-aqua:oklch(62% .08 175 / .10);--mesh-ochre:oklch(58% .11 70 / .12)}
+
+/* --- eye candy: gradient-mesh hero + glow depth (contrast preserved:
+   low-alpha tints behind existing text-shadowed hero copy) --- */
+.home-hero{background:
+  radial-gradient(70% 52% at 18% 8%,var(--mesh-aqua),transparent 70%),
+  radial-gradient(80% 60% at 85% 12%,var(--mesh-ochre),transparent 72%),
+  radial-gradient(90% 70% at 50% 30%,var(--gold-tint),var(--cream) 78%)}
+.home-hero::after{content:"";position:absolute;left:50%;top:16%;width:280px;height:280px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(circle,var(--mesh-gold),transparent 68%)}
+.medallion-wrap{will-change:transform}
+
+/* --- glass panels (solid fallback first, contrast: paper-toned glass
+   over cream/temple keeps existing text colours >=4.5:1) --- */
+.card,.lib-card,.diary-entry,.overlay-card,.profile-chip,.pill-toggle{background:var(--paper)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .card,.lib-card,.diary-entry,.overlay-card,.profile-chip,.pill-toggle{
+    background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.15);backdrop-filter:blur(10px) saturate(1.15)}
+  #bottom-nav{background:var(--glass-nav);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+  .quote-card,.theme-box{background:linear-gradient(160deg,var(--glass),var(--gold-tint))}
+}
+
+/* --- view transitions: class fallback (fade-through + rise/slide) --- */
+@keyframes kb-view-in{from{opacity:0;transform:translate3d(var(--kb-dx,0px),8px,0) scale(.99)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes kb-view-fade{from{opacity:0}to{opacity:1}}
+@keyframes kb-view-ceremony{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+.view.kb-enter{animation:kb-view-in var(--dur-standard) var(--ease-emphasized) backwards;will-change:transform,opacity}
+.view.kb-enter-fade{animation:kb-view-fade var(--dur-ceremony) var(--ease-decelerate) both}
+.view.kb-enter-ceremony{animation:kb-view-ceremony var(--dur-ceremony) var(--ease-emphasized) backwards;will-change:transform,opacity}
+/* View Transitions API (direction via --kb-vt-dx set in JS) */
+::view-transition-old(root){animation:kb-vt-out var(--dur-standard) var(--ease-standard) both}
+::view-transition-new(root){animation:kb-vt-in var(--dur-standard) var(--ease-emphasized) both}
+@keyframes kb-vt-out{to{opacity:0;transform:translate3d(calc(var(--kb-vt-dx,0px) * -0.5),4px,0) scale(.995)}}
+@keyframes kb-vt-in{from{opacity:0;transform:translate3d(var(--kb-vt-dx,0px),8px,0) scale(.99)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+
+/* --- bottom nav sliding indicator pill --- */
+#bottom-nav .nav-pill{position:absolute;top:8px;left:12px;width:calc(33.333% - 24px);height:48px;border-radius:999px;
+  background:var(--gold-tint);border:1px solid var(--gold-2);pointer-events:none;z-index:0;
+  transform:translate3d(calc(var(--nav-i,0) * (100% + 24px)),0,0)}
+#bottom-nav.kb-nav-ready .nav-pill{transition:transform var(--dur-standard) var(--ease-emphasized)}
+#bottom-nav button{position:relative;z-index:1;transition:color var(--dur-micro) var(--ease-standard),transform var(--dur-micro) var(--ease-standard)}
+
+/* --- micro-interactions: press, ripple, chip pop --- */
+.btn-gold,.btn-ghost,.opt-btn,.onboard-opt,.pill-toggle,.profile-chip,.icon-btn,.pause-btn,.end-btn,.world-btn,.world-switch,.today-alt button,.sacred-strip,.home-card-row,.tech-row,.moon-banner,.mini-btn{
+  transition:transform var(--dur-micro) var(--ease-standard),background-color var(--dur-standard) var(--ease-standard),color var(--dur-standard) var(--ease-standard),border-color var(--dur-standard) var(--ease-standard),box-shadow var(--dur-standard) var(--ease-standard)}
+.btn-gold:active,.btn-ghost:active,.opt-btn:active,.onboard-opt:active,.pill-toggle:active,.profile-chip:active,.pause-btn:active,.world-btn:active,.world-switch:active,.today-alt button:active{transform:scale(.97)}
+.icon-btn:active{transform:scale(.94)}
+.tech-row:active,.home-card-row:active,.sacred-strip:active,.moon-banner:active{transform:scale(.985)}
+#view-info button:active{transform:none}
+.kb-ripple-host{position:relative;overflow:hidden}
+.kb-ripple{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,oklch(84% .13 86 / .45),transparent 70%);
+  transform:translate(-50%,-50%) scale(0);animation:kb-ripple var(--dur-ceremony) var(--ease-emphasized) forwards}
+@keyframes kb-ripple{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@keyframes kb-chip-pop{0%{transform:scale(.97)}55%{transform:scale(1.045)}100%{transform:scale(1)}}
+.opt-btn.kb-pop,.onboard-opt.kb-pop{animation:kb-chip-pop var(--dur-standard) var(--ease-emphasized)}
+.opt-btn.sel{transition:transform var(--dur-micro) var(--ease-standard),box-shadow var(--dur-standard) var(--ease-standard)}
+
+/* --- list stagger (first 8, 24ms step, --i set in JS) --- */
+@keyframes kb-rise{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.kb-stagger>*{animation:kb-rise var(--dur-standard) var(--ease-emphasized) backwards;animation-delay:calc(min(var(--i,0),7) * 24ms)}
+.learn-stage .tech-row{animation:kb-rise var(--dur-standard) var(--ease-emphasized) backwards}
+.learn-stage .tech-row:nth-child(2){animation-delay:24ms}.learn-stage .tech-row:nth-child(3){animation-delay:48ms}
+.learn-stage .tech-row:nth-child(4){animation-delay:72ms}.learn-stage .tech-row:nth-child(5){animation-delay:96ms}
+.learn-stage .tech-row:nth-child(6){animation-delay:120ms}.learn-stage .tech-row:nth-child(n+7){animation-delay:144ms}
+
+/* --- Learn roadmap: node + progress-rail draw --- */
+.learn-stage{position:relative;padding-left:22px}
+.learn-stage::before{content:"";position:absolute;left:7px;top:30px;bottom:6px;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,var(--gold-2),var(--gold-tint));transform-origin:top;
+  animation:kb-rail-draw var(--dur-ceremony) var(--ease-emphasized) backwards;animation-delay:calc(min(var(--i,0),7) * 24ms)}
+.learn-stage::after{content:"";position:absolute;left:1px;top:10px;width:14px;height:14px;border-radius:50%;
+  background:var(--gold-grad);border:2px solid var(--paper);box-shadow:0 2px 8px oklch(62% .13 78 / .45)}
+.learn-stage:first-child::after{animation:kb-node-pulse 2.4s var(--ease-standard) infinite}
+@keyframes kb-rail-draw{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+@keyframes kb-node-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.28);opacity:.82}}
+
+/* --- overlays, toast, world panel, welcome steps --- */
+.overlay:not(.hidden){animation:kb-view-fade var(--dur-standard) var(--ease-decelerate) both}
+.overlay-card{animation:kb-rise var(--dur-ceremony) var(--ease-emphasized) backwards}
+.presence-toast:not(.hidden){animation:kb-toast-in var(--dur-standard) var(--ease-emphasized) backwards}
+@keyframes kb-toast-in{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.world-panel:not(.hidden){animation:kb-rise var(--dur-micro) var(--ease-emphasized) backwards}
+#onboard-body.kb-step-in{animation:kb-rise var(--dur-standard) var(--ease-emphasized) backwards}
+.onboard-dots i{transition:background-color var(--dur-standard) var(--ease-standard),transform var(--dur-standard) var(--ease-emphasized)}
+.onboard-dots i.on{transform:scale(1.35)}
+
+/* --- Talk: sentence reveal + thinking shimmer (loading state only) --- */
+.kb-sentence-in{animation:kb-rise var(--dur-standard) var(--ease-emphasized) backwards}
+#kb-status.kb-thinking{position:relative;padding-bottom:10px}
+#kb-status.kb-thinking::after{content:"";position:absolute;left:50%;bottom:0;width:120px;height:4px;border-radius:999px;transform:translateX(-50%);
+  background:linear-gradient(90deg,var(--gold-tint),var(--gold-1),var(--gold-tint));background-size:200% 100%;
+  animation:kb-shimmer 1.4s linear infinite}
+.kb-skeleton{border-radius:14px;background:linear-gradient(90deg,var(--gold-tint),var(--cream-pale),var(--gold-tint));background-size:200% 100%;animation:kb-shimmer 1.4s linear infinite}
+@keyframes kb-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* --- theme crossfade (class added only during toggle) --- */
+html.theme-anim body,html.theme-anim #app,html.theme-anim .card,html.theme-anim .lib-card,html.theme-anim .diary-entry,
+html.theme-anim .overlay-card,html.theme-anim #bottom-nav,html.theme-anim .home-hero,html.theme-anim .opt-btn,
+html.theme-anim .btn-ghost,html.theme-anim .pill-toggle,html.theme-anim .profile-chip,html.theme-anim .topbar-title,
+html.theme-anim .tech-name,html.theme-anim .card-title,html.theme-anim .section-intro{
+  transition:background-color var(--dur-ceremony) var(--ease-standard),color var(--dur-ceremony) var(--ease-standard),border-color var(--dur-ceremony) var(--ease-standard)}
+
+/* --- battery: pause infinite animations while tab hidden --- */
+html.kb-hidden .medallion-bloom,html.kb-hidden .hero-emblem,html.kb-hidden .silence-emblem,html.kb-hidden .wf-emblem,
+html.kb-hidden .hero-backdrop,html.kb-hidden .silence-stage-img.breathing,html.kb-hidden .learn-stage:first-child::after,
+html.kb-hidden #kb-status.kb-thinking::after,html.kb-hidden .kb-skeleton{animation-play-state:paused!important}
+
+/* --- reduced motion: one comprehensive gate (existing breathing/world
+   rules above remain; this covers every v0.9.1 addition + UI tokens).
+   html.kb-reduced mirrors it for an in-app setting / live media change. --- */
+@media (prefers-reduced-motion: reduce){
+  .view.kb-enter,.view.kb-enter-ceremony,.kb-stagger>*,.learn-stage .tech-row,.overlay-card,.presence-toast:not(.hidden),
+  .world-panel:not(.hidden),#onboard-body.kb-step-in,.kb-sentence-in,.learn-stage::before{animation:none}
+  .view.kb-enter-fade,.overlay:not(.hidden){animation:kb-view-fade 1ms linear both}
+  .learn-stage:first-child::after,#kb-status.kb-thinking::after,.kb-skeleton{animation:none}
+  .kb-ripple{display:none}
+  .opt-btn.kb-pop,.onboard-opt.kb-pop{animation:none}
+  #bottom-nav.kb-nav-ready .nav-pill,#bottom-nav button,.onboard-dots i{transition:none}
+  .btn-gold:active,.btn-ghost:active,.opt-btn:active,.onboard-opt:active,.pill-toggle:active,.profile-chip:active,
+  .pause-btn:active,.world-btn:active,.world-switch:active,.today-alt button:active,.icon-btn:active,
+  .tech-row:active,.home-card-row:active,.sacred-strip:active,.moon-banner:active{transform:none}
+  html.theme-anim body,html.theme-anim #app,html.theme-anim .card,html.theme-anim .lib-card,html.theme-anim .diary-entry,
+  html.theme-anim .overlay-card,html.theme-anim #bottom-nav,html.theme-anim .home-hero,html.theme-anim .opt-btn,
+  html.theme-anim .btn-ghost,html.theme-anim .pill-toggle,html.theme-anim .profile-chip{transition:none}
+  .chrome,.cue-zone,.phase-pill,.seg,.word-chip,.mantra-line .syl,.sankalpa-fill{transition:none}
+}
+html.kb-reduced .view.kb-enter,html.kb-reduced .view.kb-enter-ceremony,html.kb-reduced .kb-stagger>*,
+html.kb-reduced .learn-stage .tech-row,html.kb-reduced .overlay-card,html.kb-reduced .presence-toast:not(.hidden),
+html.kb-reduced .world-panel:not(.hidden),html.kb-reduced #onboard-body.kb-step-in,html.kb-reduced .kb-sentence-in,
+html.kb-reduced .learn-stage::before,html.kb-reduced .learn-stage:first-child::after,
+html.kb-reduced #kb-status.kb-thinking::after,html.kb-reduced .kb-skeleton,
+html.kb-reduced .opt-btn.kb-pop,html.kb-reduced .onboard-opt.kb-pop,
+html.kb-reduced .medallion-bloom,html.kb-reduced .hero-emblem,html.kb-reduced .silence-emblem,html.kb-reduced .wf-emblem,
+html.kb-reduced .silence-stage-img.breathing{animation:none}
+html.kb-reduced .hero-backdrop.bf-in{animation:none;opacity:.42}
+html.kb-reduced .hero-backdrop.bf-out{animation:none;opacity:0}
+html.kb-reduced .kb-ripple{display:none}
+html.kb-reduced #bottom-nav.kb-nav-ready .nav-pill,html.kb-reduced #bottom-nav button{transition:none}
+html.kb-reduced button:active,html.kb-reduced .tech-row:active,html.kb-reduced .moon-banner:active{transform:none}

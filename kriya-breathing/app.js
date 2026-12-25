@@ -9,6 +9,15 @@
 const $ = s => document.querySelector(s);
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* v0.9.1: live reduced-motion check — OS preference (tracked if it changes
+   mid-session) or an in-app 'reduced-motion' setting if one is ever added
+   (none exists today; checked so the gate is already honoured). */
+let kbReducedMedia = REDUCED;
+function kbReduced(){
+  if(kbReducedMedia) return true;
+  try{ return store.get('reduced-motion', false) === true; }catch(e){ return false; }
+}
+function kbPaintReduced(){ document.documentElement.classList.toggle('kb-reduced', kbReduced()); }
 
 /* ---------------- Durable state: localStorage mirror + IndexedDB (U7) ----------------
    localStorage stays the synchronous read path (deep links, caution gates);
@@ -618,10 +627,66 @@ const VIEW_HASH = {
   connect:'#/connect', together:'#/connect/together', library:'#/connect/library', diary:'#/connect/diary', journey:'#/connect/journey', paywall:'#/premium'
 };
 let currentView = 'home';
-function show(view){
+/* v0.9.1 motion layer: direction-aware view transitions (View Transitions
+   API when available, class fallback otherwise), interruptible on rapid
+   nav. Initiation-only info view never animates, in or out (no VT snapshot
+   of it either). Session gets a ceremony fade, never a slide/VT snapshot
+   of its live canvas. Transform/opacity only. */
+const KB_TAB_ORDER = { breathe:0, learn:1, connect:2 };
+const kbNavStack = ['home'];
+let kbEnterTimer = 0;
+let kbBooted = false; // no enter animation for the initial deep-link route
+function kbStaggerIn(view){
+  if(kbReduced() || view==='info' || view==='session') return;
+  const root = $('#view-'+view); if(!root) return;
+  root.querySelectorAll('#home-lists,#learn-body,#library-list,#connect-body,#diary-list,#routines-body,#calendar-body,#journey-body,#ask-results').forEach(host=>{
+    [...host.children].slice(0,8).forEach((c,i)=>c.style.setProperty('--i', i));
+    host.classList.remove('kb-stagger'); void host.offsetWidth; host.classList.add('kb-stagger');
+  });
+}
+function kbEnterAnim(view, dir, opts){
+  const el = $('#view-'+view); if(!el) return;
+  clearTimeout(kbEnterTimer);
+  document.querySelectorAll('.view.kb-enter,.view.kb-enter-fade,.view.kb-enter-ceremony')
+    .forEach(v=>v.classList.remove('kb-enter','kb-enter-fade','kb-enter-ceremony'));
+  el.style.setProperty('--kb-dx', (dir*24)+'px');
+  void el.offsetWidth; // restart cleanly if nav interrupts a running enter
+  el.classList.add(opts.enter==='fade' ? 'kb-enter-fade' : view==='session' ? 'kb-enter-ceremony' : 'kb-enter');
+  kbEnterTimer = setTimeout(()=>el.classList.remove('kb-enter','kb-enter-fade','kb-enter-ceremony'), 420);
+}
+function show(view, opts){
+  opts = opts || {};
   if(view==='breathe') view = 'home';
   const el = $('#view-'+view);
   if(!el) view = 'home';
+  const prev = currentView;
+  const doShow = () => { showNow(view); kbAfterShow(view); };
+  const animate = kbBooted && !kbReduced() && opts.enter!=='none' && view!=='info' &&
+    (prev!==view || opts.enter==='fade') && document.visibilityState!=='hidden';
+  if(!animate){ doShow(); return; }
+  let dir = 0;
+  const ps = SECTION_OF[prev], ns = SECTION_OF[view];
+  if(ps && ns && ps!==ns) dir = KB_TAB_ORDER[ns] > KB_TAB_ORDER[ps] ? 1 : -1;      // tab slide
+  else if(kbNavStack.length>1 && kbNavStack[kbNavStack.length-2]===view) dir = -1; // back
+  else if(prev!==view) dir = 1;                                                    // push
+  if(document.startViewTransition && view!=='session' && prev!=='session' && prev!=='info' && opts.enter!=='fade'){
+    document.documentElement.style.setProperty('--kb-vt-dx', (dir*24)+'px');
+    try{
+      const vt = document.startViewTransition(doShow);
+      if(vt && vt.finished) vt.finished.catch(()=>{}); // rapid nav skips cleanly
+      return;
+    }catch(e){ /* fall through to class animation */ }
+  }
+  doShow();
+  kbEnterAnim(view, dir, opts);
+}
+function kbAfterShow(view){
+  if(kbNavStack[kbNavStack.length-1]!==view){ kbNavStack.push(view); if(kbNavStack.length>24) kbNavStack.shift(); }
+  const nav = $('#bottom-nav');
+  if(nav) nav.style.setProperty('--nav-i', KB_TAB_ORDER[SECTION_OF[view] || 'breathe']);
+  kbStaggerIn(view);
+}
+function showNow(view){
   currentView = view;
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   $('#view-'+view).classList.add('active');
@@ -2785,7 +2850,7 @@ function renderLearn(){
     return;
   }
   kb.stages.forEach((stage, si)=>{
-    const wrap = document.createElement('div'); wrap.className='learn-stage';
+    const wrap = document.createElement('div'); wrap.className='learn-stage'; wrap.style.setProperty('--i', si);
     const stagePremium = stageIsPremium(stage, si);
     const premium = stagePremium && !isUnder18(); // under-18: no Premium upsell; free practice unaffected
     wrap.innerHTML = `<div class="learn-stage-head"><h2>${esc(stage.title||('Stage '+(si+1)))}</h2></div>${stage.subtitle? `<p style="font-size:13px;line-height:1.6;color:var(--brown-soft);margin-bottom:6px">${esc(stage.subtitle)}</p>`:''}`;
@@ -3825,6 +3890,7 @@ function wfDots(){
 }
 function renderWelcome(){
   const host = $('#onboard-body'); if(!host) return;
+  host.classList.remove('kb-step-in'); void host.offsetWidth; if(!kbReduced()) host.classList.add('kb-step-in');
   const acct = accountProfile();
   if(WF.step===0){
     const signedIn = !!acct;
@@ -3957,7 +4023,7 @@ function finishWelcome(){
       return;
     }
   }
-  if(currentView==='home' || !currentView) show('home'); // lands in Breathe; a deep-linked view underneath is kept
+  if(currentView==='home' || !currentView) show('home', {enter:'fade'}); // welcome -> home ceremony fade; a deep-linked view underneath is kept
 }
 
 /* ---------- Paywall (annual-first, honest pre-launch) ---------- */
@@ -4252,7 +4318,8 @@ function renderKriyaba(){
     html += `<div id="kb-transcript">${kriyabaState.messages.map((m,i)=>{
       if(m.role==='user') return `<div class="card" style="margin-left:12%"><p>${esc(m.text)}</p></div>`;
       if(m.role==='offline') return `<div class="ask-result"><span class="lock-badge">${hindi?'ऑफ़लाइन अंश — लाइव क्रियाबा नहीं':'Offline excerpt — not live Kriyaba'}</span>${m.excerpts.map(e=>`<h3>${esc(e.title)}</h3><p style="font-size:14px;line-height:1.7">${esc(e.excerpt)}</p>${e.cite?`<p class="cite">Source: ${esc(e.cite)}</p>`:''}`).join('')}</div>`;
-      return `<div class="card" style="margin-right:8%"><p>${esc(m.text)}</p>
+      const fresh = m._fresh; m._fresh = false;
+      return `<div class="card${fresh?' kb-sentence-in':''}" style="margin-right:8%"><p>${esc(m.text)}</p>
         ${m.partial?`<p style="font-size:13px;opacity:.8">${hindi?'उत्तर बीच में रुक गया।':'The reply stopped partway.'} <button class="btn-ghost small" data-kb-continue="1">${hindi?'आगे बढ़िए':'Continue'}</button></p>`:''}
         <div class="chain-row"><button class="btn-ghost small" data-kb-listen="${i}">${hindi?'सुनें':'Listen'}</button>
         <button class="btn-ghost small" data-kb-report="${i}">${hindi?'रिपोर्ट करें':'Report'}</button></div></div>`;
@@ -4334,6 +4401,7 @@ async function kriyabaReport(replyText){
       '<a href="mailto:krishnaformanu@gmail.com?subject=' + encodeURIComponent('Kriyaba reply report') + '">' + (kriyabaHindi()?'ईमेल करें':'Email instead') + '</a>';
   }
 }
+function kbTalkThinking(){ const el = $('#kb-status'); if(el && kriyabaState.busy) el.classList.add('kb-thinking'); }
 async function kriyabaAsk(raw){
   const q = String(raw||'').trim();
   if(!q) return;
@@ -4352,6 +4420,7 @@ async function kriyabaAsk(raw){
   renderKriyaba();
   const st = () => $('#kb-status');
   if(st()) st().textContent = kriyabaHindi() ? 'क्रियाबा सुन रहे हैं…' : 'Kriyaba is listening…';
+  kbTalkThinking();
   const slowTimer = setTimeout(()=>{ if(kriyabaState.busy && st()) st().textContent = kriyabaHindi() ? 'क्रियाबा थोड़ा समय ले रहे हैं… आप रोक सकते हैं।' : 'Kriyaba is taking a little longer… you can stop, or interrupt.'; }, 12000);
   const reply = { role:'ai', text:'', partial:false };
   let sentences = 0, done = false;
@@ -4382,8 +4451,10 @@ async function kriyabaAsk(raw){
             if(event==='sentence' && data.text){
               sentences++;
               reply.text = reply.text ? reply.text + ' ' + data.text : data.text;
+              reply._fresh = true; // v0.9.1: sentence reveal on this card only
               if(sentences===1) kriyabaState.messages.push(reply);
               renderKriyaba();
+              kbTalkThinking();
               kriyabaSpeakSentence(data.text);
             } else if(event==='done'){ done = true; if(data.session_token) kriyabaState.sessionToken = data.session_token; }
           }catch(e){}
@@ -4524,7 +4595,11 @@ document.querySelectorAll('#bottom-nav button').forEach(b=>b.addEventListener('c
   show(b.dataset.bnav);
 }));
 document.querySelectorAll('[data-profile-chip]').forEach(chip=>chip.addEventListener('click', openProfileSettings));
-$('#theme-toggle').addEventListener('click',()=>{ store.set('theme', isDarkNow()?'light':'dark'); applyTheme(); });
+$('#theme-toggle').addEventListener('click',()=>{
+  if(!kbReduced()){ document.documentElement.classList.add('theme-anim');
+    setTimeout(()=>document.documentElement.classList.remove('theme-anim'), 360); }
+  store.set('theme', isDarkNow()?'light':'dark'); applyTheme();
+});
 $('#lang-toggle').addEventListener('click',()=>setLang(getLang()==='hi'?'en':'hi'));
 $('#foot-journey').addEventListener('click',()=>show('journey'));
 $('#foot-premium').addEventListener('click',()=>openPaywall('footer', null));
@@ -4566,6 +4641,54 @@ function handleShortcut(){
   }catch(e){}
 }
 
+
+/* ---------------- v0.9.1 motion init ----------------
+   Ripple + chip pop are delegated and cheap (one span, removed on
+   animationend); skipped under reduced motion, in session (calm) and on
+   the initiation-only info view. Parallax is rAF-throttled, passive,
+   home-only. Infinite animations pause while the tab is hidden. */
+document.addEventListener('pointerdown', e=>{
+  if(kbReduced()) return;
+  const host = e.target.closest && e.target.closest('.btn-gold,.btn-ghost,.opt-btn,.onboard-opt,.home-card-row,.tech-row,.sacred-strip,.pill-toggle,.profile-chip');
+  if(!host || host.disabled || host.closest('#view-session,#view-info')) return;
+  const r = host.getBoundingClientRect(); if(!r.width) return;
+  host.classList.add('kb-ripple-host');
+  const rip = document.createElement('span'); rip.className = 'kb-ripple';
+  const d = Math.max(r.width, r.height) * 2.2;
+  rip.style.width = rip.style.height = d + 'px';
+  rip.style.left = (e.clientX - r.left) + 'px'; rip.style.top = (e.clientY - r.top) + 'px';
+  rip.addEventListener('animationend', ()=>rip.remove());
+  host.appendChild(rip);
+  setTimeout(()=>rip.remove(), 450);
+}, {passive:true});
+document.addEventListener('click', e=>{
+  if(kbReduced()) return;
+  const chip = e.target.closest && e.target.closest('.opt-btn,.onboard-opt');
+  if(!chip || chip.closest('#view-info')) return;
+  chip.classList.remove('kb-pop'); void chip.offsetWidth; chip.classList.add('kb-pop');
+  chip.addEventListener('animationend', ()=>chip.classList.remove('kb-pop'), {once:true});
+});
+(function kbParallax(){
+  const wrap = document.querySelector('.medallion-wrap'); if(!wrap) return;
+  let ticking = false;
+  const paint = ()=>{
+    ticking = false;
+    if(kbReduced() || currentView!=='home'){ wrap.style.transform = ''; return; }
+    const y = Math.min(window.scrollY || 0, 340);
+    wrap.style.transform = y ? 'translate3d(0,' + (y*0.10).toFixed(1) + 'px,0)' : '';
+  };
+  window.addEventListener('scroll', ()=>{ if(!ticking){ ticking = true; requestAnimationFrame(paint); } }, {passive:true});
+})();
+document.addEventListener('visibilitychange', ()=>{
+  document.documentElement.classList.toggle('kb-hidden', document.hidden);
+});
+if(window.matchMedia){
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  const onMq = e=>{ kbReducedMedia = !!e.matches; kbPaintReduced(); };
+  if(mq.addEventListener) mq.addEventListener('change', onMq);
+}
+kbPaintReduced();
+requestAnimationFrame(()=>{ kbBooted = true; const nav = $('#bottom-nav'); if(nav) nav.classList.add('kb-nav-ready'); });
 
 /* ---------------- Init ---------------- */
 FX.init();
