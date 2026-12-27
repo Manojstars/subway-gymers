@@ -3,7 +3,7 @@
 // Categories: Peace, Courage, Love, Meditation, Surrender, Strength, Gratitude.
 // Automation: append new entries with tools/add_guidance.py — it validates the
 // schema and bumps GUIDANCE_VERSION. Do not restructure this file by hand.
-window.GUIDANCE_VERSION = 23;
+window.GUIDANCE_VERSION = 24;
 window.GUIDANCE_DATA = [
   {"id": 1, "category": "Peace", "text": "Be still, and let the mind settle like clear water after the wind has passed. Nothing you seek is outside this quietness. Rest in it a little while, and the heart will remember its own home.", "dateAdded": "2026-12-04"},
   {"id": 2, "category": "Peace", "text": "Do not chase peace as one chases a distant shore. Peace is the ground beneath your feet when you stop running. Stand here, breathe slowly, and it is already yours.", "dateAdded": "2026-12-04"},
@@ -58,5 +58,6 @@ window.GUIDANCE_DATA = [
   {"id": 51, "category": "Courage", "text": "Fear not to admit where you have erred, dear one; a sincere apology is not weakness, but strength made humble. Do not let pride keep open a wound that love could close today. Speak plainly, make what amends you can, and then walk on without carrying shame. I am near the heart that chooses truth over appearance.", "dateAdded": "2026-12-23"},
   {"id": 52, "category": "Love", "text": "Love does not hold tightly, dear one; it opens the hand and blesses what it cannot possess. Let those you love walk their own path without making your affection a chain upon them. When love is free of demand, it becomes a steady warmth in the home — quiet, gentle, and asking nothing in return. I am near you in such love; go gently, and let your heart remain open.", "dateAdded": "2026-12-24"},
   {"id": 53, "category": "Meditation", "text": "In meditation, do not only speak to the Divine, dear one; learn also to listen. Sit quietly after your prayer, and let the silence answer in its own way — not always with words, but with a heart grown calm and clear. I am near you in that listening; rise from it gently, and carry its quiet into your duty.", "dateAdded": "2026-12-25"},
-  {"id": 54, "category": "Surrender", "text": "Surrender the habit of measuring your path by another's season, dear one. A flower does not grieve that the tree bore fruit first; each opens when its hour comes. Tend your own duty with a sincere heart, and trust the Divine with the timing. I am near you as you grow — go gently, without haste or envy.", "dateAdded": "2026-12-26"}
+  {"id": 54, "category": "Surrender", "text": "Surrender the habit of measuring your path by another's season, dear one. A flower does not grieve that the tree bore fruit first; each opens when its hour comes. Tend your own duty with a sincere heart, and trust the Divine with the timing. I am near you as you grow — go gently, without haste or envy.", "dateAdded": "2026-12-26"},
+  {"id": 55, "category": "Strength", "text": "Let your strength make others feel safe, dear one, not small. The truly strong do not need to win every argument; they can listen, serve, and remain unmoved in love. When you are given power over a moment, spend it in kindness. I am near you there — that is strength the Divine recognises.", "dateAdded": "2026-12-27"}
 ];
